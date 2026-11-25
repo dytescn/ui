@@ -1,22 +1,14 @@
 import { card_tpl } from "../view/card.ts";
 import {
   getPlugins,
-  installPlugin,
-  scanPlugins,
-  uninstallPlugin,
+  removePlugin,
   type PluginRecord,
 } from "../apis/plugins.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
-import {
-  checkPluginUpdates,
-  type PluginUpdate,
-} from "../apis/update_check.ts";
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 let currentPlugins: PluginRecord[] = [];
-let updateMap = new Map<string, PluginUpdate>();
-let updatesChecked = false;
 
 const showSettings = (plugin: PluginRecord) => {
   const popup = document.getElementById("popup");
@@ -59,60 +51,31 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
         return;
       }
 
+      // plugin_lib 1.1.0 的安装由 dytes 按包目录执行，页面只展示状态。
+      if (action === "install") {
+        alert("插件安装由 dytes 管理，请在应用内执行更新安装。");
+        return;
+      }
+
       button.classList.add("disabled");
       try {
-        if (action === "install") {
-          await installPlugin(uuid);
-        } else if (action === "uninstall") {
-          await uninstallPlugin(uuid);
+        if (action === "uninstall") {
+          await removePlugin(uuid);
         }
         await refresh();
       } catch (error) {
         console.error(`${action} 插件失败:`, error);
-        const tip = action === "install" ? "安装" : "卸载";
-        alert(`${tip}失败: ${(error as Error).message}`);
+        alert(`操作失败: ${(error as Error).message}`);
         button.classList.remove("disabled");
       }
     });
   });
 };
 
-let scanned = false;
-
-const ensureScanned = async () => {
-  if (scanned) return;
-  try {
-    await scanPlugins();
-    scanned = true;
-  } catch {
-    // 扫描失败时仍然尝试读取已有列表
-  }
-};
-
-const ensureUpdates = async () => {
-  if (updatesChecked) return;
-  try {
-    const result = await checkPluginUpdates();
-    updateMap = new Map(result.updates.map((item) => [item.name, item]));
-    updatesChecked = true;
-  } catch {
-    // 检查失败不影响列表展示
-  }
-};
-
 const render = async (node: HTMLElement) => {
-  await ensureScanned();
-  await ensureUpdates();
-  const { list } = await getPlugins();
-  currentPlugins = (list ?? []).map((plugin) => {
-    const update = updateMap.get(plugin.name ?? "");
-    return {
-      ...plugin,
-      needs_update: update?.needs_update ?? false,
-      remote_version: update?.remote_version,
-    };
-  });
-  if (!list || list.length === 0) {
+  const { list } = await getPlugins({ page: 1, page_size: 100 });
+  currentPlugins = list ?? [];
+  if (currentPlugins.length === 0) {
     node.innerHTML = "<p>暂无插件</p>";
     return;
   }

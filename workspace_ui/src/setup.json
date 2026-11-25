@@ -2,12 +2,8 @@
   "version": 1,
   "requests": [
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 100,
         "title": "项目",
@@ -20,12 +16,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 101,
         "title": "project",
@@ -40,12 +32,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 200,
         "title": "工作区",
@@ -58,12 +46,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 201,
         "title": "工作区文件",
@@ -78,12 +62,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 202,
         "title": "工作区设置",
@@ -98,12 +78,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 100,
         "title": "项目",
@@ -115,12 +91,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 101,
         "title": "project",
@@ -134,12 +106,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 200,
         "title": "工作区",
@@ -151,12 +119,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 201,
         "title": "工作区文件",
@@ -170,12 +134,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 202,
         "title": "工作区设置",
@@ -189,12 +149,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/workspace_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "setup"
-      },
+      "library": "workspace_lib",
+      "symbol": "setup",
       "body": {}
     }
   ]

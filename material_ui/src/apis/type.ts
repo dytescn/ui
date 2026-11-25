@@ -1,5 +1,12 @@
 // src/apis/type.ts
-import { callLib, getLib, listLib, parseWhere } from "./lib.ts";
+// material_type CRUD。type_list 只支持 keyword 过滤与分页参数。
+import {
+  callLib,
+  clampPageSize,
+  getLib,
+  listLib,
+  parseWhere,
+} from "./lib.ts";
 
 export const insertMaterialType = async (data: any) =>
   await callLib("type_create", data);
@@ -18,12 +25,25 @@ export const getMaterialTypeById = async (id: number) =>
 
 export const getMaterialTypeList = async (
   where = "",
-  order = "id DESC",
+  _order = "id DESC",
   limit?: number,
-) => await listLib("type_list", { limit: limit ?? 1000, order, filter: parseWhere(where) });
+) => {
+  const keyword = parseWhere(where).keyword;
+  return await listLib("type_list", {
+    page: 1,
+    page_size: clampPageSize(limit ?? 100),
+    ...(keyword ? { keyword } : {}),
+  });
+};
 
-export const getMaterialTypeByName = async (typeName: string) =>
-  (await listLib("type_list", { limit: 1, filter: { type_name: typeName } }))[0] ?? null;
+export const getMaterialTypeByName = async (typeName: string) => {
+  const list = await listLib("type_list", {
+    page: 1,
+    page_size: 100,
+    keyword: typeName,
+  });
+  return list.find((item) => item.type_name === typeName) ?? null;
+};
 
 export const getMaterialTypeByUuid = async (uuid: string) =>
   await getLib("type_get", { uuid });

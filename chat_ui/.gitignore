@@ -6,3 +6,4 @@ assets/project*
 assets/chat_ui_*
 deno.lock
 node_modules*
+.dytes/

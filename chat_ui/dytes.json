@@ -1,7 +1,7 @@
 {
   "name": "chat_ui",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "description": "chat for piksel",
   "keywords": [
     "piksel",
@@ -13,14 +13,21 @@
   "license": "MIT",
   "dependencies-web": {},
   "exports": {
-    "./assets/chat_ui_app_1_0_17.js": "chat.js",
-    "./src/setup.json": "setup.json"
+    "./src/setup.json": "setup.json",
+    "./assets/chat_ui_app_1_0_18.js": "chat.js"
   },
   "init": [
     "./setup.json"
   ],
   "dependencies-sys": {
-    "chatllm": "1.0.14",
-    "info_lib": "0.1.3"
+    "chatllm": "0.2.7",
+    "info_lib": "0.1.4",
+    "ostfil": "1.0.5",
+    "sysinfo": "0.1.3"
+  },
+  "test-dependency": {
+    "core": {
+      "cyctron": "1.0.18"
+    }
   }
 }

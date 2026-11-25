@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 
 # Reasonix 工具目录
 .reasonix/
+
+# dytes 本地测试目录（所有子项目统一不提交）
+.dytes/

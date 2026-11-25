@@ -7,13 +7,10 @@ export const card_tpl = `
             <img class="images-folder" fxtag="imageUrl">
         </p>
         <p class="names"><%= row.name %></p>
-        <% if (row.needs_update) { %>
-            <p class="plugin-update-tag" style="color:#d97706;font-size:12px">可更新 → <%= row.remote_version %></p>
-        <% } %>
         <div class="tips">
             <div class="row align-center justify-between">
                 <% if (row.installed) { %>
-                    <button class="vg-btn deletetxt plugin-action" data-uuid="<%= row.uuid %>" data-action="uninstall">卸载</button>
+                    <button class="vg-btn deletetxt plugin-action" data-uuid="<%= row.uuid %>" data-action="uninstall">移除</button>
                 <% } else { %>
                     <button class="vg-btn plugin-action" data-uuid="<%= row.uuid %>" data-action="install">安装</button>
                 <% } %>

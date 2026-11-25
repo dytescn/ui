@@ -1,6 +1,6 @@
 # chat_ui
 
-Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.15**。
+Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.18**。
 
 ## 作用
 
@@ -14,10 +14,10 @@ Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.1
 
 | 文件 | 说明 |
 | --- | --- |
-| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_15.js`） |
+| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_18.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`chatllm 1.0.9`、`info_lib 0.1.0`。样式由 `stylesheet` 包提供（`/stylesheet/chat.css`）。
+依赖：`chatllm 0.2.7`、`info_lib 0.1.4`、`ostfil 1.0.5`、`sysinfo 0.1.3`。样式由 `stylesheet` 包提供（`/stylesheet/chat.css`）。
 
 ## 开发
 

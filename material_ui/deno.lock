@@ -4,6 +4,7 @@
     "jsr:@deno/cache-dir@0.13.2": "0.13.2",
     "jsr:@deno/emit@0.46": "0.46.0",
     "jsr:@deno/graph@~0.73.1": "0.73.1",
+    "jsr:@funxdata/pages@^0.0.38": "0.0.38",
     "jsr:@funxdata/toolkit@*": "0.1.36",
     "jsr:@std/assert@0.223": "0.223.0",
     "jsr:@std/bytes@0.223": "0.223.0",
@@ -44,6 +45,9 @@
     },
     "@deno/graph@0.73.1": {
       "integrity": "cd69639d2709d479037d5ce191a422eabe8d71bb68b0098344f6b07411c84d41"
+    },
+    "@funxdata/pages@0.0.38": {
+      "integrity": "8fbf049832a3bcc6b2d8094ec5df73c1570b3e7b242ebcb1a506b9d448a8b15e"
     },
     "@funxdata/toolkit@0.1.36": {
       "integrity": "c45b12c2a6619fb3fa6539fc6a406bc46217d1807b2c8e402d92031f878ae3d7",

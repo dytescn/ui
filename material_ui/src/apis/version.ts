@@ -1,5 +1,12 @@
 // src/apis/version.ts
-import { callLib, getLib, listLib, parseWhere } from "./lib.ts";
+// material_version CRUD。version_list 支持 design_uid / fuid / keyword 与分页参数。
+import {
+  callLib,
+  clampPageSize,
+  getLib,
+  listLib,
+  parseWhere,
+} from "./lib.ts";
 
 export const insertMaterialVersion = async (data: any) =>
   await callLib("version_create", data);
@@ -18,12 +25,26 @@ export const getMaterialVersionById = async (id: number) =>
 
 export const getMaterialVersionList = async (
   where = "",
-  order = "id DESC",
+  _order = "id DESC",
   limit?: number,
-) => await listLib("version_list", { limit: limit ?? 1000, order, filter: parseWhere(where) });
+) => {
+  const filter = parseWhere(where);
+  const body: Record<string, unknown> = {
+    page: 1,
+    page_size: clampPageSize(limit ?? 100),
+  };
+  if (filter.design_uid !== undefined) body.design_uid = filter.design_uid;
+  if (filter.fuid !== undefined) body.fuid = filter.fuid;
+  if (filter.keyword !== undefined) body.keyword = filter.keyword;
+  return await listLib("version_list", body);
+};
 
 export const getMaterialVersionsByDesignUid = async (designUid: string) =>
-  await listLib("version_list", { limit: 200, filter: { design_uid: designUid } });
+  await listLib("version_list", {
+    page: 1,
+    page_size: 100,
+    design_uid: designUid,
+  });
 
 export const getMaterialVersionsByFuid = async (fuid: string) =>
-  await listLib("version_list", { limit: 200, filter: { fuid } });
+  await listLib("version_list", { page: 1, page_size: 100, fuid });

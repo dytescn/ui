@@ -1,7 +1,7 @@
 {
   "name": "material",
   "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "material for piksel",
   "keywords": [
     "material"
@@ -9,15 +9,20 @@
   "author": "funxdata",
   "type": "web",
   "dependencies-sys": {
-    "material_lib": "1.0.1",
-    "info_lib": "0.1.0"
+    "material_lib": "1.0.4",
+    "info_lib": "0.1.4"
   },
   "dependencies-web": {},
   "exports": {
-    "./assets/material_app_1_0_5.js": "material.js",
-    "./src/setup.json": "setup.json"
+    "./src/setup.json": "setup.json",
+    "./assets/material_app_1_0_6.js": "material.js"
   },
   "init": [
     "./setup.json"
-  ]
+  ],
+  "test-dependency": {
+    "core": {
+      "cyctron": "1.0.18"
+    }
+  }
 }

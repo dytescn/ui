@@ -7,12 +7,12 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 
 | 目录 | 包名 | 版本 | 作用 | 主要依赖 |
 | --- | --- | --- | --- | --- |
-| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.13 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
-| [init_ui](init_ui/README.md) | `init` | 1.0.21 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
-| [material_ui](material_ui/README.md) | `material` | 1.0.5 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
-| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.10 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
-| [setting_ui](setting_ui/README.md) | `setting` | 1.0.10 | 系统与设计设置 | `info_lib` |
-| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.6 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
+| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.18 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
+| [init_ui](init_ui/README.md) | `init` | 1.0.24 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
+| [material_ui](material_ui/README.md) | `material` | 1.0.6 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
+| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.11 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
+| [setting_ui](setting_ui/README.md) | `setting` | 1.0.14 | 系统与设计设置 | `info_lib` |
+| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.7 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
 版本以各目录下的 `dytes.json` 为准。
 
@@ -59,7 +59,8 @@ deno task screen   # 在 screen 宿主中运行
 ```
 
 构建后，`assets/` 中的文件由 `dytes.json` 的 `exports` 映射为分发文件名，
-`src/setup.json` 由 dytes 在安装 / 更新时经 cyctron 执行。
+`src/setup.json` 由 dytes 在安装 / 更新时通过 libary FFI 直接执行
+（`library` / `symbol` / `body`），不再经过 cyctron HTTP。
 
 > 各项目的 `deno.json` 存在映射与入口差异，待处理项分别记录在各自的
 > `todo/ui-upgrade.md`；打包前先按待办确认 `@funxdata/toolkit` 映射与 `pack` 入口。
@@ -71,17 +72,21 @@ deno task screen   # 在 screen 宿主中运行
 ```bash
 cd <project>
 deno task pack
+dytes check               # 校验清单与导出文件
 dytes publish --dry-run   # 预览
 dytes publish             # 上传并更新 packages.json
 ```
 
-也可以在 GitHub Actions 中调用：
+GitHub Actions 使用 [.github/workflows/release.yml](.github/workflows/release.yml)：
+下载 `DYTES_VERSION` 指定版本的 `dytes-action.bin`，再调用 `dytes check` /
+`dytes publish --dry-run` / `dytes publish`。上游不提供 composite Action，
+不要再使用 `uses: dytescn/dytes@...`。
 
-```yaml
-      - uses: dytescn/dytes@v0.1.9
-        with:
-          command: publish
-```
+发布 tag 使用子项目目录名，例如 `chat_ui-v1.0.18`、`setting_ui-v1.0.14`
+（不是包名 `setting`）。
+
+> dytes v0.2.26 的 `dytes-action.bin` 已内置 S3 凭据，默认无需额外配置；
+> 如需使用独立凭据，可在仓库 Secrets 配置 `DYTES_S3_*` 并在 Publish 步骤传入 `env`。
 
 ## 文档
 

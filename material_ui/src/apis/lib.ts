@@ -1,7 +1,18 @@
 // src/apis/lib.ts
 // material 能力库统一调用入口（/material_lib）
+//
+// material_lib 1.0.4 的 *_list 接口使用扁平分页参数：
+// { page, page_size, type_uid?, project_uid?, tag_uuid?, design_uid?, fuid?, keyword?, include_deleted? }
+// 不再接受旧的 { filter, limit, order } 结构。
 
 export const LIB_URL = "http://127.0.0.1:44944/material_lib";
+
+/** material_lib 分页上限：page_size 会被服务端 clamp 到 1~100。 */
+export const MAX_PAGE_SIZE = 100;
+
+export function clampPageSize(size: number): number {
+  return Math.max(1, Math.min(MAX_PAGE_SIZE, Math.floor(size)));
+}
 
 export async function callLib<T = any>(symbol: string, body: unknown = {}): Promise<any> {
   const res = await fetch(LIB_URL, {
@@ -42,7 +53,31 @@ export async function getLib(symbol: string, body: unknown = {}): Promise<any | 
   }
 }
 
-/** 把旧的 SQL where 片段转换为结构化 filter */
+/** material_lib 各 *_list 接口实际支持的查询字段。 */
+const LIST_FIELDS = [
+  "type_uid",
+  "project_uid",
+  "tag_uuid",
+  "design_uid",
+  "fuid",
+  "keyword",
+  "include_deleted",
+] as const;
+
+/** 把旧的 SQL where 片段转换为 material_lib 的扁平分页请求。 */
+export function listBody(
+  where = "",
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const filter = parseWhere(where);
+  const body: Record<string, unknown> = { ...extra };
+  for (const key of LIST_FIELDS) {
+    if (filter[key] !== undefined) body[key] = filter[key];
+  }
+  return body;
+}
+
+/** 把旧的 SQL where 片段转换为结构化 filter（仅用于本地兜底过滤）。 */
 export function parseWhere(where: string): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
   if (!where) return filter;

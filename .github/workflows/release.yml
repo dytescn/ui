@@ -7,21 +7,34 @@ on:
   workflow_dispatch:
     inputs:
       project:
-        description: "子项目目录（chat_ui / init_ui / material_ui / plugins_ui / setting_ui / workspace_ui）"
+        description: "子项目目录"
         required: true
-        type: string
+        type: choice
+        options:
+          - chat_ui
+          - init_ui
+          - material_ui
+          - plugins_ui
+          - setting_ui
+          - workspace_ui
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.project || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  DYTES_VERSION: v0.2.26
 
 jobs:
   publish:
     name: Build and publish
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Resolve package
         id: pkg
@@ -31,6 +44,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+
           if [ -f dytes.json ]; then
             # 项目分支：仓库根目录就是该项目
             dir="."
@@ -40,17 +54,30 @@ jobs:
             dir="${INPUT_PROJECT}"
             expected=""
           else
-            # main 分支：tag 形如 chat_ui-v1.0.12
+            # tag 触发：形如 chat_ui-v1.0.17；前缀必须使用子项目目录名
+            # （如 setting_ui，而不是包名 setting）
             dir="${REF_NAME%%-v*}"
             expected="${REF_NAME##*-v}"
           fi
+
+          case "$dir" in
+            .|chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
+            *)
+              echo "不支持的项目目录: $dir" >&2
+              exit 1
+              ;;
+          esac
 
           if [ ! -f "$dir/dytes.json" ]; then
             echo "未找到 $dir/dytes.json" >&2
             exit 1
           fi
 
-          version=$(node -p "require('./$dir/dytes.json').version")
+          version=$(jq -r '.version // empty' "$dir/dytes.json")
+          if [ -z "$version" ]; then
+            echo "$dir/dytes.json 缺少 version" >&2
+            exit 1
+          fi
           if [ -n "${expected}" ] && [ "${expected}" != "${version}" ]; then
             echo "tag 版本 ${expected} 与 $dir/dytes.json 的 ${version} 不一致" >&2
             exit 1
@@ -58,18 +85,38 @@ jobs:
 
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "package=$dir@$version"
+          echo "发布 $dir@$version"
 
       - uses: denoland/setup-deno@v1
         with:
           deno-version: v2.x
 
+      # dytes 不提供 composite Action，直接下载无 GUI 的 Linux 资产调用子命令。
+      - name: Download dytes
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/dytes-bin"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/dytescn/dytes/releases/download/${DYTES_VERSION}/dytes-action.bin" \
+            -o "${RUNNER_TEMP}/dytes-bin/dytes"
+          chmod +x "${RUNNER_TEMP}/dytes-bin/dytes"
+          echo "${RUNNER_TEMP}/dytes-bin" >> "${GITHUB_PATH}"
+
+      - name: Verify dytes
+        run: dytes --version
+
       - name: Build
         working-directory: ${{ steps.pkg.outputs.dir }}
         run: deno task pack
 
-      - name: Publish with dytes
-        uses: dytescn/dytes@v0.1.9
-        with:
-          command: publish
-          dir: ${{ steps.pkg.outputs.dir }}
+      - name: Check package
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        run: dytes check
+
+      - name: Preview publish plan
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        run: dytes publish --dry-run
+
+      - name: Publish
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        run: dytes publish

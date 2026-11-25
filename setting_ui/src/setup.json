@@ -2,12 +2,8 @@
   "version": 1,
   "requests": [
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 500,
         "title": "设置",
@@ -20,12 +16,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 501,
         "title": "设置",
@@ -40,12 +32,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_post"
-      },
+      "library": "info_lib",
+      "symbol": "router_post",
       "body": {
         "id": 502,
         "title": "设置",
@@ -60,12 +48,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_post"
-      },
+      "library": "info_lib",
+      "symbol": "info_post",
       "body": {
         "key": "ai_supplier",
         "title": "AI 对话供应商",
@@ -83,12 +67,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_post"
-      },
+      "library": "info_lib",
+      "symbol": "info_post",
       "body": {
         "key": "language",
         "title": "界面语言",
@@ -106,12 +86,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_post"
-      },
+      "library": "info_lib",
+      "symbol": "info_post",
       "body": {
         "key": "auto_update",
         "title": "自动更新",
@@ -129,12 +105,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_post"
-      },
+      "library": "info_lib",
+      "symbol": "info_post",
       "body": {
         "key": "log_level",
         "title": "日志级别",
@@ -152,12 +124,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_post"
-      },
+      "library": "info_lib",
+      "symbol": "info_post",
       "body": {
         "key": "timezone",
         "title": "时区",
@@ -175,12 +143,8 @@
       "allow_error": true
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 500,
         "title": "设置",
@@ -192,12 +156,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 501,
         "title": "设置",
@@ -211,12 +171,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "router_update"
-      },
+      "library": "info_lib",
+      "symbol": "router_update",
       "body": {
         "id": 502,
         "title": "设置",
@@ -230,12 +186,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_update"
-      },
+      "library": "info_lib",
+      "symbol": "info_update",
       "body": {
         "key": "ai_supplier",
         "note": {
@@ -247,12 +199,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_update"
-      },
+      "library": "info_lib",
+      "symbol": "info_update",
       "body": {
         "key": "language",
         "note": {
@@ -264,12 +212,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_update"
-      },
+      "library": "info_lib",
+      "symbol": "info_update",
       "body": {
         "key": "auto_update",
         "note": {
@@ -281,12 +225,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_update"
-      },
+      "library": "info_lib",
+      "symbol": "info_update",
       "body": {
         "key": "log_level",
         "note": {
@@ -298,12 +238,8 @@
       }
     },
     {
-      "url": "http://127.0.0.1:44944/info_lib",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/libary",
-        "FFI-Symbol": "info_update"
-      },
+      "library": "info_lib",
+      "symbol": "info_update",
       "body": {
         "key": "timezone",
         "note": {

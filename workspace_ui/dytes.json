@@ -1,7 +1,7 @@
 {
   "name": "workspace",
   "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "project for piksel",
   "keywords": [
     "project"
@@ -9,17 +9,22 @@
   "author": "funxdata",
   "type": "web",
   "dependencies-sys": {
-    "workspace_lib": "1.0.1",
-    "info_lib": "0.1.0"
+    "workspace_lib": "1.0.4",
+    "info_lib": "0.1.4"
   },
   "dependencies-web": {},
   "exports": {
-    "./assets/workspace_project_1_0_6.js": "project.js",
-    "./assets/workspace_workspace_1_0_6.js": "workspace.js",
-    "./assets/workspace_setting_1_0_6.js": "setting.js",
-    "./src/setup.json": "setup.json"
+    "./src/setup.json": "setup.json",
+    "./assets/workspace_project_1_0_7.js": "project.js",
+    "./assets/workspace_workspace_1_0_7.js": "workspace.js",
+    "./assets/workspace_setting_1_0_7.js": "setting.js"
   },
   "init": [
     "./setup.json"
-  ]
+  ],
+  "test-dependency": {
+    "core": {
+      "cyctron": "1.0.18"
+    }
+  }
 }

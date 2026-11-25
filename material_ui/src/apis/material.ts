@@ -1,5 +1,14 @@
 // src/apis/material.ts
-import { callLib, getLib, listLib, pageLib, parseWhere } from "./lib.ts";
+// material_file CRUD。material_lib 1.0.4 的查询参数为扁平结构，
+// 且服务端固定按 id DESC 排序（不再接受 order / filter / limit）。
+import {
+  callLib,
+  clampPageSize,
+  getLib,
+  listBody,
+  listLib,
+  pageLib,
+} from "./lib.ts";
 
 export const insertMaterialFile = async (data: any) =>
   await callLib("file_create", data);
@@ -27,39 +36,39 @@ export const getMaterialFileByUuid = async (uuid: string) =>
 
 export const getMaterialFileList = async (
   where = "",
-  order = "id DESC",
+  _order = "id DESC",
   limit = 40,
-) => await listLib("file_list", { limit, order, filter: parseWhere(where) });
+) =>
+  await listLib(
+    "file_list",
+    listBody(where, { page: 1, page_size: clampPageSize(limit) }),
+  );
 
 export const getMaterialFilePage = async (
   page: number,
   pageSize: number,
   where = "",
-  order = "id DESC",
 ) => {
-  const data = await pageLib("file_list", {
-    page,
-    page_size: pageSize,
-    order,
-    filter: parseWhere(where),
-  });
+  const data = await pageLib(
+    "file_list",
+    listBody(where, { page, page_size: clampPageSize(pageSize) }),
+  );
   return data.list;
 };
 
 export const getMaterialFileCount = async (where = "") => {
-  const data = await pageLib("file_list", {
-    page: 1,
-    page_size: 1,
-    filter: parseWhere(where),
-  });
+  const data = await pageLib("file_list", listBody(where, { page: 1, page_size: 1 }));
   return data.total;
 };
 
 export const getMaterialFilesByProjectUid = async (projectUid: string) =>
-  await listLib("file_list", { limit: 200, filter: { project_uid: projectUid } });
+  await listLib("file_list", { page: 1, page_size: 100, project_uid: projectUid });
 
-export const getMaterialFilesByOrganUid = async (organUid: string) =>
-  await listLib("file_list", { limit: 200, filter: { organ_uid: organUid } });
+export const getMaterialFilesByOrganUid = async (organUid: string) => {
+  // material_lib 的 file_list 不支持 organ_uid 过滤，取第一页后本地筛选。
+  const list = await listLib("file_list", { page: 1, page_size: 100 });
+  return list.filter((item) => item.organ_uid === organUid);
+};
 
 export const getMaterialFilesByTypeUid = async (typeUid: string) =>
-  await listLib("file_list", { limit: 200, filter: { type_uid: typeUid } });
+  await listLib("file_list", { page: 1, page_size: 100, type_uid: typeUid });

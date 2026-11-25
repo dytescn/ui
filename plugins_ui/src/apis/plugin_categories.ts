@@ -1,29 +1,33 @@
 // src/apis/plugin_categories.ts
-// 插件分类 API：全部通过 plugin_lib。
+// plugin_lib 1.1.0 不再提供 plugin_categories 的独立 FFI，
+// 分类统一由插件主表的 plugins_type 字段聚合得出。
 
-import { callPluginLib } from "./plugin_lib.ts";
+import { getPlugins } from "./plugins.ts";
 
 export interface CategoryRecord {
   uuid: string;
   type_name?: string;
-  icon?: string;
-  parent_uuid?: string;
-  sort_order?: number;
+  count?: number;
   [key: string]: unknown;
 }
 
-export const getCategories = async (params: { parent_uuid?: string } = {}) => {
-  const data = await callPluginLib<{ list: CategoryRecord[] }>("get_categories", params);
-  return data.list;
+const UNCATEGORIZED = "未分类";
+
+export const getCategories = async (): Promise<CategoryRecord[]> => {
+  const { list } = await getPlugins({ page: 1, page_size: 100 });
+  const counts = new Map<string, number>();
+  for (const plugin of list) {
+    const name = plugin.plugins_type?.trim() || UNCATEGORIZED;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([type_name, count]) => ({
+    uuid: type_name,
+    type_name,
+    count,
+  }));
 };
 
-export const getTopCategories = async () => {
-  const list = await getCategories();
-  return list.filter((item) => !item.parent_uuid);
-};
+export const getTopCategories = () => getCategories();
 
-export const getSubCategories = (parentUuid: string) =>
-  getCategories({ parent_uuid: parentUuid });
-
-export const insertCategory = (data: Record<string, unknown>) =>
-  callPluginLib<{ uuid: string }>("category", data);
+/** 当前插件表只有一级 plugins_type，没有子分类。 */
+export const getSubCategories = async (_parentUuid: string): Promise<CategoryRecord[]> => [];

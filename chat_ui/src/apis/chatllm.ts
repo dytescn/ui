@@ -5,12 +5,13 @@ import { DxSocket } from "@funxdata/webdx/dxsoket";
 
 const SOCKET_URL = "ws://127.0.0.1:44944/soket";
 
-/** HTTP 模式的 FFI-Symbol -> socket 完整符号 */
+/** 业务短名 -> chatllm 最新导出符号 */
 const SYMBOLS: Record<string, string> = {
   chat: "post_message",
-  dialogue_list: "patch_dialogue",
-  dialogue_update: "update_dialogue",
-  chat_detail: "get_dialogue",
+  dialogue_list: "post_dialogue_list",
+  dialogue_search: "post_dialogue_search",
+  dialogue_update: "post_dialogue_update",
+  chat_detail: "post_chat_detail",
 };
 
 const socket = new DxSocket(SOCKET_URL, {

@@ -1,7 +1,7 @@
 {
   "name": "plugins",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "plugins for piksel",
   "keywords": [
     "plugins"
@@ -10,10 +10,18 @@
   "type": "web",
   "dependencies-web": {},
   "exports": {
-    "./assets/plugins_app_1_0_10.js": "plugins.js",
-    "./src/setup.json": "setup.json"
+    "./src/setup.json": "setup.json",
+    "./assets/plugins_app_1_0_11.js": "plugins.js"
   },
   "init": [
     "./setup.json"
-  ]
+  ],
+  "dependencies-sys": {
+    "plugin_lib": "1.1.0"
+  },
+  "test-dependency": {
+    "core": {
+      "cyctron": "1.0.18"
+    }
+  }
 }
