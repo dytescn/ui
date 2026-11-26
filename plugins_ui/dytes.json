@@ -1,7 +1,7 @@
 {
   "name": "plugins",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "plugins for piksel",
   "keywords": [
     "plugins"
@@ -11,7 +11,7 @@
   "dependencies-web": {},
   "exports": {
     "./src/setup.json": "setup.json",
-    "./assets/plugins_app_1_0_11.js": "plugins.js"
+    "./assets/plugins_app_1_0_12.js": "plugins.js"
   },
   "init": [
     "./setup.json"

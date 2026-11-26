@@ -10,7 +10,7 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 | [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.18 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
 | [init_ui](init_ui/README.md) | `init` | 1.0.24 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
 | [material_ui](material_ui/README.md) | `material` | 1.0.6 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
-| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.11 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
+| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.12 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
 | [setting_ui](setting_ui/README.md) | `setting` | 1.0.14 | 系统与设计设置 | `info_lib` |
 | [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.7 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
