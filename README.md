@@ -9,10 +9,10 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 | --- | --- | --- | --- | --- |
 | [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.18 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
 | [init_ui](init_ui/README.md) | `init` | 1.0.24 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
-| [material_ui](material_ui/README.md) | `material` | 1.0.6 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
+| [material_ui](material_ui/README.md) | `material` | 1.0.7 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
 | [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.12 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
 | [setting_ui](setting_ui/README.md) | `setting` | 1.0.14 | 系统与设计设置 | `info_lib` |
-| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.7 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
+| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.8 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
 版本以各目录下的 `dytes.json` 为准。
 
@@ -78,9 +78,9 @@ dytes publish             # 上传并更新 packages.json
 ```
 
 GitHub Actions 使用 [.github/workflows/release.yml](.github/workflows/release.yml)：
-下载 `DYTES_VERSION` 指定版本的 `dytes-action.bin`，再调用 `dytes check` /
-`dytes publish --dry-run` / `dytes publish`。上游不提供 composite Action，
-不要再使用 `uses: dytescn/dytes@...`。
+通过 `uses: dytescn/dytes@v0.2.28` 依次调用 `dytes check` /
+`dytes publish --dry-run` / `dytes publish`。Action 会按自身 tag 下载对应
+release 资产并内置 S3 凭据，无需在 workflow 里手工下载二进制。
 
 发布 tag 使用子项目目录名，例如 `chat_ui-v1.0.18`、`setting_ui-v1.0.14`
 （不是包名 `setting`）。
@@ -91,7 +91,7 @@ size / SHA-256 写入远端清单；Windows 的 CRLF 检出会造成对象与清
 checksums 不一致（dytescn/ui#1、dytescn/ui#2）。`release.yml` 的
 `Verify export files` 步骤会在发布前拦截 CRLF 与非法 `setup.json`。
 
-> dytes v0.2.26 的 `dytes-action.bin` 已内置 S3 凭据，默认无需额外配置；
+> dytes Action v0.2.28 内置 S3 凭据，默认无需额外配置；
 > 如需使用独立凭据，可在仓库 Secrets 配置 `DYTES_S3_*` 并在 Publish 步骤传入 `env`。
 
 ## 文档

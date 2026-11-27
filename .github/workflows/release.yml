@@ -25,9 +25,6 @@ concurrency:
   group: release-${{ github.event.inputs.project || github.ref_name }}
   cancel-in-progress: false
 
-env:
-  DYTES_VERSION: v0.2.26
-
 jobs:
   publish:
     name: Build and publish
@@ -91,20 +88,6 @@ jobs:
         with:
           deno-version: v2.x
 
-      # dytes 不提供 composite Action，直接下载无 GUI 的 Linux 资产调用子命令。
-      - name: Download dytes
-        run: |
-          set -euo pipefail
-          mkdir -p "${RUNNER_TEMP}/dytes-bin"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/dytescn/dytes/releases/download/${DYTES_VERSION}/dytes-action.bin" \
-            -o "${RUNNER_TEMP}/dytes-bin/dytes"
-          chmod +x "${RUNNER_TEMP}/dytes-bin/dytes"
-          echo "${RUNNER_TEMP}/dytes-bin" >> "${GITHUB_PATH}"
-
-      - name: Verify dytes
-        run: dytes --version
-
       - name: Build
         working-directory: ${{ steps.pkg.outputs.dir }}
         run: deno task pack
@@ -149,13 +132,20 @@ jobs:
           fi
 
       - name: Check package
-        working-directory: ${{ steps.pkg.outputs.dir }}
-        run: dytes check
+        uses: dytescn/dytes@v0.2.28
+        with:
+          command: check
+          dir: ${{ steps.pkg.outputs.dir }}
 
       - name: Preview publish plan
-        working-directory: ${{ steps.pkg.outputs.dir }}
-        run: dytes publish --dry-run
+        uses: dytescn/dytes@v0.2.28
+        with:
+          command: publish
+          args: --dry-run
+          dir: ${{ steps.pkg.outputs.dir }}
 
       - name: Publish
-        working-directory: ${{ steps.pkg.outputs.dir }}
-        run: dytes publish
+        uses: dytescn/dytes@v0.2.28
+        with:
+          command: publish
+          dir: ${{ steps.pkg.outputs.dir }}
