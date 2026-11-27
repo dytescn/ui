@@ -151,6 +151,11 @@ ui 是 Piksel 的 Web 界面包集合，每个子目录都是可独立安装、�
   并通过 `DYTES_VERSION` 下载 `dytes-action.bin` 后调用 `dytes check` /
   `dytes publish --dry-run` / `dytes publish`；上游不提供 composite Action，
   不要使用 `uses: dytescn/dytes@...`。
+- 发布导出文件统一按 LF 检出（`.gitattributes` 的 `* text=auto eol=lf`）。
+  `dytes publish` 原样上传工作区字节并把 size / SHA-256 写进远端清单，
+  Windows 的 CRLF 检出会让对象与清单不一致（dytescn/ui#1、dytescn/ui#2）；
+  `release.yml` 的 `Verify export files` 步骤会在发布前拒绝 CRLF 行尾、
+  缺失的导出文件与格式非法的 `src/setup.json`。
 - dytes v0.2.26 的 `dytes-action.bin` 已内置 S3 凭据，默认无需再传
   `DYTES_S3_*`；使用独立凭据时再通过 `env` 覆盖。
 - 不要用同一个 job 跨平台发布；需要多平台产物时在对应平台分别构建发布。

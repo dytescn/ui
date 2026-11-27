@@ -109,6 +109,45 @@ jobs:
         working-directory: ${{ steps.pkg.outputs.dir }}
         run: deno task pack
 
+      # dytes publish 原样上传工作区字节，并把 size / SHA-256 写进远端清单。
+      # Windows 检出（core.autocrlf）会把 setup.json 等文本转成 CRLF，导致
+      # 上传对象与清单 checksums 不一致（dytescn/ui#1、dytescn/ui#2）。
+      - name: Verify export files
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          failed=0
+          while IFS=$'\t' read -r source target; do
+            file="${source#./}"
+            if [ ! -f "$file" ]; then
+              echo "::error file=${file}::导出文件不存在（${target}）"
+              failed=1
+              continue
+            fi
+            if [ -n "$(LC_ALL=C tr -cd '\r' < "$file")" ]; then
+              echo "::error file=${file}::含 CRLF 行尾，发布对象会与清单 checksums 不一致；请以 LF 检出后重新打包"
+              failed=1
+            fi
+            printf '  %8s  %s  %s -> %s\n' \
+              "$(wc -c < "$file")" \
+              "$(sha256sum "$file" | cut -d' ' -f1)" \
+              "$file" "$target"
+          done < <(jq -r '.exports | to_entries[] | "\(.key)\t\(.value)"' dytes.json)
+
+          if [ -f src/setup.json ]; then
+            if ! jq -e '.version == 1 and (.requests | type == "array")' src/setup.json >/dev/null; then
+              echo "::error file=src/setup.json::必须是 {\"version\":1,\"requests\":[...]}"
+              failed=1
+            fi
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "导出文件校验失败，终止发布" >&2
+            exit 1
+          fi
+
       - name: Check package
         working-directory: ${{ steps.pkg.outputs.dir }}
         run: dytes check

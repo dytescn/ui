@@ -1,0 +1,24 @@
+# 发布产物必须跨平台逐字节一致。
+#
+# dytes publish 直接上传工作区文件，并把大小 / SHA-256 写进远端清单；
+# 若 Windows 检出把 setup.json 等文本文件转成 CRLF，而清单来自 Linux
+# 发布（LF），安装端就会校验失败（dytescn/ui#1、dytescn/ui#2）。
+# 因此所有文本文件统一以 LF 检出，二进制文件显式排除。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.bmp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.bin binary
+*.exe binary
+*.zip binary
+*.gz binary

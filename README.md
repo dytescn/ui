@@ -85,6 +85,12 @@ GitHub Actions 使用 [.github/workflows/release.yml](.github/workflows/release.
 发布 tag 使用子项目目录名，例如 `chat_ui-v1.0.18`、`setting_ui-v1.0.14`
 （不是包名 `setting`）。
 
+发布导出文件必须保持 LF 行尾（仓库根目录 `.gitattributes` 已固定为
+`* text=auto eol=lf`）。`dytes publish` 上传的是工作区文件本身，并把
+size / SHA-256 写入远端清单；Windows 的 CRLF 检出会造成对象与清单
+checksums 不一致（dytescn/ui#1、dytescn/ui#2）。`release.yml` 的
+`Verify export files` 步骤会在发布前拦截 CRLF 与非法 `setup.json`。
+
 > dytes v0.2.26 的 `dytes-action.bin` 已内置 S3 凭据，默认无需额外配置；
 > 如需使用独立凭据，可在仓库 Secrets 配置 `DYTES_S3_*` 并在 Publish 步骤传入 `env`。
 
