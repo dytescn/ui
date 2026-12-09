@@ -6,7 +6,7 @@ const GlobalPagesRoute =(globalThis as any)["GlobalPagesRouter"] as PagesRouterI
   // 直接得到 Route[]，无需再取 .data
   const routerData = [{
     "title":"AI",
-    "icon":"ic-message",
+    "icon":"icon-message",
     "hide":false,
     "path":"/setting",
     "child":[

@@ -1,5 +1,5 @@
 // create_project.ts
-import { create_project_tpl } from "../view/create.ts";
+import { create_project_tpl } from "../templates.ts";
 import { insertProject } from "../apis/projects.ts";
 import { generateUUID } from "../utils/uuid.ts";
 

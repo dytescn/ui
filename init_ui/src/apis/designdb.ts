@@ -13,6 +13,7 @@ export interface SoftwareInfo {
   install_path?: string;
   publisher?: string;
   install_date?: string;
+  updated_at?: string;
   exe_path?: string;
   status?: "未安装" | "已安装但未启动" | "已启动";
 }

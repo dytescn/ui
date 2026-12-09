@@ -1,5 +1,5 @@
 // rout/render_msg.ts
-import { user_msg_tpl, assistant_msg_tpl } from "../view/chat_msg.ts";
+import { chat_message_tpl } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -27,8 +27,8 @@ export const escapeHtml = (text: string): string =>
   );
 
 const getMessageContainer = (): HTMLElement => {
-  const parent = document.getElementById("chat-content");
-  if (!parent) throw new Error("#chat-content 不存在");
+  const parent = document.querySelector("[data-chat-messages]") as HTMLElement | null;
+  if (!parent) throw new Error("[data-chat-messages] 不存在");
 
   if (!parent.style.flex) {
     parent.style.flex = "1";
@@ -50,7 +50,7 @@ const getMessageContainer = (): HTMLElement => {
 
 // ---------- 滚动到底部（统一入口） ----------
 export const scrollChatToBottom = (smooth = false) => {
-  const viewport = document.getElementById("chat-scroll-area");
+  const viewport = document.querySelector("[data-chat-messages]") as HTMLElement | null;
   if (!viewport) return;
 
   const scroll = () => {
@@ -70,8 +70,8 @@ export const scrollChatToBottom = (smooth = false) => {
 export const renderMessage = (msg: Message): string => {
   // assistant 的 HTML 由 chatllm（markparse）转译；用户消息只做纯文本转义。
   const html = msg.html ?? escapeHtml(msg.content);
-  const tpl = msg.role === "user" ? user_msg_tpl : assistant_msg_tpl;
-  return TplToHtml.renderString(tpl, {
+  return TplToHtml.renderString(chat_message_tpl, {
+    role: msg.role,
     messageId: msg.messageId,
     content: html,
     duration: msg.duration || "",
@@ -119,7 +119,7 @@ export const appendMessage = (msg: Message) => {
 // ---------- 向前插入（加载更早消息） ----------
 export const prependMessage = (msg: Message) => {
   const container = getMessageContainer();
-  const viewport = document.getElementById("chat-scroll-area");
+  const viewport = document.querySelector("[data-chat-messages]") as HTMLElement | null;
 
   if (!viewport) {
     container.insertAdjacentHTML("afterbegin", renderMessage(msg));

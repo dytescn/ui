@@ -1,10 +1,10 @@
 // src/rout/design.ts
-import { designsoft_tpl } from "../view/designsoft.ts"
+import { designsoft_tpl } from "../templates.ts"
 import { getSoftwareList, insertSoftware, updateSoftware, deleteSoftware, querySoftware } from "../apis/designdb.ts"
 import { getSoftwareInfo } from "../apis/designsoft.ts"
 import type { Tpl } from "@funxdata/pages/tplstype"
-import { getDesignIcon } from "../view/designicons.ts"
-import { dialog_alert_tpl, dialog_confirm_tpl } from "../view/dialog.ts"
+import { getDesignIcon } from "../templates.ts"
+import { dialog_alert_tpl, dialog_confirm_tpl } from "../templates.ts"
 
 
 // ---------- 自定义对话框 ----------

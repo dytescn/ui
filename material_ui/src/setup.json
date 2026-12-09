@@ -7,7 +7,7 @@
       "body": {
         "id": 300,
         "title": "素材",
-        "icon": "ic-sample",
+        "icon": "icon-sample",
         "hide": 0,
         "path": "/material",
         "parent_id": 0,
@@ -37,7 +37,7 @@
       "body": {
         "id": 300,
         "title": "素材",
-        "icon": "ic-sample",
+        "icon": "icon-sample",
         "hide": 0,
         "path": "/material",
         "parent_id": 0,

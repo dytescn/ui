@@ -1,17 +1,20 @@
 {
   "name": "plugins",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "plugins for piksel",
   "keywords": [
     "plugins"
   ],
   "author": "funxdata",
   "type": "web",
-  "dependencies-web": {},
+  "dependencies-web": {
+    "stylesheet": "1.2.6",
+    "icons": "0.1.2"
+  },
   "exports": {
     "./src/setup.json": "setup.json",
-    "./assets/plugins_app_1_0_12.js": "plugins.js"
+    "./assets/plugins_app_1_0_13.js": "plugins.js"
   },
   "init": [
     "./setup.json"

@@ -1,6 +1,6 @@
 # init_ui
 
-Piksel 的初始化与入口界面，`web` 包，包名 `init`，当前版本 **1.0.24**。
+Piksel 的初始化与入口界面，`web` 包，包名 `init`，当前版本 **1.0.25**。
 
 ## 作用
 
@@ -18,7 +18,7 @@ Piksel 的初始化与入口界面，`web` 包，包名 `init`，当前版本 **
 | `init.js` | 入口脚本（`assets/init_app_1_0_24.js`） |
 | `setup.json` | 安装 / 更新时执行的初始化请求 |
 
-依赖：`info_lib 0.1.4`、`designsoft 1.0.2`、`pages 1.0.1`、`stylesheet 1.0.4`。
+依赖：`info_lib 0.1.4`、`designsoft 1.0.2`、`pages 1.0.1`；前端样式与模板：`stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/template 0.1.19`。
 
 ## 开发
 

@@ -1,6 +1,6 @@
 # workspace_ui
 
-Piksel 的工作区与项目界面，`web` 包，包名 `workspace`，当前版本 **1.0.8**。
+Piksel 的工作区与项目界面，`web` 包，包名 `workspace`，当前版本 **1.0.9**。
 
 ## 作用
 
@@ -19,7 +19,7 @@ Piksel 的工作区与项目界面，`web` 包，包名 `workspace`，当前版�
 | `setting.js` | 项目设置页（`assets/workspace_setting_1_0_8.js`） |
 | `setup.json` | 安装 / 更新时执行的路由请求 |
 
-依赖：`workspace_lib 1.0.4`、`info_lib 0.1.4`。
+依赖：`workspace_lib 1.0.4`、`info_lib 0.1.4`；前端样式与模板：`stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/template 0.1.19`。
 
 ## 开发
 

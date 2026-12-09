@@ -1,4 +1,4 @@
-import { card_tpl } from "../view/card.ts";
+import { card_tpl } from "../templates.ts";
 import {
   getPlugins,
   removePlugin,
@@ -41,8 +41,14 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
       event.preventDefault();
       event.stopPropagation();
 
-      const uuid = button.dataset.uuid;
+      const uuid = button.dataset.uuid ||
+        button.closest("[data-uuid]")?.getAttribute("data-uuid") || undefined;
       const action = button.dataset.action;
+      if (action === "menu") {
+        button.closest(".tpl-card")?.querySelector(".vg-dropdowns-content")
+          ?.classList.toggle("hide");
+        return;
+      }
       if (!uuid || !action) return;
 
       if (action === "settings") {

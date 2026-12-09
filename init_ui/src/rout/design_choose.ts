@@ -1,6 +1,6 @@
 // src/rout/design.ts
-import { icon_default, getDesignIcon } from "../view/designicons.ts";
-import { design_choose_tpl } from "../view/designsoft.ts";
+import { icon_default, getDesignIcon } from "../templates.ts";
+import { design_choose_tpl } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { getSoftwareList } from "../apis/designdb.ts";
 import { startSoftware } from "../apis/designsoft.ts";

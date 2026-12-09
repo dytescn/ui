@@ -1,13 +1,13 @@
 // src/route/workspace_list.ts
-import { workspace_design_card_tpl } from "../view/card.ts";
+import { workspace_design_card_tpl } from "../templates.ts";
 import { getDesignFilesByProject } from "../apis/designFiles.ts";
-import { getDesignIconByExtension } from "../view/icons.ts"; // 改为扩展名匹配
+import { getDesignIconByExtension } from "../templates.ts"; // 改为扩展名匹配
 import {
   getCurrentDesignInfo,
   do_save_file,
   saveCurrentDesignToWorkspace,
 } from "../apis/save_file.ts";
-import { dialog_alert_tpl, dialog_input_tpl } from "../view/dialog.ts";
+import { dialog_alert_tpl, dialog_input_tpl } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -52,7 +52,9 @@ export const workspace_list = async (projectUid: string) => {
   const container = document.getElementById("design-files");
   if (!container) return;
 
-  const addBtn = document.getElementById("design_file_add") as HTMLElement;
+  const addBtn = document.querySelector(
+    '[data-action="design_file_add"]',
+  ) as HTMLElement;
   addBtn.addEventListener("click", () => designfile_add(projectUid));
 
   await renderDesignFiles(container, projectUid);

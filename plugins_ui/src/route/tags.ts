@@ -1,4 +1,4 @@
-import { tags_tpl } from "../view/tags.ts";
+import { tags_tpl } from "../templates.ts";
 import { getCategories } from "../apis/plugin_categories.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 // deno-lint-ignore no-explicit-any

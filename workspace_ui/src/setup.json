@@ -7,7 +7,7 @@
       "body": {
         "id": 100,
         "title": "项目",
-        "icon": "ic-project",
+        "icon": "icon-project",
         "hide": 0,
         "path": "/project",
         "parent_id": 0,
@@ -37,7 +37,7 @@
       "body": {
         "id": 200,
         "title": "工作区",
-        "icon": "ic-project",
+        "icon": "icon-project",
         "hide": 1,
         "path": "/workspace",
         "parent_id": 0,
@@ -83,7 +83,7 @@
       "body": {
         "id": 100,
         "title": "项目",
-        "icon": "ic-project",
+        "icon": "icon-project",
         "hide": 0,
         "path": "/project",
         "parent_id": 0,
@@ -111,7 +111,7 @@
       "body": {
         "id": 200,
         "title": "工作区",
-        "icon": "ic-project",
+        "icon": "icon-project",
         "hide": 1,
         "path": "/workspace",
         "parent_id": 0,

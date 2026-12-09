@@ -7,7 +7,7 @@
       "body": {
         "id": 400,
         "title": "插件",
-        "icon": "ic-store-admin",
+        "icon": "icon-store-admin",
         "hide": 0,
         "path": "/plugins",
         "parent_id": 0,
@@ -37,7 +37,7 @@
       "body": {
         "id": 400,
         "title": "插件",
-        "icon": "ic-store-admin",
+        "icon": "icon-store-admin",
         "hide": 0,
         "path": "/plugins",
         "parent_id": 0,

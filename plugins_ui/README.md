@@ -1,6 +1,6 @@
 # plugins_ui
 
-Piksel 的插件管理界面，`web` 包，包名 `plugins`，当前版本 **1.0.12**。
+Piksel 的插件管理界面，`web` 包，包名 `plugins`，当前版本 **1.0.13**。
 
 ## 作用
 
@@ -17,7 +17,7 @@ Piksel 的插件管理界面，`web` 包，包名 `plugins`，当前版本 **1.0
 | `plugins.js` | 页面脚本（`assets/plugins_app_1_0_12.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`plugin_lib 1.1.0`。
+依赖：`plugin_lib 1.1.0`；前端样式与模板：`stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/template 0.1.19`。
 
 ## 开发
 

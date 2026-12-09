@@ -1,5 +1,5 @@
 // src/route/tags.ts
-import { tags_tpl } from "../view/tags.ts";
+import { tags_tpl } from "../templates.ts";
 import { getMaterialTypeList } from "../apis/type.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 

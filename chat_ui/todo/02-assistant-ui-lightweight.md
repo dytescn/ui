@@ -1,7 +1,9 @@
 # TODO 02：assistant-ui 轻量化与 Tailwind 样式治理
 
-> 状态：**需求文档（未开工）**。基于当前仓库代码与两份线上 CSS 的实测结论整理。
-> 关联：`todo/01-socket-followup.md`（CU-01 ~ CU-08）、`index.html`、`src/view/*`、`src/rout/*`。
+> 状态：**结构迁移完成**（2026-12-10：样式已切到 `stylesheet` 包；已移除 `src/view/`，
+> 页面入口改用 `@funxdata/template` 的 `chattpl` + slots；剩余工作见 CU-09 ~ CU-13）。
+> 基于当前仓库代码与两份线上 CSS 的实测结论整理。
+> 关联：`todo/01-socket-followup.md`（CU-01 ~ CU-08）、`index.html`、`src/templates.ts`、`src/rout/*`。
 > 约定：沿用现有纯模板字符串 + `TplToHtml` 的实现方式，不引入 React/Vue/assistant-ui 运行时。
 
 ---
@@ -13,7 +15,7 @@
 | 层 | 文件 | 职责 |
 | --- | --- | --- |
 | 入口 | `src/router.ts`、`src/app.ts` | 路由注册、样式注入、初始化各模块 |
-| 视图模板 | `src/view/app.ts`、`chat_content.ts`、`chat_msg.ts`、`chat_form.ts`、`slidebar.ts`、`header.ts`、`tabs.ts` | 模板字符串（含大量 `aui-*` 类名与 `data-slot`） |
+| 视图模板 | `src/templates.ts` | `chattpl` + slots；消息 / composer / header / sidebar 作为 slot 模板保留 |
 | 逻辑 | `src/rout/app.ts`、`chat_msg.ts`、`chat_form.ts`、`slidebar.ts`、`header.ts`、`render_msg.ts` | 渲染、事件、分页 |
 | 接口 | `src/apis/chatllm.ts`、`cloud.ts`、`sessions.ts`、`messages.ts`、`attachments.ts` | WebSocket `/soket` 调用 chatllm |
 | 工具 | `src/utils/input_watch.ts`、`time.ts`、`uuid.ts` | 输入框事件、时间分组 |
@@ -37,6 +39,11 @@
 - `src/app.ts` → 运行时再注入 `release.css` + `marked.css`
 
 即页面同时加载 **两份完整 Tailwind 产物**（`base.css` + `release.css`），未压缩总量约 **1.41 MB**（不含字体图标），其中绝大部分是未使用的 utility。
+
+> **2026-12-10 更新**：上述 `assets/css/*` 已不在当前工作区，`index.html` 也不再引用
+> `chat.css` / `release.css` / `marked.css`。样式统一改为 dytes 安装的
+> `/stylesheet/funxui.css`、`/stylesheet/funxchat.css` 与 `/icons/ic.css`；
+> 本节保留为改造前的实测记录。
 
 ### 0.3 按需生成的实测结果
 
@@ -82,11 +89,11 @@
 
 | ID | 需求 | 优先级 | 主要文件 | 验收 |
 | --- | --- | --- | --- | --- |
-| CU-09 | 用轻量组件块替换 assistant-ui 结构（对应需求 1） | P0 | 新增 `src/ui/*`，改造 `src/view/*`、`src/rout/*` | 每个块 ≤ 150 行；模板类名数量下降 ≥ 60%；页面视觉与交互不回退 |
+| CU-09 | 用轻量组件块替换 assistant-ui 结构（对应需求 1） | P0 | 新增 `src/ui/*`，改造 `src/templates.ts`、`src/rout/*` | 每个块 ≤ 150 行；模板类名数量下降 ≥ 60%；页面视觉与交互不回退 |
 | CU-10 | CSS 轻量化：单份产物 + 按需生成 + 压缩（对应需求 2） | P0 | `deno.json`、新增 `src/styles/*`、`assets/css/*` | 页面只加载 1 份 Tailwind；`chat.css` ≤ 60 KB（gzip ≤ 15 KB）；删除 `release.css`/`base.css` 双份 |
 | CU-11 | 确认并落地 Tailwind 渲染方式（对应需求 3） | P0 | `deno.json`、`src/styles/app.css`、构建脚本 | `deno task build:css` 可复现生成；开发期 watch 可用；生产不加载浏览器版 |
-| CU-12 | 补齐 AI 对话功能模块（对应需求 4） | P1 | `src/rout/*`、`src/apis/*`、`src/view/*` | 见 §2.4 功能表；P0 项全部可用 |
-| CU-13 | 主框架 CSS 冲突治理（对应需求 5） | P0 | `src/view/*`、`src/styles/*`、`index.html` | 计算样式断言通过；同名 utility 不再互相覆盖 |
+| CU-12 | 补齐 AI 对话功能模块（对应需求 4） | P1 | `src/rout/*`、`src/apis/*`、`src/templates.ts` | 见 §2.4 功能表；P0 项全部可用 |
+| CU-13 | 主框架 CSS 冲突治理（对应需求 5） | P0 | `src/templates.ts`、`src/styles/*`、`index.html` | 计算样式断言通过；同名 utility 不再互相覆盖 |
 
 ---
 
@@ -100,15 +107,15 @@
 
 | assistant-ui primitive | 当前实现 | 目标块 | 说明 |
 | --- | --- | --- | --- |
-| `ThreadPrimitive.Root` | `src/view/app.ts` | `src/ui/shell.ts` | 页面骨架、侧栏/主区布局 |
-| `ThreadList` / `ThreadListItem` | `src/view/slidebar.ts` | `src/ui/thread-list.ts` | 新对话、分组、加载更多、菜单入口 |
-| `Message` / `UserMessage` / `AssistantMessage` | `src/view/chat_msg.ts` | `src/ui/message.ts` | 用户/助手消息、状态、时间 |
+| `ThreadPrimitive.Root` | `src/templates.ts` | `src/ui/shell.ts` | 页面骨架、侧栏/主区布局 |
+| `ThreadList` / `ThreadListItem` | `src/templates.ts` | `src/ui/thread-list.ts` | 新对话、分组、加载更多、菜单入口 |
+| `Message` / `UserMessage` / `AssistantMessage` | `src/templates.ts` | `src/ui/message.ts` | 用户/助手消息、状态、时间 |
 | `ActionBar` / `Copy` / `Reload` | 现有模板中被删减，只剩 timing 按钮 | `src/ui/message-actions.ts` | 复制、重新生成、更多 |
-| `Composer` / `ComposerInput` / `ComposerSend` | `src/view/chat_form.ts` + `src/utils/input_watch.ts` | `src/ui/composer.ts` | 输入区、发送键、placeholder |
+| `Composer` / `ComposerInput` / `ComposerSend` | `src/templates.ts` + `src/utils/input_watch.ts` | `src/ui/composer.ts` | 输入区、发送键、placeholder |
 | `ThreadWelcome` | `chat_form.ts` 中“开始新的设计” | `src/ui/welcome.ts` | 空态与建议提示 |
 | `Attachment` / `AttachmentPreview` | `src/rout/chat_form.ts` 内联 DOM | `src/ui/attachment.ts` | 附件卡片、大小、移除 |
-| `ThreadHeader` | `src/view/header.ts` | `src/ui/header.ts` | 标题编辑、归档、侧栏开关 |
-| `Tooltip` / `DropdownMenu` | `src/view/tabs.ts` | `src/ui/menu.ts` | 会话上下文菜单 |
+| `ThreadHeader` | `src/templates.ts` | `src/ui/header.ts` | 标题编辑、归档、侧栏开关 |
+| `Tooltip` / `DropdownMenu` | `src/templates.ts` | `src/ui/menu.ts` | 会话上下文菜单 |
 | 图标（内联 SVG） | 各模板重复 | `src/ui/icons.ts` | 统一 `icon(name, size)` |
 | 基础按钮 | 每个按钮 40+ 类名 | `src/ui/button.ts` | `button({ variant, size, icon })` |
 | 消息列表/滚动 | `src/rout/render_msg.ts` | `src/ui/message-list.ts` | 追加/前插/滚动到底 |
@@ -157,7 +164,7 @@ export const messageBlock = (p: MessageProps): string => `
 
 **测试**：`tests/ui_blocks.test.ts` —— 每个块渲染后包含预期的 `data-slot`/`data-role`；用户内容被转义；assistant HTML 原样输出；无重复 SVG。
 
-**验收**：`src/view/*` 中 class 属性总字符数下降 ≥ 60%；页面消息、输入、侧栏、归档、重命名、附件选择行为与现在一致。
+**验收**：`src/templates.ts` 中 class 属性总字符数下降 ≥ 60%；页面消息、输入、侧栏、归档、重命名、附件选择行为与现在一致。
 
 ---
 

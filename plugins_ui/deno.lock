@@ -4,7 +4,9 @@
     "jsr:@deno/cache-dir@0.13.2": "0.13.2",
     "jsr:@deno/emit@0.46": "0.46.0",
     "jsr:@deno/graph@~0.73.1": "0.73.1",
+    "jsr:@funxdata/pages@^0.0.24": "0.0.24",
     "jsr:@funxdata/pages@^0.0.38": "0.0.38",
+    "jsr:@funxdata/template@~0.1.19": "0.1.19",
     "jsr:@funxdata/toolkit@*": "0.1.36",
     "jsr:@funxdata/webdx@^1.1.8": "1.1.8",
     "jsr:@std/assert@0.223": "0.223.0",
@@ -16,6 +18,7 @@
     "jsr:@std/io@0.223": "0.223.0",
     "jsr:@std/media-types@^1.1.0": "1.1.0",
     "jsr:@std/path@0.223": "0.223.0",
+    "jsr:@std/path@^1.1.1": "1.1.4",
     "jsr:@std/path@^1.1.2": "1.1.4",
     "jsr:@std/path@^1.1.4": "1.1.4",
     "npm:@tailwindcss/postcss@^4.1.13": "4.1.18",
@@ -47,8 +50,20 @@
     "@deno/graph@0.73.1": {
       "integrity": "cd69639d2709d479037d5ce191a422eabe8d71bb68b0098344f6b07411c84d41"
     },
+    "@funxdata/pages@0.0.24": {
+      "integrity": "ebee6652a94f36e65537406302db92b63d0cdfd7924edf115915e15947f85a8e"
+    },
     "@funxdata/pages@0.0.38": {
-      "integrity": "8fbf049832a3bcc6b2d8094ec5df73c1570b3e7b242ebcb1a506b9d448a8b15e"
+      "integrity": "8fbf049832a3bcc6b2d8094ec5df73c1570b3e7b242ebcb1a506b9d448a8b15e",
+      "dependencies": [
+        "jsr:@std/path@^1.1.1"
+      ]
+    },
+    "@funxdata/template@0.1.19": {
+      "integrity": "943f057085e97b9d4910c1f0fd2594f31d1518b713ad2c66da521ab5d276cf6a",
+      "dependencies": [
+        "jsr:@funxdata/pages@^0.0.24"
+      ]
     },
     "@funxdata/toolkit@0.1.36": {
       "integrity": "c45b12c2a6619fb3fa6539fc6a406bc46217d1807b2c8e402d92031f878ae3d7",
@@ -1037,6 +1052,7 @@
   "workspace": {
     "dependencies": [
       "jsr:@funxdata/pages@^0.0.38",
+      "jsr:@funxdata/template@~0.1.19",
       "jsr:@funxdata/toolkit@~0.2.22",
       "jsr:@funxdata/webdx@^1.1.8"
     ]

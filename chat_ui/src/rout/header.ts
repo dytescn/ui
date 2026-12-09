@@ -1,5 +1,5 @@
 // rout/header.ts
-import { header_tpl } from "../view/header.ts";
+import { header_tpl } from "../templates.ts";
 import { getSessionById, updateSession } from "../apis/sessions.ts";
 import { init_slidebar } from "./slidebar.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";

@@ -7,7 +7,7 @@
       "body": {
         "id": 1,
         "title": "AI",
-        "icon": "ic-message",
+        "icon": "icon-message",
         "hide": 0,
         "path": "/chat",
         "parent_id": 0,
@@ -37,7 +37,7 @@
       "body": {
         "id": 1,
         "title": "AI",
-        "icon": "ic-message",
+        "icon": "icon-message",
         "hide": 0,
         "path": "/chat",
         "parent_id": 0,

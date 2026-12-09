@@ -1,12 +1,15 @@
 # chat_ui
 
-Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.18**。
+Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.19**。
 
 ## 作用
 
 - 会话列表、搜索、置顶 / 归档
 - 消息分页、Markdown 渲染、附件
 - 通过 WebSocket `/soket` 调用 `chatllm`，不直接读写数据库
+
+页面结构使用 `@funxdata/template` 的 `chattpl`，消息、composer、header、sidebar
+通过 template slots 注入；业务模板集中在 `src/templates.ts`。
 
 ## 产物
 
@@ -17,7 +20,7 @@ Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.1
 | `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_18.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`chatllm 0.2.7`、`info_lib 0.1.4`、`ostfil 1.0.5`、`sysinfo 0.1.3`。样式由 `stylesheet` 包提供（`/stylesheet/chat.css`）。
+依赖：`chatllm 0.2.7`、`info_lib 0.1.4`、`ostfil 1.0.5`、`sysinfo 0.1.3`；前端样式与模板：`stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/template 0.1.19`（样式见 `/stylesheet/funxui.css`、`/stylesheet/funxchat.css`、`/icons/ic.css`）。
 
 ## 开发
 

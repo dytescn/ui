@@ -1,9 +1,11 @@
 // src/route/workspace.ts
-import { workspace_tpl } from "../view/app.ts";
+import { workspace_tpl } from "../templates.ts";
 import { getProjectByUuid } from "../apis/projects.ts";
 import { workspace_list } from "./workspace_list.ts";
+import { registerTemplates } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
+// deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 export const workspace_init = async (puid: string, active: string = "list") => {
@@ -16,6 +18,8 @@ export const workspace_init = async (puid: string, active: string = "list") => {
   }
 
   workspace_node.innerHTML = `<div class="loading">加载中...</div>`;
+
+  registerTemplates(TplToHtml);
 
   try {
     const project = await getProjectByUuid(puid);

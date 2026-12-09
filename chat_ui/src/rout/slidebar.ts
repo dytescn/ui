@@ -1,6 +1,5 @@
 // rout/slidebar.ts
-import { slidebar_tpl } from "../view/slidebar.ts";
-import { slidebar_btn_tips } from "../view/tabs.ts";
+import { slidebar_btn_tips, slidebar_tpl } from "../templates.ts";
 import { getSessions, updateSession } from "../apis/sessions.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { getDateLabel } from "../utils/time.ts";

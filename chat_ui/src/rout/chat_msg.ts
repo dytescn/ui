@@ -10,9 +10,9 @@ import { getMessagesBySessionWithLimit } from "../apis/messages.ts";
 export const chat_msg_init = async (uid: string) => {
   if (!uid) return null;
 
-  const viewport = document.getElementById("chat-scroll-area") as HTMLElement;
+  const viewport = document.querySelector("[data-chat-messages]") as HTMLElement | null;
   if (!viewport) {
-    console.warn("[chat_msg_init] #chat-scroll-area 不存在（可能为新对话）");
+    console.warn("[chat_msg_init] [data-chat-messages] 不存在（可能为新对话）");
     return null;
   }
 

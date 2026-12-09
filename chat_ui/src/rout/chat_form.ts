@@ -1,5 +1,5 @@
 // rout/chat_form.ts
-import { chat_form_tpl } from "../view/chat_form.ts";
+import { chat_form_tpl } from "../templates.ts";
 import { pickAndStoreFile, type Attachment } from "../apis/attachments.ts";
 import { sendMessage } from "../apis/cloud.ts";
 import { appendMessage } from "./render_msg.ts";

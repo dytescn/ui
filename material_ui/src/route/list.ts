@@ -1,5 +1,5 @@
 // src/route/list.ts
-import { card_tpl } from "../view/card.ts";
+import { card_tpl } from "../templates.ts";
 import {
   getMaterialFilePage,          // 改用分页查询
   updateMaterialFile,
@@ -8,7 +8,7 @@ import {
 import { getMaterialTypeList } from "../apis/type.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
-import { dialog_delete_tpl, dialog_input_tpl } from "../view/dialog.ts";
+import { dialog_delete_tpl, dialog_input_tpl } from "../templates.ts";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -174,13 +174,19 @@ export const material_list = async () => {
 // ===================== 卡片操作（保持不变） =====================
 
 function bindCardEvents(container: HTMLElement) {
-  container.querySelectorAll(".cards-content-material").forEach((card) => {
+  container.querySelectorAll(".tpl-card").forEach((card) => {
     const id = Number(card.getAttribute("data-id"));
     const uuid = card.getAttribute("data-uuid") || "";
 
+    const menuBtn = card.querySelector('[data-action="menu"]');
+    menuBtn?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      card.querySelector(".vg-dropdowns-content")?.classList.toggle("hide");
+    });
+
     const renameLi = card.querySelector('[data-action="rename"]');
     renameLi?.addEventListener("click", () => {
-      openRenameDialog(id, uuid, card.querySelector(".names")?.textContent || "");
+      openRenameDialog(id, uuid, card.querySelector(".tpl-card-name")?.textContent || "");
     });
 
     const deleteLi = card.querySelector('[data-action="delete"]');

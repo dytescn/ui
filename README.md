@@ -7,14 +7,18 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 
 | 目录 | 包名 | 版本 | 作用 | 主要依赖 |
 | --- | --- | --- | --- | --- |
-| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.18 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
-| [init_ui](init_ui/README.md) | `init` | 1.0.24 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
-| [material_ui](material_ui/README.md) | `material` | 1.0.7 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
-| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.12 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
-| [setting_ui](setting_ui/README.md) | `setting` | 1.0.14 | 系统与设计设置 | `info_lib` |
-| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.8 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
+| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.19 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
+| [init_ui](init_ui/README.md) | `init` | 1.0.25 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
+| [material_ui](material_ui/README.md) | `material` | 1.0.8 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
+| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.13 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
+| [setting_ui](setting_ui/README.md) | `setting` | 1.0.15 | 系统与设计设置 | `info_lib` |
+| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.9 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
 版本以各目录下的 `dytes.json` 为准。
+
+> 全部子项目统一新增前端样式与模板依赖：`stylesheet 1.2.6`、`icons 0.1.2`、
+> `@funxdata/template 0.1.19`。页面样式从 dytes 安装目录引用
+> `/stylesheet/funxui.css`、`/icons/ic.css`（chat 额外引入 `/stylesheet/funxchat.css`）。
 
 ## 目录结构
 
@@ -39,12 +43,16 @@ ui/
 ├── src/
 │   ├── app.ts        # 应用入口
 │   ├── setup.json    # 安装 / 更新时执行的 init 请求
+│   ├── templates.ts  # @funxdata/template 注册表 + 项目内页面模板
 │   ├── apis/         # 能力调用封装（含 *.md 接口说明）
-│   ├── rout/ route/  # 路由与事件
-│   └── view/         # 模板与视图
+│   └── rout/ route/  # 路由与事件
 ├── todo/             # 子项目待办（部分项目）
 └── test/ tests/      # 前端测试
 ```
+
+> 2026-12-10 起，6 个子项目都已把原 `src/view/` 中的业务模板并入 `src/templates.ts`，
+> 不再保留 `view/` 目录。chat_ui 的页面入口使用 `@funxdata/template` 的 `chattpl`，
+> 消息、composer、header、sidebar 通过 template slots 注入。
 
 ## 开发
 
@@ -57,6 +65,9 @@ deno task view     # 本地预览
 deno task pack     # 打包产物到 assets/
 deno task screen   # 在 screen 宿主中运行
 ```
+
+> `@funxdata/template` 0.1.19 为 2026-12-09 发布，可能被 Deno 24 小时最低依赖年龄
+> 策略拦截；各项目的 `view` / `pack` 任务已带 `--min-dep-age 0`，首次安装无需额外参数。
 
 构建后，`assets/` 中的文件由 `dytes.json` 的 `exports` 映射为分发文件名，
 `src/setup.json` 由 dytes 在安装 / 更新时通过 libary FFI 直接执行

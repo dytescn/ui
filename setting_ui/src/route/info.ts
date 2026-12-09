@@ -1,5 +1,5 @@
 // src/route/info.ts
-import { info_tpl } from "../view/info.ts";
+import { info_tpl } from "../templates.ts";
 import {
   getCategories,
   getSettingsByCategory,
@@ -10,7 +10,7 @@ import {
   dialog_alert_tpl,
   dialog_confirm_tpl,
   dialog_input_tpl,
-} from "../view/dialog.ts";
+} from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -199,7 +199,11 @@ async function renderCategoryContent(category: string) {
   console.log(`[info] 分类 ${category} 配置:`, result);
 
   container.innerHTML = await TplToHtml.renderString(info_tpl, {
-    list: result.list,
+    items: result.list.map((item) => ({
+      ...item,
+      button: { key: "edit", title: "编辑", size: "md" },
+    })),
+    empty: { title: "暂无配置项" },
   });
 
   bindEditButtons();
@@ -213,11 +217,13 @@ function bindEditButtons() {
 
   container.onclick = async (e) => {
     const btn = (e.target as HTMLElement).closest(
-      'button[data-role="edit-btn"]',
+      '[data-action="edit"]',
     ) as HTMLButtonElement | null;
     if (!btn) return;
 
-    const key = btn.dataset.key!;
+    const itemEl = btn.closest(".tpl-setting-item") as HTMLElement | null;
+    const key = itemEl?.getAttribute("data-key");
+    if (!key) return;
     const item = await getSettingItem(key);
     if (!item) {
       await showAlert("错误", "配置项不存在");

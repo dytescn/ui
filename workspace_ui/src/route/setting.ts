@@ -1,7 +1,7 @@
 // src/route/setting.ts
-import { workspace_setting_tpl } from "../view/setting.ts";
+import { workspace_setting_tpl } from "../templates.ts";
 import { getProjectByUuid, updateProject, softDeleteProject } from "../apis/projects.ts";
-import { dialog_delete_tpl, dialog_input_tpl } from "../view/dialog.ts";
+import { dialog_delete_tpl, dialog_input_tpl } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any

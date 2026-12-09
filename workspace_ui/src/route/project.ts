@@ -1,5 +1,5 @@
 // src/route/project.ts
-import { project_card_tpl } from "../view/project.ts";
+import { project_card_tpl } from "../templates.ts";
 import { getProjectsPage } from "../apis/projects.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
@@ -22,7 +22,9 @@ export const project_init = async () => {
   const projectNode = document.getElementById("project_all");
   if (!projectNode) return;
 
-  const addProjectNode = projectNode.querySelector("#add_project") as HTMLElement;
+  const addProjectNode = projectNode.querySelector(
+    '[data-action="add_project"]',
+  ) as HTMLElement;
   if (!addProjectNode) return;
 
   // 创建卡片容器（放在 add_project 后面）
