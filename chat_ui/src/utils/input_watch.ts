@@ -7,35 +7,34 @@ export interface ChatInputOptions {
 export function initChatInput(container: HTMLElement, options: ChatInputOptions) {
   const { onSend } = options;
 
-  const form = container.querySelector(".aui-composer-root") as HTMLFormElement;
-  const sendBtn = container.querySelector(".aui-composer-send") as HTMLButtonElement;
-  const input = container.querySelector(".aui-lexical-input") as HTMLElement;
-  const placeholder = container.querySelector(".aui-lexical-placeholder") as HTMLElement;
+  const root = container.querySelector(".aui-composer-root") as HTMLElement | null;
+  const sendBtn = container.querySelector(".aui-composer-send") as HTMLButtonElement | null;
+  const input = container.querySelector("[data-chat-input]") as HTMLTextAreaElement | null;
 
-  if (!form || !sendBtn || !input) {
+  if (!root || !sendBtn || !input) {
     console.warn("[input_watch] 必要的输入元素缺失");
     return;
   }
 
-  // ---------- 内部工具函数 ----------
-  const getText = () => input.innerText?.trim() || "";
+  const maxHeight = Number(input.dataset.chatMaxHeight || 220);
+
+  const getText = () => input.value.trim();
+
+  const autosize = () => {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`;
+    input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
+  };
 
   const updateSendButton = () => {
     sendBtn.disabled = getText().length === 0;
   };
 
-  // 更新 placeholder：内容为空时淡入显示，输入后淡出（避免瞬间消失造成跳动）
-  const updatePlaceholder = () => {
-    if (!placeholder) return;
-    placeholder.style.opacity = getText().length === 0 ? "1" : "0";
-  };
-
   const clearInput = () => {
-    // 保留一个可放置光标的空段落，避免清空后高度塌陷
-    input.innerHTML = '<p dir="auto"><br></p>';
+    input.value = "";
+    autosize();
     input.focus();
     updateSendButton();
-    updatePlaceholder();
   };
 
   let isSending = false;
@@ -59,59 +58,33 @@ export function initChatInput(container: HTMLElement, options: ChatInputOptions)
       sendBtn.disabled = false;
       sendBtn.removeAttribute("data-state");
       updateSendButton();
-      updatePlaceholder();
       input.focus();
     }
   };
 
-  // ---------- 键盘事件 ----------
   input.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.isComposing) return;
+    if (e.key !== "Enter") return;
 
-    if (e.key === "Enter") {
-      if (e.shiftKey) {
-        return;
-      }
-      e.preventDefault();
-      send();
-      return;
-    }
-
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      send();
-    }
-  });
-
-  // ---------- 输入事件 ----------
-  input.addEventListener("input", () => {
-    updateSendButton();
-    updatePlaceholder();
-  });
-
-  // ---------- 发送按钮点击 ----------
-  sendBtn.addEventListener("click", () => {
-    send();
-  });
-
-  // ---------- 表单提交 ----------
-  form.addEventListener("submit", (e) => {
+    if (e.shiftKey) return;
     e.preventDefault();
     send();
   });
 
-  // ---------- 焦点与失焦（不再切换 placeholder，统一由内容决定） ----------
-  input.addEventListener("focus", () => {
-    updatePlaceholder();
+  input.addEventListener("input", () => {
+    autosize();
+    updateSendButton();
   });
 
-  input.addEventListener("blur", () => {
-    updatePlaceholder();
+  sendBtn.addEventListener("click", () => {
+    send();
   });
 
-  // ---------- 初始状态 ----------
+  root.addEventListener("submit", (e) => {
+    e.preventDefault();
+    send();
+  });
+
+  autosize();
   updateSendButton();
-  updatePlaceholder();
-  // 注意：移除自动聚焦，避免加载后 placeholder 消失
-  // input.focus();
 }

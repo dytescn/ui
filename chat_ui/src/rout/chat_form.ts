@@ -41,25 +41,26 @@ export const chat_form_init = (uid: string = "") => {
     attachments.forEach((item, index) => {
       const card = document.createElement("div");
       card.className =
-        "aui-attachment-card flex items-center gap-2 rounded-lg border border-border/60 bg-background px-2.5 py-1.5 text-xs text-foreground";
+        "tpl-chat-attachment flex items-center gap-2 p-2 border rounded-lg";
       card.title = item.path;
 
-      const icon = document.createElement("span");
-      icon.textContent = "📄";
+      const icon = document.createElement("i");
+      icon.className = "vg-icon icon-file-info";
+      icon.setAttribute("aria-hidden", "true");
 
       const name = document.createElement("span");
-      name.className = "max-w-40 truncate";
+      name.className = "text-sm";
       name.textContent = item.name;
 
       const size = document.createElement("span");
-      size.className = "text-muted-foreground";
+      size.className = "font-size-12 text-muted-foreground";
       size.textContent = formatSize(item.size);
 
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "ml-1 text-muted-foreground hover:text-foreground";
+      remove.className = "vg-btn btn-icons btn-size-sm";
       remove.setAttribute("aria-label", "移除附件");
-      remove.textContent = "×";
+      remove.innerHTML = '<i class="vg-icon icon-close" aria-hidden="true"></i>';
       remove.addEventListener("click", () => {
         attachments.splice(index, 1);
         renderAttachments();

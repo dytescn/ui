@@ -112,7 +112,7 @@ export const init_slidebar = async (uid: string) => {
   slidebarClickHandler = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     const loadMoreBtn = target.closest("#slidebar-load-more") as HTMLButtonElement | null;
-    const moreBtn = target.closest(".aui-thread-list-item-more") as HTMLButtonElement | null;
+    const moreBtn = target.closest(".chat-thread-more") as HTMLButtonElement | null;
 
     if (loadMoreBtn) {
       handleLoadMore();
@@ -122,7 +122,8 @@ export const init_slidebar = async (uid: string) => {
     if (moreBtn) {
       e.preventDefault();
       e.stopPropagation();
-      const sessionId = moreBtn.closest(".aui-thread-list-item")?.getAttribute("href")?.split("uid=")[1];
+      const sessionId = moreBtn.getAttribute("data-thread-more") ||
+        moreBtn.closest("[data-thread-id]")?.getAttribute("data-thread-id") || undefined;
       if (!sessionId) return;
       const session = allSessions.find(s => s.id === sessionId);
       if (!session) return;

@@ -30,6 +30,8 @@ const getMessageContainer = (): HTMLElement => {
   const parent = document.querySelector("[data-chat-messages]") as HTMLElement | null;
   if (!parent) throw new Error("[data-chat-messages] 不存在");
 
+  parent.querySelector(".tpl-chat-welcome")?.remove();
+
   if (!parent.style.flex) {
     parent.style.flex = "1";
     parent.style.display = "flex";

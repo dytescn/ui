@@ -1,7 +1,8 @@
 # TODO 02：assistant-ui 轻量化与 Tailwind 样式治理
 
 > 状态：**结构迁移完成**（2026-12-10：样式已切到 `stylesheet` 包；已移除 `src/view/`，
-> 页面入口改用 `@funxdata/template` 的 `chattpl` + slots；剩余工作见 CU-09 ~ CU-13）。
+> 页面入口改用 `@funxdata/template` 的 `chattpl` + slots；sidebar/header/message/composer
+> 已按 template 的 `tpl-chat-*` 结构对齐；剩余工作见 CU-09 ~ CU-13）。
 > 基于当前仓库代码与两份线上 CSS 的实测结论整理。
 > 关联：`todo/01-socket-followup.md`（CU-01 ~ CU-08）、`index.html`、`src/templates.ts`、`src/rout/*`。
 > 约定：沿用现有纯模板字符串 + `TplToHtml` 的实现方式，不引入 React/Vue/assistant-ui 运行时。

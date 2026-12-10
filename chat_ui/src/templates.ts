@@ -26,35 +26,32 @@ import {
 /** 页面入口：使用 template 的 chattpl，业务区块通过 slots 注入。 */
 export const app_tpl = `<%~ include("chattpl", it) %>`;
 
-/** 左侧会话栏外壳；内容由 init_slidebar 填充。 */
+/** 左侧会话栏外壳；结构对齐 template 的 tpl_chat_thread_list。 */
 export const chat_sidebar_shell_tpl = `
-<div id="chat-slidebar" class="flex h-full flex-col overflow-hidden transition-all duration-200 w-65">
-  <div class="mt-2 flex h-12 shrink-0 items-center transition-[padding] duration-200 px-6">
-    <div class="vg-searchs searchs-size-sm">
-      <div class="search-icons">
-        <i class="vg-icon icon-search"></i>
-      </div>
-      <input placeholder="搜索" id="search_chat">
-    </div>
+<aside id="chat-slidebar" class="tpl-chat-thread-list flex flex-col gap-2 p-3 bg-background border" aria-label="会话列表">
+  <div class="flex items-center justify-between">
+    <span class="font-medium">对话</span>
+    <a class="vg-btn btn-icons btn-size-sm" id="new_chat_btn" href="/chat" aria-label="新建对话">
+      <i class="vg-icon icon-plus" aria-hidden="true"></i>
+    </a>
   </div>
-  <div class="mt-2 flex h-12 shrink-0 items-center transition-[padding] duration-200 px-6">
-    <span class="text-foreground/90 ml-2 text-sm font-medium whitespace-nowrap transition-opacity duration-200">对话列表</span>
-  </div>
-  <div class="chat-slidebar-info flex-1 min-h-0 overflow-y-auto p-3"></div>
-</div>
+  <input class="vg-input input-size-sm" type="search" placeholder="搜索对话"
+         aria-label="搜索对话" autocomplete="off" id="search_chat">
+  <div class="chat-slidebar-info flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto" data-chat-thread-items></div>
+</aside>
 `;
 
 /** 顶栏外壳；内容由 header_init 填充。 */
 export const chat_header_shell_tpl = `
-<div id="chat-header" class="flex h-12 shrink-0 items-center gap-2 px-4"></div>
+<header id="chat-header" class="tpl-chat-thread-header flex items-center justify-between p-3 border"></header>
 `;
 
 /** 底部输入区外壳；内容由 chat_form_init 填充。 */
 export const chat_composer_shell_tpl = `
-<div id="chat-footer" class="shrink-0 px-4 pt-2 pb-6"></div>
+<div id="chat-footer" class="shrink-0"></div>
 `;
 
-/** 单条消息分发：按 role 选择保留的 assistant-ui 模板。 */
+/** 单条消息分发：按 role 选择模板。 */
 export const chat_message_tpl = `
 <% if (it.role === 'user') { %>
   <%~ include("user_msg_tpl", it) %>
@@ -65,285 +62,129 @@ export const chat_message_tpl = `
 
 // ---- 由 src/view/chat_form.ts 迁入 ----
 export const chat_form_tpl = `
-<div
-  style="--thread-max-width:44rem;--composer-bg:color-mix(in oklab, var(--color-muted) 30%, var(--color-background));--composer-radius:1.5rem;--composer-padding:8px"
-  class="px-4 pb-4 pt-2"
->
-  <% if (!it.uid) { %>
-    <div class="aui-thread-welcome-root mx-auto mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
-      <h1 class="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-semibold duration-200">
-        开始新的设计
-      </h1>
-    </div>
-  <% } %>
-
-  <div class="mx-auto w-full max-w-(--thread-max-width)">
-    <form class="aui-composer-root relative flex w-full flex-col">
-      <div
-        data-slot="aui_composer-shell"
-        class="border-border/60 data-[dragging=true]:border-ring focus-within:border-border dark:border-muted-foreground/15 dark:focus-within:border-muted-foreground/30 flex w-full flex-col gap-2 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) shadow-[0_4px_16px_-8px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] focus-within:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.05)] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))] dark:shadow-none"
-      >
-        <div
-          class="aui-composer-attachments flex w-full flex-row items-center gap-2 overflow-x-auto empty:hidden"
-        ></div>
-
-        <div
-          class="aui-lexical-editor aui-composer-input [&_.aui-lexical-placeholder]:text-muted-foreground/80 relative max-h-32 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base outline-none [&_.aui-directive-chip]:inline-flex [&_.aui-directive-chip]:items-baseline [&_.aui-directive-chip]:gap-1 [&_.aui-directive-chip]:rounded-md [&_.aui-directive-chip]:bg-blue-100 [&_.aui-directive-chip]:px-1.5 [&_.aui-directive-chip]:py-0.5 [&_.aui-directive-chip]:text-[13px] [&_.aui-directive-chip]:leading-none [&_.aui-directive-chip]:font-medium [&_.aui-directive-chip]:text-blue-700 dark:[&_.aui-directive-chip]:bg-blue-900/50 dark:[&_.aui-directive-chip]:text-blue-300 [&_.aui-directive-chip-icon]:self-center [&_.aui-lexical-input]:min-h-lh [&_.aui-lexical-input]:outline-none [&_.aui-lexical-placeholder]:pointer-events-none [&_.aui-lexical-placeholder]:absolute [&_.aui-lexical-placeholder]:top-0 [&_.aui-lexical-placeholder]:right-0 [&_.aui-lexical-placeholder]:left-0 [&_.aui-lexical-placeholder]:truncate [&_.aui-lexical-placeholder]:px-2.5 [&_.aui-lexical-placeholder]:py-1"
-          style="overflow-y:auto"
-        >
-          <div
-            class="aui-lexical-input"
-            contenteditable="true"
-            role="textbox"
-            spellcheck="true"
-            style="user-select: text; white-space: pre-wrap; word-break: break-word;"
-            data-lexical-editor="true"
-          >
-            <p dir="auto"><br /></p>
-          </div>
-          <div class="aui-lexical-placeholder transition-opacity duration-150">
-            发送信息... ( / 插件)
-          </div>
-        </div>
-
-        <div class="aui-composer-action-wrapper relative flex items-center justify-between">
-          <div class="flex items-center gap-1">
-            <button
-              data-slot="tooltip-trigger"
-              data-variant="ghost"
-              data-size="icon"
-              class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:text-accent-foreground aui-button-icon active:scale-90 aui-composer-add-attachment hover:bg-muted-foreground/15 dark:border-muted-foreground/15 dark:hover:bg-muted-foreground/30 size-7 rounded-full p-1 text-xs font-semibold"
-              aria-label="Add Attachment"
-              type="button"
-              data-state="closed"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="lucide lucide-plus aui-attachment-add-icon size-4.5 stroke-[1.5px]"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14"></path>
-                <path d="M12 5v14"></path>
-              </svg>
-              <span class="aui-sr-only sr-only">Add Attachment</span>
-            </button>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              data-slot="tooltip-trigger"
-              data-variant="default"
-              data-size="icon"
-              class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center justify-center gap-2 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/90 aui-button-icon p-1 active:scale-90 aui-composer-send size-7 rounded-full"
-              type="button"
-              aria-label="Send message"
-              disabled=""
-              data-state="closed"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="lucide lucide-arrow-up aui-composer-send-icon size-4.5"
-                aria-hidden="true"
-              >
-                <path d="m5 12 7-7 7 7"></path>
-                <path d="M12 19V5"></path>
-              </svg>
-              <span class="aui-sr-only sr-only">Send message</span>
-            </button>
-          </div>
-        </div>
+<div class="tpl-chat-composer p-3 border aui-composer-root">
+  <div class="flex flex-col gap-2 p-3 border rounded-xl bg-background">
+    <div class="aui-composer-attachments flex flex-wrap gap-2" data-chat-attachments></div>
+    <textarea class="vg-textarea-value" rows="2"
+              aria-label="输入消息"
+              data-chat-input
+              data-chat-enter="send"
+              data-chat-max-height="220"
+              placeholder="发送信息... ( / 插件)"></textarea>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <button class="vg-btn btn-icons btn-size-sm aui-composer-add-attachment" type="button"
+                data-chat-action="attach" aria-label="添加附件">
+          <i class="vg-icon icon-paperclip" aria-hidden="true"></i>
+        </button>
+        <button class="vg-btn btn-size-sm" type="button" data-chat-action="model" aria-label="选择模型">
+          <span>模型</span>
+          <i class="vg-icon icon-down ml-4" aria-hidden="true"></i>
+        </button>
+        <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="voice" aria-label="语音输入">
+          <i class="vg-icon icon-microphone" aria-hidden="true"></i>
+        </button>
       </div>
-    </form>
+      <button class="vg-btn btn-type-brand btn-size-sm aui-composer-send" type="button"
+              data-chat-action="send" aria-label="发送消息" disabled>发送</button>
+    </div>
   </div>
 </div>
 `;
 
 // ---- 由 src/view/chat_msg.ts 迁入 ----
-
-
-// view/chat_msg.ts
-
-// 用户消息模板
 export const user_msg_tpl = `
-<div
-  data-slot="aui_user-message-root"
-  data-role="user"
-  class="fade-in slide-in-from-bottom-1 animate-in mx-auto grid w-full max-w-(--thread-max-width) auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 duration-150 [&:where(>*)]:col-start-2"
-  data-message-id="<%= it.messageId %>"  
->
-  <div class="aui-user-message-attachments-end"></div>
-  <div class="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-    <div class="aui-user-message-content peer bg-muted text-foreground rounded-xl px-4 py-2 wrap-break-word empty:hidden">
-      <%~ it.content %> 
+<div class="flex justify-end" data-role="user" data-message-id="<%= it.messageId %>">
+  <article class="tpl-chat-message flex flex-col gap-2">
+    <div class="flex items-center justify-end gap-2">
+      <span class="text-sm font-medium">你</span>
+      <span class="vg-avatar avatar-size-sm"><span class="vg-avatar-bg">U</span></span>
     </div>
-    <div class="aui-user-action-bar-wrapper"></div>
-  </div>
+    <div class="tpl-chat-bubble p-3 rounded-xl bg-gray-50" data-chat-bubble>
+      <%~ it.content %>
+    </div>
+    <div class="tpl-chat-action-bar flex items-center justify-end gap-2">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制">
+        <i class="vg-icon icon-copy" aria-hidden="true"></i>
+      </button>
+    </div>
+  </article>
 </div>
 `;
 
-// 助手消息模板
 export const assistant_msg_tpl = `
-<div
-  data-slot="aui_assistant-message-root"
-  data-role="assistant"
-  class="fade-in slide-in-from-bottom-1 animate-in relative mx-auto w-full max-w-(--thread-max-width) duration-150"
-  data-message-id="<%= it.messageId %>"  
->
-  <div data-slot="aui_assistant-message-content" class="text-foreground px-2 leading-relaxed wrap-break-word">
-    <div data-status="complete" class="aui-md">
-      <%~ it.content %>  
+<div class="flex justify-start" data-role="assistant" data-message-id="<%= it.messageId %>">
+  <article class="tpl-chat-message flex flex-col gap-2">
+    <div class="flex items-center gap-2">
+      <span class="vg-avatar avatar-size-sm"><span class="vg-avatar-bg">AI</span></span>
+      <span class="text-sm font-medium">助手</span>
+      <% if (it.duration) { %>
+        <span class="font-size-12 text-muted-foreground"><%= it.duration %></span>
+      <% } %>
     </div>
-  </div>
-  <div data-slot="aui_assistant-message-footer" class="ml-2 flex items-center -mb-7.5 min-h-7.5 pt-1.5">
-    <div class="aui-assistant-action-bar-root">
-      <button type="button" data-slot="message-timing-trigger">
-        <%= it.duration || '' %>  
+    <div class="tpl-chat-bubble p-3 rounded-xl bg-background border" data-chat-bubble>
+      <%~ it.content %>
+    </div>
+    <div class="tpl-chat-action-bar flex items-center gap-2">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制">
+        <i class="vg-icon icon-copy" aria-hidden="true"></i>
+      </button>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="regenerate" aria-label="重新生成">
+        <i class="vg-icon icon-anew" aria-hidden="true"></i>
+      </button>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="like" aria-label="有帮助">
+        <i class="vg-icon icon-thumb-up" aria-hidden="true"></i>
+      </button>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="dislike" aria-label="没帮助">
+        <i class="vg-icon icon-thumb-down" aria-hidden="true"></i>
       </button>
     </div>
-  </div>
+  </article>
 </div>
 `;
 
 // ---- 由 src/view/header.ts 迁入 ----
 export const header_tpl = `
-<button data-slot="sheet-trigger" data-variant="ghost" data-size="icon" 
-class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive 
-aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 inline-flex items-center 
-justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none 
-focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none 
-[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 
-hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-8 shrink-0 md:hidden" 
-type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed">
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" 
-fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" 
-class="lucide lucide-menu size-4" aria-hidden="true"><path d="M4 5h16"></path>
-<path d="M4 12h16"></path><path d="M4 19h16"></path>
-</svg>
-<span class="sr-only">Toggle menu</span>
+<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm md:hidden" type="button" aria-label="打开侧栏">
+  <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
 </button>
-<button data-slot="tooltip-trigger" 
-    data-variant="ghost" data-size="icon" 
-    class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive 
-    aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 shrink-0 items-center 
-    justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none 
-    focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none 
-    [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-accent hover:text-accent-foreground 
-    dark:hover:bg-accent/50 aui-button-icon p-1 active:scale-90 hidden size-8 md:flex" data-state="closed">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" 
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" 
-    class="lucide lucide-panel-left size-4" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect>
-    <path d="M9 3v18"></path>
-    </svg>
-    <span class="aui-sr-only sr-only">Hide sidebar</span>
+<button id="chat-sidebar-toggle-desktop" class="vg-btn btn-icons btn-size-sm hidden md:flex" type="button" aria-label="隐藏侧栏">
+  <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
 </button>
-
-<span id="chat-header-title" class="min-w-0 truncate text-sm font-medium cursor-pointer hover:bg-accent hover:text-accent-foreground rounded px-1 py-0.5 transition-colors" title="点击修改标题">
-   <%= it.title %> 
-</span>
-
-<button id="chat-header-archive-btn" data-slot="tooltip-trigger" data-variant="ghost" data-size="icon" 
-class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive 
-aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center 
-justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none 
-focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none 
-[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-accent hover:text-accent-foreground 
-dark:hover:bg-accent/50 aui-button-icon p-1 active:scale-90 ml-auto size-8" 
-type="button" aria-label="归档对话" data-state="closed">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" 
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" 
-    class="lucide lucide-archive size-4" aria-hidden="true">
-        <rect width="20" height="5" x="2" y="3" rx="1"></rect>
-        <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path>
-        <path d="M10 12h4"></path>
-    </svg>
-    <span class="aui-sr-only sr-only">归档</span>
+<div class="flex items-center gap-2 min-w-0 flex-1">
+  <span id="chat-header-title" class="font-medium truncate cursor-pointer" title="点击修改标题"><%= it.title %></span>
+</div>
+<button id="chat-header-archive-btn" class="vg-btn btn-icons btn-size-sm" type="button" aria-label="归档对话">
+  <i class="vg-icon icon-archive" aria-hidden="true"></i>
 </button>
 `;
 
 // ---- 由 src/view/slidebar.ts 迁入 ----
 export const slidebar_tpl = `
-<div class="aui-root aui-thread-list-root flex flex-col gap-0.5">
-    <!-- 新对话按钮 -->
-    <a 
-        data-slot="button" 
-        data-variant="ghost" 
-        data-size="default" 
-        class="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:text-accent-foreground dark:hover:bg-accent/50 py-2 has-[>svg]:px-3 aui-thread-list-new hover:bg-muted data-active:bg-muted h-8 justify-start gap-2 rounded-md px-2.5 text-sm font-normal" 
-        type="button" 
-        data-active="true" 
-        aria-current="true"
-        href="/chat"
-    >
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus size-4" aria-hidden="true">
-            <path d="M5 12h14"></path><path d="M12 5v14"></path>
-        </svg>
-        新对话
+<div class="flex flex-col gap-0.5">
+  <% it.groups.forEach(function(group){ %>
+  <div class="font-size-12 text-muted-foreground px-2 pt-2"><%= group.label %></div>
+  <% group.sessions.forEach(function(session){ %>
+  <div class="relative group" data-thread-id="<%= session.id %>">
+    <a class="tpl-chat-thread-item flex items-center justify-between p-2 rounded-lg text-left w-100% <%= session.id === it.currentUid ? 'is-active' : '' %>"
+       href="/chat?uid=<%= session.id %>"
+       <%= session.id === it.currentUid ? 'aria-current="page"' : '' %>>
+      <span class="text-sm text-overflow"><%= session.title %></span>
+      <% if (session.time) { %><span class="font-size-12 text-muted-foreground"><%= session.time %></span><% } %>
     </a>
-
-    <!-- 动态分组循环 -->
-    <% it.groups.forEach(function(group){ %>
-    <div class="aui-thread-list-group-label text-muted-foreground px-2.5 pt-3 pb-1 text-xs font-medium">
-        <%= group.label %>
-    </div>
-
-    <% group.sessions.forEach(function(session){ %>
-    <a class="aui-thread-list-item group hover:bg-muted focus-visible:bg-muted data-active:bg-muted relative flex h-8 items-center rounded-md transition-colors focus-visible:outline-none" 
-        href="/chat?uid=<%= session.id %>"
-        <%= session.id === it.currentUid ? 'data-active="true"' : '' %>
-    >
-        <button 
-            class="aui-thread-list-item-trigger flex h-full min-w-0 flex-1 items-center px-2.5 text-start text-sm group-hover:pe-9 group-has-data-[state=open]:pe-9 group-data-active:pe-9" 
-            type="button"
-        >
-            <span class="aui-thread-list-item-title min-w-0 flex-1 truncate">
-                <%= session.title %>
-            </span>
-        </button>
-        <button  
-            class="focus-visible:border-ring focus-visible:ring-ring/50 
-            aria-invalid:border-destructive aria-invalid:ring-destructive/20 
-            dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center 
-            justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all 
-            outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 
-            [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-accent 
-            hover:text-accent-foreground dark:hover:bg-accent/50 aui-thread-list-item-more data-[state=open]:bg-accent 
-            absolute end-1.5 top-1/2 size-6 -translate-y-1/2 p-0 opacity-0 group-hover:opacity-100 
-            group-data-active:opacity-100 data-[state=open]:opacity-100" 
-            type="button" 
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis size-3.5" aria-hidden="true">
-                <circle cx="12" cy="12" r="1"></circle>
-                <circle cx="19" cy="12" r="1"></circle>
-                <circle cx="5" cy="12" r="1"></circle>
-            </svg>
-            <span class="sr-only">More options</span>
-        </button>
-    </a>
-    <% }) %>
-    <% }) %>
-
-    <!-- 加载更多按钮 -->
-    <% if (it.hasMore) { %>
-    <button id="slidebar-load-more" class="text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 items-center justify-center rounded-md text-sm transition-colors mt-1 px-2.5">
-        加载更多
+    <button class="chat-thread-more vg-btn btn-icons btn-size-sm absolute end-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100"
+            type="button" data-thread-more="<%= session.id %>" aria-label="更多操作">
+      <i class="vg-icon icon-dots" aria-hidden="true"></i>
     </button>
-    <% } %>
+  </div>
+  <% }) %>
+  <% }) %>
+
+  <% if (it.hasMore) { %>
+  <button id="slidebar-load-more" class="text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 items-center justify-center rounded-md text-sm transition-colors mt-1 px-2.5">
+    加载更多
+  </button>
+  <% } %>
 </div>
 `;
 

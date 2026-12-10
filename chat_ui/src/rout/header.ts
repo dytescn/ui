@@ -4,6 +4,7 @@ import { getSessionById, updateSession } from "../apis/sessions.ts";
 import { init_slidebar } from "./slidebar.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
+// deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 export const header_init = async (uid: string) => {
@@ -41,10 +42,12 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
   // 侧边栏切换
   const sidebar = document.getElementById("chat-slidebar");
   if (sidebar) {
-    const panelBtn = container.querySelector(".lucide-panel-left")?.closest("button") as HTMLButtonElement | null;
-    const menuBtn = container.querySelector(".lucide-menu")?.closest("button") as HTMLButtonElement | null;
+    const panelBtn = container.querySelector("#chat-sidebar-toggle-desktop") as HTMLButtonElement | null;
+    const menuBtn = container.querySelector("#chat-sidebar-toggle") as HTMLButtonElement | null;
 
-    const toggleSidebar = () => sidebar.classList.toggle("hidden");
+    const toggleSidebar = () => {
+      sidebar.style.display = sidebar.style.display === "none" ? "" : "none";
+    };
     panelBtn?.addEventListener("click", toggleSidebar);
     menuBtn?.addEventListener("click", toggleSidebar);
   }
@@ -88,24 +91,11 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
   }
 }
 
-// 更新归档按钮的图标和提示
+// 更新归档按钮状态
 function updateArchiveButtonUI(btn: HTMLButtonElement, archived: boolean) {
-  const svg = btn.querySelector("svg");
-  const srOnly = btn.querySelector(".aui-sr-only");
-  if (archived) {
-    if (svg) {
-      // 更换为“取消归档”图标（例如 archive-restore 或 archive-x）
-      svg.innerHTML = `<rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M12 12v5"></path><path d="m9 14 3 3 3-3"></path>`;
-    }
-    if (srOnly) srOnly.textContent = "取消归档";
-    btn.setAttribute("aria-label", "取消归档");
-  } else {
-    if (svg) {
-      svg.innerHTML = `<rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path>`;
-    }
-    if (srOnly) srOnly.textContent = "归档";
-    btn.setAttribute("aria-label", "归档对话");
-  }
+  btn.dataset.archived = String(archived);
+  btn.setAttribute("aria-label", archived ? "取消归档" : "归档");
+  btn.title = archived ? "取消归档" : "归档";
 }
 
 function startTitleEdit(titleSpan: HTMLElement, uid: string) {
