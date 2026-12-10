@@ -14,8 +14,10 @@ export const aside_init = async () => {
     return { href: item.path || "", icon: item.icon || "", title: item.title || "" };
   });
 
-  const footerHtml = `
-    <div id="all-setting-info" class="row rowcolumn align-center h-auto mb-20 gap-16" data-toggle="hide">
+  const extraHtml = `
+    <div id="all-setting-info" class="flex items-center gap-2"
+         style="border-top:1px solid var(--border-color-100); padding-top:.75rem; margin:0;"
+         data-toggle="hide">
       <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
     </div>`;
 
@@ -26,7 +28,7 @@ export const aside_init = async () => {
     home: "/",
     items,
     slots: {
-      footer: { html: footerHtml },
+      extra: { html: extraHtml },
     },
   });
 };
