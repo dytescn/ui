@@ -42,6 +42,14 @@ Linux 安装端按 `linux/setup.json` 校验，于是失败。
    文件存在、不含 CRLF，并校验 `src/setup.json` 结构；不通过则终止发布。
 3. 文档（根 README、`skills/code.md`）补充 LF 行尾约束。
 
+## 线上同步（2026-12-10）
+
+| Issue | 状态 | 结论 |
+| --- | --- | --- |
+| [#1](https://github.com/dytescn/ui/issues/1) material_ui 1.0.6 | **closed** | 1.0.7 已修复；当前 1.0.8 的 `windows/setup.json.size = 1357`，CDN 实际 1357 |
+| [#2](https://github.com/dytescn/ui/issues/2) workspace_ui 1.0.7 | **closed** | 1.0.8 已修复；当前 1.0.9 的 `windows/setup.json.size = 3293`，CDN 实际 3293 |
+| [#4](https://github.com/dytescn/ui/issues/4) 跨平台 checksums 合并 | **open** | 2026-12-10 Windows 重发后清单只剩 `windows/*`，Windows 恢复，但 Linux 仍失去校验；根因在 `dytes publish` 合并逻辑 |
+
 ## 后续
 
 - 已污染的对象（`webs/material/1.0.6/setup.json`、
