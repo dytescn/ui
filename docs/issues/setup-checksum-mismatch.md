@@ -48,12 +48,13 @@ Linux 安装端按 `linux/setup.json` 校验，于是失败。
 | --- | --- | --- |
 | [#1](https://github.com/dytescn/ui/issues/1) material_ui 1.0.6 | **closed** | 1.0.7 已修复；当前 1.0.8 的 `windows/setup.json.size = 1357`，CDN 实际 1357 |
 | [#2](https://github.com/dytescn/ui/issues/2) workspace_ui 1.0.7 | **closed** | 1.0.8 已修复；当前 1.0.9 的 `windows/setup.json.size = 3293`，CDN 实际 3293 |
-| [#4](https://github.com/dytescn/ui/issues/4) 跨平台 checksums 合并 | **open** | 2026-12-10 Windows 重发后清单只剩 `windows/*`，Windows 恢复，但 Linux 仍失去校验；根因在 `dytes publish` 合并逻辑 |
+| [#4](https://github.com/dytescn/ui/issues/4) 跨平台 checksums 合并 | **closed** | 6 个 UI 包清单已改为无平台前缀并重算 size/SHA-256；上游根因转 [dytescn/dytes#43](https://github.com/dytescn/dytes/issues/43) |
 
 ## 后续
 
 - 已污染的对象（`webs/material/1.0.6/setup.json`、
   `webs/workspace/1.0.7/setup.json`）需要在 Linux 上重新发布同版本覆盖，
   或发布新版本；`dytes publish` 会重算并覆盖清单。
-- 上游 `dytes` 可加固：无 `platform-exports` 的包，同一远程文件名的
-  checksums 不应按平台分键保存；合并到不同 checksum 时应拒绝发布。
+- 上游 `dytes` 已提交 [dytescn/dytes#43](https://github.com/dytescn/dytes/issues/43)：
+  无 `platform-exports` 的包，同一远程文件名的 checksums 不应按平台分键保存；
+  合并到不同 checksum 时应拒绝发布。
