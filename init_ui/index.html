@@ -5,12 +5,12 @@
   <link rel="icon" href="https://book.funxdata.com/public/funxdata.ico">
   <title>Piksel</title>
   <style>
-    /* 侧栏菜单与设计软件入口靠左下角排列 */
-    #asides .tpl-aside-menus {
-      flex: 0 1 auto;
-      margin-top: auto;
-      min-height: 0;
-      overflow-y: auto;
+    /* 侧栏宽度；菜单沿用 template 默认顶部排列，用户入口由 extra 插槽置底 */
+    @media (min-width: 769px) {
+      #asides .tpl-app-aside {
+        flex-basis: 13rem;
+        width: 13rem;
+      }
     }
   </style>
   <link rel="stylesheet" href="/stylesheet/funxui.css">
