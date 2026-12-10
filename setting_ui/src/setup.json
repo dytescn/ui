@@ -7,7 +7,7 @@
       "body": {
         "id": 500,
         "title": "设置",
-        "icon": "icon-sample",
+        "icon": "icon-setting",
         "hide": 1,
         "path": "/setting",
         "parent_id": 0,
@@ -148,7 +148,7 @@
       "body": {
         "id": 500,
         "title": "设置",
-        "icon": "icon-sample",
+        "icon": "icon-setting",
         "hide": 1,
         "path": "/setting",
         "parent_id": 0,

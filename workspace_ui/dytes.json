@@ -1,7 +1,7 @@
 {
   "name": "workspace",
   "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "project for piksel",
   "keywords": [
     "project"
@@ -18,9 +18,9 @@
   },
   "exports": {
     "./src/setup.json": "setup.json",
-    "./assets/workspace_project_1_0_9.js": "project.js",
-    "./assets/workspace_workspace_1_0_9.js": "workspace.js",
-    "./assets/workspace_setting_1_0_9.js": "setting.js"
+    "./assets/workspace_project_1_0_10.js": "project.js",
+    "./assets/workspace_workspace_1_0_10.js": "workspace.js",
+    "./assets/workspace_setting_1_0_10.js": "setting.js"
   },
   "init": [
     "./setup.json"

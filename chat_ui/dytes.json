@@ -1,7 +1,7 @@
 {
   "name": "chat_ui",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "description": "chat for piksel",
   "keywords": [
     "piksel",
@@ -17,7 +17,7 @@
   },
   "exports": {
     "./src/setup.json": "setup.json",
-    "./assets/chat_ui_app_1_0_19.js": "chat.js"
+    "./assets/chat_ui_app_1_0_20.js": "chat.js"
   },
   "init": [
     "./setup.json"

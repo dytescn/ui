@@ -1,7 +1,7 @@
 {
   "name": "plugins",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "plugins for piksel",
   "keywords": [
     "plugins"
@@ -14,7 +14,7 @@
   },
   "exports": {
     "./src/setup.json": "setup.json",
-    "./assets/plugins_app_1_0_13.js": "plugins.js"
+    "./assets/plugins_app_1_0_14.js": "plugins.js"
   },
   "init": [
     "./setup.json"
