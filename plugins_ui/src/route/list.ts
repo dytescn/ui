@@ -5,10 +5,13 @@ import {
   type PluginRecord,
 } from "../apis/plugins.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
+import { tpl_page_empty } from "@funxdata/template/uicomps";
 
+// deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 let currentPlugins: PluginRecord[] = [];
+let activeType = "";
 
 const showSettings = (plugin: PluginRecord) => {
   const popup = document.getElementById("popup");
@@ -81,16 +84,28 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
 const render = async (node: HTMLElement) => {
   const { list } = await getPlugins({ page: 1, page_size: 100 });
   currentPlugins = list ?? [];
-  if (currentPlugins.length === 0) {
-    node.innerHTML = "<p>暂无插件</p>";
+  const plugins = activeType
+    ? currentPlugins.filter((item) => (item.plugins_type?.trim() || "未分类") === activeType)
+    : currentPlugins;
+
+  if (plugins.length === 0) {
+    node.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+      empty: { title: "暂无插件", description: "安装插件后会显示在这里" },
+    });
     return;
   }
 
   node.innerHTML = "";
-  const cards_html = await TplToHtml.renderString(card_tpl, { lists: currentPlugins });
+  const cards_html = await TplToHtml.renderString(card_tpl, { lists: plugins });
   node.insertAdjacentHTML("beforeend", cards_html);
   bindActions(node, () => render(node));
 };
+
+globalThis.addEventListener("plugin-type-change", (event: Event) => {
+  activeType = (event as CustomEvent).detail || "";
+  const node = document.getElementById("all-cards-content");
+  if (node) render(node);
+});
 
 export const plugins_list = async () => {
   const plugins_node = document.getElementById("all-cards-content");
@@ -100,6 +115,8 @@ export const plugins_list = async () => {
     await render(plugins_node as HTMLElement);
   } catch (error) {
     console.error("获取插件列表失败:", error);
-    plugins_node.innerHTML = "<p>插件列表加载失败</p>";
+    plugins_node.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+      empty: { title: "插件列表加载失败", description: "请刷新重试" },
+    });
   }
 };

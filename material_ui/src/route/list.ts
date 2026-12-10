@@ -8,6 +8,7 @@ import {
 import { getMaterialTypeList } from "../apis/type.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
+import { tpl_page_empty } from "@funxdata/template/uicomps";
 import { dialog_delete_tpl, dialog_input_tpl } from "../templates.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -93,7 +94,9 @@ async function loadMaterials() {
 
     if (!Array.isArray(materials) || materials.length === 0) {
       if (currentPage === 1) {
-        container.innerHTML = `<div class="empty-state">暂无素材</div>`;
+        container.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+          empty: { title: "暂无素材", description: "上传素材后会显示在这里" },
+        });
       }
       hasMore = false;
       return;
@@ -101,6 +104,7 @@ async function loadMaterials() {
 
     // 获取类型映射（用于图标）
     const typeMap = await getTypeMap();
+    // deno-lint-ignore no-explicit-any
     const processed = materials.map((m: any) => ({
       ...m,
       type_icon: typeMap.get(m.type_uid)?.icon || "",
@@ -120,7 +124,9 @@ async function loadMaterials() {
   } catch (error) {
     console.error("加载素材列表失败:", error);
     if (currentPage === 1) {
-      container.innerHTML = `<div class="error">加载失败，请刷新重试</div>`;
+      container.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+        empty: { title: "加载失败", description: "请刷新重试" },
+      });
     }
     hasMore = false;
   } finally {
@@ -186,17 +192,17 @@ function bindCardEvents(container: HTMLElement) {
 
     const renameLi = card.querySelector('[data-action="rename"]');
     renameLi?.addEventListener("click", () => {
-      openRenameDialog(id, uuid, card.querySelector(".tpl-card-name")?.textContent || "");
+      openRenameDialog(id, card.querySelector(".tpl-card-name")?.textContent || "");
     });
 
     const deleteLi = card.querySelector('[data-action="delete"]');
     deleteLi?.addEventListener("click", () => {
-      openDeleteDialog(id, uuid);
+      openDeleteDialog(uuid);
     });
   });
 }
 
-async function openRenameDialog(id: number, uuid: string, currentName: string) {
+async function openRenameDialog(id: number, currentName: string) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
@@ -236,7 +242,7 @@ async function openRenameDialog(id: number, uuid: string, currentName: string) {
   }, { once: true });
 }
 
-async function openDeleteDialog(id: number, uuid: string) {
+function openDeleteDialog(uuid: string) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 

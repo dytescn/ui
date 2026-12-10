@@ -81,9 +81,6 @@ export const chat_form_tpl = `
           <span>模型</span>
           <i class="vg-icon icon-down ml-4" aria-hidden="true"></i>
         </button>
-        <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="voice" aria-label="语音输入">
-          <i class="vg-icon icon-microphone" aria-hidden="true"></i>
-        </button>
       </div>
       <button class="vg-btn btn-type-brand btn-size-sm aui-composer-send" type="button"
               data-chat-action="send" aria-label="发送消息" disabled>发送</button>

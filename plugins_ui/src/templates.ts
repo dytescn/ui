@@ -3,6 +3,7 @@
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
   tpl_action,
+  tpl_dropdown,
   tpl_media_card,
   tpl_page_empty,
   tpl_page_header,
@@ -11,6 +12,7 @@ import {
 
 export const templates: Record<string, string> = {
   tpl_action,
+  tpl_dropdown,
   tpl_media_card,
   tpl_page_empty,
   tpl_page_header,
@@ -54,7 +56,7 @@ export const card_tpl = `
     id: row.uuid,
     uuid: row.uuid,
     name: row.name,
-    type_icon: row.icon,
+    cover: row.cover,
     actions: [
       { key: 'settings', title: '设置' },
       row.installed
@@ -66,14 +68,4 @@ export const card_tpl = `
 `;
 
 // ---- 由 src/view/tags.ts 迁入 ----
-export const tags_tpl =`
-    <div class="vg-dropdowns-modules dropdowns-width-lg" fxtag="type">
-        <div class="vg-dropdowns-title">
-            <button class="vg-btn btn-block">
-            <p class="mr-4 flex1 text-overflow" fxtag="select_name">全部类型</p>
-            <i class="vg-icon icon-down"></i>
-            </button>
-        </div>
-        <ul class="vg-dropdowns-content position-br hide" fxtag="select_content"></ul>
-    </div>
-`
+export const tags_tpl = `<%~ include("tpl_dropdown", it) %>`;
