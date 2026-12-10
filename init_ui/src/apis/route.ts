@@ -19,6 +19,13 @@ interface RouterRow {
 
 type InfoError = Error & { code?: number };
 
+/** 兼容旧数据中的 ic-*，统一为 icons 包的 icon-* 类名。 */
+const normalize_icon = (icon?: string): string => {
+  const value = (icon || "").trim();
+  if (!value || value.startsWith("icon-")) return value;
+  return `icon-${value.replace(/^ic-/, "")}`;
+};
+
 async function infoCall<T = unknown>(
   symbol: string,
   body: Record<string, unknown>,
@@ -53,13 +60,21 @@ async function queryRouters(
   return result.list ?? [];
 }
 
+type RouteNode = {
+  title: string;
+  icon: string;
+  hide: boolean;
+  path: string;
+  child: Array<{ path: string; url: string; show: boolean; title: string }>;
+};
+
 export const get_router_info = async (): Promise<Route[]> => {
   const rows = await queryRouters();
 
   if (rows.length === 0) return [];
 
-  const tree: any[] = [];
-  const map = new Map<number, any>();
+  const tree: RouteNode[] = [];
+  const map = new Map<number, RouteNode>();
 
   for (const item of rows) {
     const isRoot = item.parent_id === 0 ||
@@ -68,10 +83,10 @@ export const get_router_info = async (): Promise<Route[]> => {
     if (isRoot) {
       const node = {
         title: item.title || "",
-        icon: item.icon || "",
+        icon: normalize_icon(item.icon),
         hide: item.hide === 1,
         path: item.path || "",
-        child: [] as any[],
+        child: [],
       };
       map.set(item.id, node);
       tree.push(node);
@@ -93,7 +108,7 @@ export const get_router_info = async (): Promise<Route[]> => {
     }
   }
 
-  return tree as Route[];
+  return tree as unknown as Route[];
 };
 
 export const get_asides_info = async () => {

@@ -2,13 +2,13 @@
 // 注册 @funxdata/template 中本页面用到的结构组件，供 include() 使用。
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
-  tpl_menus,
+  tpl_app_aside,
   tpl_page_header,
   tpl_vg_tabs,
 } from "@funxdata/template/uicomps";
 
 export const templates: Record<string, string> = {
-  tpl_menus,
+  tpl_app_aside,
   tpl_page_header,
   tpl_vg_tabs,
 };
@@ -26,27 +26,7 @@ export const registerTemplates = (tpl: Tpl): void => {
 };
 
 // ---- 由 src/view/asides.ts 迁入 ----
-export const asides_tpl = `
-   <div class="rowcolumn">
-      <a class="vg-asides-logo" href="/"><img src="https://uicdn.funxdata.com/assets/logo_piksel.png"></a>
-      <div class="vg-asides-menus hover flex-auto mb-24 position-relative">
-          <div class="vg-asides-menus-content">
-            <%~ include("tpl_menus", { items: it.asides.map(function(rowitem) {
-              var icon = rowitem.icon || "";
-              if (icon && icon.indexOf("icon-") !== 0) {
-                icon = "icon-" + (icon.indexOf("ic-") === 0 ? icon.slice(3) : icon);
-              }
-              return { href: rowitem.path, icon: icon, title: rowitem.title };
-            }) }) %>
-          </div>
-       </div>
-
-
-      <div id="all-setting-info" class="row rowcolumn align-center h-auto mb-20 gap-16" data-toggle="hide">
-        <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
-      </div>
-    </div>
-`;
+export const asides_tpl = `<%~ include("tpl_app_aside", it) %>`;
 
 // ---- 由 src/view/designicons.ts 迁入 ----
 export const icon_coreldraw = `

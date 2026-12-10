@@ -1,6 +1,6 @@
 [{
     "title":"AI",
-    "icon":"ic-message",
+    "icon":"icon-message",
     "hide":false,
     "path":"/chat",
     "child":[
@@ -13,7 +13,7 @@
   ]},
   {
    "title":"项目",
-   "icon":"ic-project",
+   "icon":"icon-project",
    "hide":false,
    "path":"/project",
    "child":[
@@ -63,7 +63,7 @@
    ]},
    {
    "title":"文件",
-   "icon":"ic-app",
+   "icon":"icon-app",
    "hide":false,
    "path":"/ostfil",
    "child":[
@@ -76,7 +76,7 @@
   ]},
   {
    "title":"素材",
-   "icon":"ic-sample",
+   "icon":"icon-sample",
    "hide":false,
    "path":"/mater",
    "child":[
@@ -89,7 +89,7 @@
    ]},
    {
    "title":"流程",
-   "icon":"ic-grid-dots",
+   "icon":"icon-grid-dots",
    "hide":false,
    "path":"/flow",
    "child":[
