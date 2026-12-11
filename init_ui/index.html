@@ -8,8 +8,8 @@
     /* 侧栏宽度与折叠；菜单沿用 template 默认顶部排列，用户入口由 extra 插槽置底 */
     @media (min-width: 769px) {
       #asides .tpl-app-aside {
-        flex-basis: 11rem;
-        width: 11rem;
+        flex-basis: 8.8rem;
+        width: 8.8rem;
         transition: flex-basis .15s, width .15s;
       }
       #asides .tpl-app-aside.is-collapsed {
@@ -19,12 +19,7 @@
       }
     }
     #asides .aside-collapse-btn {
-      background: transparent;
-      border: 0;
-      cursor: pointer;
-      font: inherit;
-      text-align: left;
-      width: 100%;
+      flex: 0 0 auto;
     }
     #asides .tpl-app-aside.is-collapsed .tpl-aside-logo {
       justify-content: center;
@@ -38,7 +33,9 @@
       display: none;
     }
     #asides .tpl-app-aside.is-collapsed #all-setting-info {
+      flex-direction: column;
       justify-content: center;
+      gap: .5rem;
     }
     @media (max-width: 768px) {
       #asides .aside-collapse-btn {

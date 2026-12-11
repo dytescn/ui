@@ -15,10 +15,14 @@ export const aside_init = async () => {
   });
 
   const extraHtml = `
-    <div id="all-setting-info" class="flex items-center gap-2"
+    <div id="all-setting-info" class="flex items-center justify-between gap-2"
          style="border-top:1px solid var(--border-color-100); padding-top:.75rem; margin:0;"
          data-toggle="hide">
       <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
+      <button id="aside-collapse" class="vg-btn btn-icons btn-size-sm aside-collapse-btn"
+              type="button" title="收起侧栏" aria-label="收起侧栏">
+        <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
+      </button>
     </div>`;
 
   const aside_node = document.getElementById("asides") as HTMLElement;
@@ -33,15 +37,8 @@ export const aside_init = async () => {
   });
 
   const aside = aside_node.querySelector(".tpl-app-aside") as HTMLElement | null;
-  const menus = aside_node.querySelector(".tpl-aside-menus") as HTMLElement | null;
-  if (!aside || !menus) return;
-
-  const collapseBtn = document.createElement("button");
-  collapseBtn.type = "button";
-  collapseBtn.id = "aside-collapse";
-  collapseBtn.className = "tpl-aside-item aside-collapse-btn";
-  collapseBtn.innerHTML = `<i class="vg-icon icon-layout-left tpl-aside-item-icon" aria-hidden="true"></i><span class="tpl-aside-item-title">收起侧栏</span>`;
-  menus.prepend(collapseBtn);
+  const collapseBtn = aside_node.querySelector("#aside-collapse") as HTMLButtonElement | null;
+  if (!aside || !collapseBtn) return;
 
   const storageKey = "piksel.aside.collapsed";
   const setCollapsed = (collapsed: boolean) => {
@@ -50,10 +47,8 @@ export const aside_init = async () => {
     collapseBtn.setAttribute("aria-label", collapseBtn.title);
     const icon = collapseBtn.querySelector("i");
     if (icon) {
-      icon.className = `vg-icon ${collapsed ? "icon-layout-right" : "icon-layout-left"} tpl-aside-item-icon`;
+      icon.className = `vg-icon ${collapsed ? "icon-layout-right" : "icon-layout-left"}`;
     }
-    const title = collapseBtn.querySelector(".tpl-aside-item-title");
-    if (title) title.textContent = collapseBtn.title;
     try {
       localStorage.setItem(storageKey, collapsed ? "1" : "0");
     } catch {
