@@ -160,7 +160,10 @@ markup. Check at least:
 If a component is missing:
 
 1. prefer an existing template/component with a small adapter;
-2. if it is a shared UI gap, file an issue in `funxdata/template`;
+2. route the gap to the correct upstream repository using
+   [issue-routing.md](issue-routing.md): template/structure -> `funxdata/template`,
+   visual styles -> `funxdata/stylesheet`, icons -> `funxdata/icons`,
+   data client -> `funxdata/webdx`, renderer/router -> `funxdata/pages`;
 3. if it is package-specific, add it to that package and document the data
    contract.
 

@@ -171,3 +171,5 @@ publish.exe / publish*
   数据结构、错误/空/单条/多条/分页与渲染的对接测试清单。
 - [frontend-visual-acceptance-testing.md](frontend-visual-acceptance-testing.md)：
   人工视觉验收流程与用户 PASS/FAIL 反馈模板。
+- [issue-routing.md](issue-routing.md)：
+  视觉、模板、图标、数据调用、页面渲染问题的上游仓库分流规则。

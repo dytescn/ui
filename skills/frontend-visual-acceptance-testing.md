@@ -161,7 +161,19 @@ confirmation.
 
 ---
 
-## 8. Future Automation
+## 8. Issue Routing
+
+Visual findings should be filed in the repository that owns the capability, not
+worked around locally. Use [issue-routing.md](issue-routing.md):
+
+- visual/style/layout/spacing/responsive -> `funxdata/stylesheet`;
+- page structure/template/component gap -> `funxdata/template`;
+- icons/icon font -> `funxdata/icons`;
+- data client/HTTP/WebSocket framework -> `funxdata/webdx`;
+- renderer/router/template engine -> `funxdata/pages`;
+- business logic or package-specific data mapping -> this repository.
+
+## 9. Future Automation
 
 Automated screenshots can help detect regressions, but do not replace the
 reviewer decision. When adding automation later:

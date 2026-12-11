@@ -166,3 +166,7 @@ ui 是 Piksel 的 Web 界面包集合，每个子目录都是可独立安装、�
   `src/apis/*.md`（接口与数据结构）、`todo/*.md`（待办与升级记录）。
 - 行为、接口或产物名变化时同步更新文档；根 README 的版本表可能滞后，
   以各目录 `dytes.json` 为准。
+- 发现上游能力问题时按 [issue-routing.md](issue-routing.md) 分流：
+  视觉/样式 → `funxdata/stylesheet`，页面结构/模板 → `funxdata/template`，
+  图标 → `funxdata/icons`，数据调用 → `funxdata/webdx`，
+  页面渲染/路由 → `funxdata/pages`，业务逻辑留在本仓库。
