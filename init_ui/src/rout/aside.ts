@@ -31,4 +31,45 @@ export const aside_init = async () => {
       extra: { html: extraHtml },
     },
   });
+
+  const aside = aside_node.querySelector(".tpl-app-aside") as HTMLElement | null;
+  const menus = aside_node.querySelector(".tpl-aside-menus") as HTMLElement | null;
+  if (!aside || !menus) return;
+
+  const collapseBtn = document.createElement("button");
+  collapseBtn.type = "button";
+  collapseBtn.id = "aside-collapse";
+  collapseBtn.className = "tpl-aside-item aside-collapse-btn";
+  collapseBtn.innerHTML = `<i class="vg-icon icon-layout-left tpl-aside-item-icon" aria-hidden="true"></i><span class="tpl-aside-item-title">收起侧栏</span>`;
+  menus.prepend(collapseBtn);
+
+  const storageKey = "piksel.aside.collapsed";
+  const setCollapsed = (collapsed: boolean) => {
+    aside.classList.toggle("is-collapsed", collapsed);
+    collapseBtn.title = collapsed ? "展开侧栏" : "收起侧栏";
+    collapseBtn.setAttribute("aria-label", collapseBtn.title);
+    const icon = collapseBtn.querySelector("i");
+    if (icon) {
+      icon.className = `vg-icon ${collapsed ? "icon-layout-right" : "icon-layout-left"} tpl-aside-item-icon`;
+    }
+    const title = collapseBtn.querySelector(".tpl-aside-item-title");
+    if (title) title.textContent = collapseBtn.title;
+    try {
+      localStorage.setItem(storageKey, collapsed ? "1" : "0");
+    } catch {
+      // 忽略隐私模式下的存储失败
+    }
+  };
+
+  let collapsed = false;
+  try {
+    collapsed = localStorage.getItem(storageKey) === "1";
+  } catch {
+    collapsed = false;
+  }
+  setCollapsed(collapsed);
+
+  collapseBtn.addEventListener("click", () => {
+    setCollapsed(!aside.classList.contains("is-collapsed"));
+  });
 };
