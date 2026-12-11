@@ -3,7 +3,7 @@
 > 分析对象：`vendor/webdx`（webdx v1.1.8，commit `543afda`）。
 > 已核对 JSR `@funxdata/webdx@1.1.8`：与 vendor 仅行尾（CRLF/LF）不同，代码内容一致。
 > 上游自身测试：`deno test --allow-net --allow-env tests/` → **158 passed / 0 failed / 1 ignored**。
-> 本仓库已将依赖升级到 `@funxdata/webdx@^1.1.10`；1.1.10 已修复 HTTP 外部 `AbortSignal`，其余条目继续跟踪。
+> 本仓库已将依赖升级到 `@funxdata/webdx@^1.1.11`。1.1.11 已修复 Socket `AbortSignal`、`timeoutMs` 校验、`maxPendingCalls`、bind ack 与 HTTP fragment 拼接；其余条目继续跟踪。
 >
 > 已提交上游 issue：
 > - [#1](https://github.com/funxdata/webdx/issues/1) Socket 取消/重试/超时参数

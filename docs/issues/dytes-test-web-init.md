@@ -38,7 +38,13 @@ label: init 脚本 ./setup.json
 建议 `dytes test` 按安装语义解析 `init`：先按 basename 匹配 `exports` 的目标
 文件名，使用对应源文件；找不到再回退到包内路径。
 
-## 当前状态
+## 当前状态（2026-12-11 更新）
+
+`dytes 0.2.34` 已修复该问题。6 个 web 包重新执行 `dytes test --json`，
+全部 `passed=true`，退出码 0。上游 [dytescn/dytes#44](https://github.com/dytescn/dytes/issues/44)
+已关闭。
+
+## 修复前状态
 
 - `dytes check`：6 个包全部通过
 - `dytes test`：6 个包全部因上述上游问题失败

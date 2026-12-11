@@ -1,8 +1,8 @@
 # 2026-12-11 框架对接扫描
 
 > 扫描范围：`chat_ui`、`init_ui`、`material_ui`、`plugins_ui`、`setting_ui`、`workspace_ui`。
-> 依赖版本：`@funxdata/pages@0.0.38`、`@funxdata/template@0.1.19`、
-> `stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/webdx@1.1.10`。
+> 依赖版本：`@funxdata/pages@0.0.38`、`@funxdata/template@0.1.20`、
+> `stylesheet 1.2.8`、`icons 0.1.2`、`@funxdata/webdx@1.1.11`。
 > 文档依据：各上游仓库 `docs/` 与当前源码。
 
 ## 1. 本仓库侧结果
@@ -40,19 +40,19 @@ setting_ui 1、workspace_ui 25），没有其它 lint 规则问题。
 - **问题**：CDN `webs/icons/0.1.1` 与 `0.1.2` 的 `ic.css` 返回
   `application/octet-stream`，浏览器不应用样式；0.1.0 正常。
 - **上游 issue**：[funxdata/icons#2](https://github.com/funxdata/icons/issues/2)
+  （2026-12-11 复核仍未修复，已重新打开）
 - **本仓库处理**：所有包使用 dytes 本地安装的 `/icons/ic.css`，不受 CDN
   Content-Type 影响。
 
 ### 2.3 template
 
-已通过 [funxdata/template#21](https://github.com/funxdata/template/issues/21)
-跟踪并在 0.1.19 验证：
+[funxdata/template#21](https://github.com/funxdata/template/issues/21)
+已在 **0.1.20** 修复并关闭：
 
-- `tpl_page` / `tpl_page_body` / `tpl_page_section` 未从 `uicomps` 导出；
-- `tpl_add_card` 的 `id` 被 `<%=` 转义为 `id=&quot;...&quot;`。
+- `uicomps` 已导出 `tpl_page` / `tpl_page_body` / `tpl_page_section`；
+- `tpl_add_card` 的 `id` 已改为原始输出，不再变成 `id=&quot;...&quot;`。
 
-当前本仓库未使用 `tpl_add_card` 的 `id`，页面骨架使用可用的模板组件；
-上游修复后再切换。
+本仓库已升级到 `@funxdata/template@^0.1.20`，重新构建与 `dytes test` 均通过。
 
 ### 2.4 webdx
 
@@ -65,9 +65,10 @@ setting_ui 1、workspace_ui 25），没有其它 lint 规则问题。
 - [funxdata/webdx#3](https://github.com/funxdata/webdx/issues/3)
   `DxHttp` / `DxSSE` 参数、错误与文档一致性问题。
 
-本仓库已将 `@funxdata/webdx` 从 `^1.1.8` 升级到 `^1.1.10`：1.1.10 已修复
-HTTP 外部 `AbortSignal`，其余条目继续按 #1–#3 跟踪。升级后 `deno check` 与
-`deno task pack` 均通过。
+本仓库已将 `@funxdata/webdx` 从 `^1.1.8` 升级到 `^1.1.11`。1.1.11 已加入
+Socket `AbortSignal`、`timeoutMs` 校验、`maxPendingCalls`、bind ack，以及
+HTTP `params` + fragment 修复；断线自动重试、多实例隔离等剩余项继续按
+#1–#3 跟踪。升级后 `deno check`、`deno task pack`、`dytes test` 均通过。
 
 ### 2.5 pages
 
@@ -78,12 +79,12 @@ HTTP 外部 `AbortSignal`，其余条目继续按 #1–#3 跟踪。升级后 `de
 
 | 问题 | 说明 / 跟踪 |
 | --- | --- |
-| `dytes test` 全部 web 包在 init 检查失败 | 上游 [dytescn/dytes#44](https://github.com/dytescn/dytes/issues/44)：`init: ["./setup.json"]` 被当成包内源文件 |
+| `dytes test` web init 校验失败 | **已修复**：dytes 0.2.34 修复 [dytescn/dytes#44](https://github.com/dytescn/dytes/issues/44)；6 个包复测全部通过 |
 | checksums 跨平台合并 | 上游 [dytescn/dytes#43](https://github.com/dytescn/dytes/issues/43)；本仓库清单已改为无前缀 checksums |
 | `deno task view` 不自动提供 `/pages`、`/stylesheet`、`/icons` | 本地预览限制；需从 `.dytes/env/web/` 临时提供，生产由 dytes 安装 |
 
 ## 4. 结论
 
 本仓库代码、清单、版本与模板注册当前一致，未发现新的业务侧阻塞问题。
-框架侧问题已按 `skills/issue-routing.md` 分流并提交上游；后续按上游修复
-重新验证后，再移除本地兼容处理。
+`dytes test` 已随 dytes 0.2.34 恢复；template 0.1.20 已关闭 #21；webdx 1.1.11
+已修复主要 Socket/HTTP 项。icons 与 stylesheet 的剩余视觉/资源问题仍在上游跟踪。

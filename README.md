@@ -16,8 +16,8 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 
 版本以各目录下的 `dytes.json` 为准。
 
-> 全部子项目统一新增前端样式与模板依赖：`stylesheet 1.2.6`、`icons 0.1.2`、
-> `@funxdata/template 0.1.19`。页面样式从 dytes 安装目录引用
+> 全部子项目统一新增前端样式与模板依赖：`stylesheet 1.2.8`、`icons 0.1.2`、
+> `@funxdata/template 0.1.20`。页面样式从 dytes 安装目录引用
 > `/stylesheet/funxui.css`、`/icons/ic.css`（chat 额外引入 `/stylesheet/funxchat.css`）。
 
 ## 目录结构

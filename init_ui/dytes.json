@@ -15,8 +15,8 @@
     "designsoft": "1.0.2"
   },
   "dependencies-web": {
-    "pages": "1.0.1",
-    "stylesheet": "1.2.6",
+    "pages": "1.0.2",
+    "stylesheet": "1.2.8",
     "icons": "0.1.2"
   },
   "exports": {
@@ -28,7 +28,7 @@
   ],
   "test-dependency": {
     "core": {
-      "cyctron": "1.0.18"
+      "cyctron": "1.0.24"
     }
   }
 }

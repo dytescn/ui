@@ -6,9 +6,9 @@
     "jsr:@deno/graph@~0.73.1": "0.73.1",
     "jsr:@funxdata/pages@^0.0.24": "0.0.24",
     "jsr:@funxdata/pages@^0.0.38": "0.0.38",
-    "jsr:@funxdata/template@~0.1.19": "0.1.19",
+    "jsr:@funxdata/template@~0.1.20": "0.1.20",
     "jsr:@funxdata/toolkit@*": "0.1.36",
-    "jsr:@funxdata/webdx@^1.1.10": "1.1.10",
+    "jsr:@funxdata/webdx@^1.1.11": "1.1.11",
     "jsr:@std/assert@0.223": "0.223.0",
     "jsr:@std/bytes@0.223": "0.223.0",
     "jsr:@std/fmt@0.223": "0.223.0",
@@ -59,8 +59,8 @@
         "jsr:@std/path@^1.1.1"
       ]
     },
-    "@funxdata/template@0.1.19": {
-      "integrity": "943f057085e97b9d4910c1f0fd2594f31d1518b713ad2c66da521ab5d276cf6a",
+    "@funxdata/template@0.1.20": {
+      "integrity": "16b9a83e29ac49e70e45698a9e8150738aab390e975f80a1f5f802c2da39f178",
       "dependencies": [
         "jsr:@funxdata/pages@^0.0.24"
       ]
@@ -81,8 +81,8 @@
         "npm:postcss-nested"
       ]
     },
-    "@funxdata/webdx@1.1.10": {
-      "integrity": "d76c6c180c8e853e27f5b892a2e0ee0cc0e38239c98608983040a382d3efbca0"
+    "@funxdata/webdx@1.1.11": {
+      "integrity": "830c018fa6939932a271704813cd75d7b213fbb0563d049e902cae010cb3ee88"
     },
     "@std/assert@0.223.0": {
       "integrity": "eb8d6d879d76e1cc431205bd346ed4d88dc051c6366365b1af47034b0670be24"
@@ -1052,9 +1052,9 @@
   "workspace": {
     "dependencies": [
       "jsr:@funxdata/pages@^0.0.38",
-      "jsr:@funxdata/template@~0.1.19",
+      "jsr:@funxdata/template@~0.1.20",
       "jsr:@funxdata/toolkit@~0.2.22",
-      "jsr:@funxdata/webdx@^1.1.10"
+      "jsr:@funxdata/webdx@^1.1.11"
     ]
   }
 }
