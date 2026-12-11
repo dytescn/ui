@@ -75,7 +75,7 @@ function bindSettingEvents(project: any) {
   const editCoverBtn = container.querySelector("#avator_edit");
   const coverInput = container.querySelector("#avator_input") as HTMLInputElement;
   editCoverBtn?.addEventListener("click", () => coverInput?.click());
-  coverInput?.addEventListener("change", async () => {
+  coverInput?.addEventListener("change", () => {
     const file = coverInput.files?.[0];
     if (!file) return;
     const reader = new FileReader();

@@ -2,6 +2,7 @@
 import { chat_message_tpl } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
+// deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 export interface Message {
@@ -56,7 +57,10 @@ export const scrollChatToBottom = (smooth = false) => {
   if (!viewport) return;
 
   const scroll = () => {
-    viewport.scrollTop = viewport.scrollHeight;
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: smooth ? "smooth" : "auto",
+    });
   };
 
   requestAnimationFrame(() => {
@@ -96,6 +100,7 @@ export const messageFromRow = (row: {
 });
 
 // ---------- 批量渲染初始消息 ----------
+// deno-lint-ignore no-explicit-any
 export const renderInitMessage = (rows: any[]) => {
   const container = getMessageContainer();
   container.innerHTML = "";

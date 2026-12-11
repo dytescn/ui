@@ -30,4 +30,4 @@ export const getCategories = async (): Promise<CategoryRecord[]> => {
 export const getTopCategories = () => getCategories();
 
 /** 当前插件表只有一级 plugins_type，没有子分类。 */
-export const getSubCategories = async (_parentUuid: string): Promise<CategoryRecord[]> => [];
+export const getSubCategories = (_parentUuid: string): Promise<CategoryRecord[]> => Promise.resolve([]);

@@ -45,7 +45,6 @@ const GlobalPagesRoute =(globalThis as any)["GlobalPagesRouter"] as PagesRouterI
 
 // 获取当前路径（不包含查询参数）
 const currentPath = globalThis.location.pathname;
-const search = globalThis.location.search;
 
 if (currentPath === "/" || currentPath === "") {
   // 根路径默认跳转到聊天页

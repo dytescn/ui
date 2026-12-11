@@ -15,7 +15,7 @@ async function testDesignTypesAPI() {
   const newData = {
     uuid: "test-design-type-uuid-001",
     type_name: "网页设计",
-    icon: "ic-web",
+    icon: "icon-grid-dots",
     extra: ".html",
   };
   const insertResult = await insertDesignType(newData);

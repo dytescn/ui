@@ -20,7 +20,7 @@ export const init_design_soft = async () => {
   design_choose_node.title = "选择设计软件";
   design_choose_node.setAttribute('data-tooltip', '选择设计软件');
 
-  design_choose_node.addEventListener("click", (event: Event) => {
+  design_choose_node.addEventListener("click", () => {
     const toggleAction = setting_info_node.dataset.toggle; // "hide" / "show"
     if (toggleAction === "hide") {
       setting_info_node.dataset.toggle = "show";

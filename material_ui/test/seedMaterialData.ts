@@ -38,8 +38,8 @@ const types = [
   { uuid: "type-img-001", type_name: "图片", icon: "icon-image" },
   { uuid: "type-video-001", type_name: "视频", icon: "icon-video" },
   { uuid: "type-audio-001", type_name: "音频", icon: "icon-audio" },
-  { uuid: "type-doc-001", type_name: "文档", icon: "icon-doc" },
-  { uuid: "type-font-001", type_name: "字体", icon: "icon-font" },
+  { uuid: "type-doc-001", type_name: "文档", icon: "icon-file" },
+  { uuid: "type-font-001", type_name: "字体", icon: "icon-file-info" },
 ];
 
 console.log("\n插入素材类型...");

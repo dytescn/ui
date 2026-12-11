@@ -4,7 +4,6 @@ import { getDesignFilesByProject } from "../apis/designFiles.ts";
 import { getDesignIconByExtension } from "../templates.ts"; // 改为扩展名匹配
 import {
   getCurrentDesignInfo,
-  do_save_file,
   saveCurrentDesignToWorkspace,
 } from "../apis/save_file.ts";
 import { dialog_alert_tpl, dialog_input_tpl } from "../templates.ts";

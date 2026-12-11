@@ -8,11 +8,11 @@ import {
 } from "../apis/setting.ts";
 import {
   dialog_alert_tpl,
-  dialog_confirm_tpl,
   dialog_input_tpl,
 } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
+// deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 // ============ 通用对话框 ============
@@ -32,27 +32,6 @@ async function showAlert(title: string, message: string): Promise<void> {
       dialogBox.remove();
       resolve();
     });
-  });
-}
-
-async function showConfirm(title: string, message: string): Promise<boolean> {
-  const html = await TplToHtml.renderString(dialog_confirm_tpl, {
-    title,
-    message,
-  });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const confirmBtn = dialogBox.querySelector("#define") as HTMLButtonElement;
-    const cancelBtn = dialogBox.querySelector("#cancel") as HTMLButtonElement;
-    const close = (result: boolean) => {
-      dialogBox.remove();
-      resolve(result);
-    };
-    confirmBtn.addEventListener("click", () => close(true));
-    cancelBtn.addEventListener("click", () => close(false));
   });
 }
 
@@ -252,7 +231,7 @@ function bindEditButtons() {
 
 // ============ 浏览器前进/后退 ============
 
-window.addEventListener("popstate", async () => {
+globalThis.addEventListener("popstate", async () => {
   const urlCat = getCategoryFromUrl();
   if (!urlCat || urlCat === currentCategory) return;
 
