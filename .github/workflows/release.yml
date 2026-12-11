@@ -132,20 +132,20 @@ jobs:
           fi
 
       - name: Check package
-        uses: dytescn/dytes@v0.2.28
+        uses: dytescn/dytes@v0.2.35
         with:
           command: check
           dir: ${{ steps.pkg.outputs.dir }}
 
       - name: Preview publish plan
-        uses: dytescn/dytes@v0.2.28
+        uses: dytescn/dytes@v0.2.35
         with:
           command: publish
           args: --dry-run
           dir: ${{ steps.pkg.outputs.dir }}
 
       - name: Publish
-        uses: dytescn/dytes@v0.2.28
+        uses: dytescn/dytes@v0.2.35
         with:
           command: publish
           dir: ${{ steps.pkg.outputs.dir }}

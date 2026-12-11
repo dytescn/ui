@@ -89,7 +89,7 @@ dytes publish             # 上传并更新 packages.json
 ```
 
 GitHub Actions 使用 [.github/workflows/release.yml](.github/workflows/release.yml)：
-通过 `uses: dytescn/dytes@v0.2.28` 依次调用 `dytes check` /
+通过 `uses: dytescn/dytes@v0.2.35` 依次调用 `dytes check` /
 `dytes publish --dry-run` / `dytes publish`。Action 会按自身 tag 下载对应
 release 资产并内置 S3 凭据，无需在 workflow 里手工下载二进制。
 
@@ -102,7 +102,7 @@ size / SHA-256 写入远端清单；Windows 的 CRLF 检出会造成对象与清
 checksums 不一致（dytescn/ui#1、dytescn/ui#2）。`release.yml` 的
 `Verify export files` 步骤会在发布前拦截 CRLF 与非法 `setup.json`。
 
-> dytes Action v0.2.28 内置 S3 凭据，默认无需额外配置；
+> dytes Action v0.2.35 内置 S3 凭据，默认无需额外配置；
 > 如需使用独立凭据，可在仓库 Secrets 配置 `DYTES_S3_*` 并在 Publish 步骤传入 `env`。
 
 ## 文档

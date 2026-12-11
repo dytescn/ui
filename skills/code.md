@@ -148,7 +148,7 @@ ui 是 Piksel 的 Web 界面包集合，每个子目录都是可独立安装、�
   `dytes publish` 先上传产物，再上传清单，最后更新
   `webs/packages.json`；不要手工修改线上索引。
 - `release.yml` 使用 `actions/checkout@v4` + `denoland/setup-deno@v1`，
-  并通过 `uses: dytescn/dytes@v0.2.28` 调用 `dytes check` /
+  并通过 `uses: dytescn/dytes@v0.2.35` 调用 `dytes check` /
   `dytes publish --dry-run` / `dytes publish`；Action 按自身 tag 下载对应
   release 资产，不要改为手工下载二进制或使用未打 tag 的 ref。
 - 发布导出文件统一按 LF 检出（`.gitattributes` 的 `* text=auto eol=lf`）。
@@ -156,7 +156,7 @@ ui 是 Piksel 的 Web 界面包集合，每个子目录都是可独立安装、�
   Windows 的 CRLF 检出会让对象与清单不一致（dytescn/ui#1、dytescn/ui#2）；
   `release.yml` 的 `Verify export files` 步骤会在发布前拒绝 CRLF 行尾、
   缺失的导出文件与格式非法的 `src/setup.json`。
-- dytes Action v0.2.28 内置 S3 凭据，默认无需再传
+- dytes Action v0.2.35 内置 S3 凭据，默认无需再传
   `DYTES_S3_*`；使用独立凭据时再通过 `env` 覆盖。
 - 不要用同一个 job 跨平台发布；需要多平台产物时在对应平台分别构建发布。
 
