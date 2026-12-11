@@ -80,11 +80,13 @@ HTTP `params` + fragment 修复；断线自动重试、多实例隔离等剩余�
 | 问题 | 说明 / 跟踪 |
 | --- | --- |
 | `dytes test` web init 校验失败 | **已修复**：dytes 0.2.34 修复 [dytescn/dytes#44](https://github.com/dytescn/dytes/issues/44)；6 个包复测全部通过 |
-| checksums 跨平台合并 | 上游 [dytescn/dytes#43](https://github.com/dytescn/dytes/issues/43)；本仓库清单已改为无前缀 checksums |
+| checksums 跨平台合并 | **已修复**：dytes 0.2.35 修复 [dytescn/dytes#43](https://github.com/dytescn/dytes/issues/43)；6 个包重新发布后 checksums 均为无前缀且与对象一致 |
 | `deno task view` 不自动提供 `/pages`、`/stylesheet`、`/icons` | 本地预览限制；需从 `.dytes/env/web/` 临时提供，生产由 dytes 安装 |
 
 ## 4. 结论
 
 本仓库代码、清单、版本与模板注册当前一致，未发现新的业务侧阻塞问题。
 `dytes test` 已随 dytes 0.2.34 恢复；template 0.1.20 已关闭 #21；webdx 1.1.11
-已修复主要 Socket/HTTP 项。icons 与 stylesheet 的剩余视觉/资源问题仍在上游跟踪。
+已修复主要 Socket/HTTP 项；dytes 0.2.35 已关闭 #43，并在 2026-12-12 用
+Action v0.2.35 重新发布全部 6 个包。icons 与 stylesheet 的剩余视觉/资源问题
+仍在上游跟踪。

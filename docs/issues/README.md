@@ -21,7 +21,7 @@
 | funxdata/webdx | [#1](https://github.com/funxdata/webdx/issues/1) | Socket 取消/重试/超时参数 |
 | funxdata/webdx | [#2](https://github.com/funxdata/webdx/issues/2) | pending/绑定生命周期 |
 | funxdata/webdx | [#3](https://github.com/funxdata/webdx/issues/3) | HTTP/SSE 参数与文档一致性 |
-| dytescn/dytes | [#43](https://github.com/dytescn/dytes/issues/43) | 跨平台 checksums 合并 |
+| dytescn/dytes | [#43](https://github.com/dytescn/dytes/issues/43) | 跨平台 checksums 合并（0.2.35 已关闭） |
 | dytescn/dytes | [#44](https://github.com/dytescn/dytes/issues/44) | web `init` 源路径校验（0.2.34 已关闭） |
 
 ## 约定
