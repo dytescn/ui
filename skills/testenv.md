@@ -164,3 +164,10 @@ publish.exe / publish*
 `deno.lock` 目前各子项目处理不一致，按所在目录已有规则执行，不要为了统一
 而批量删除或提交。需要重置本地环境时，删除对应 `.dytes/`、`assets/` 产物与
 `node_modules/` 后重新执行 `deno task pack` 或 `dytes test`。
+
+## 9. 相关 Skill
+
+- [frontend-data-integration-testing.md](frontend-data-integration-testing.md)：
+  数据结构、错误/空/单条/多条/分页与渲染的对接测试清单。
+- [frontend-visual-acceptance-testing.md](frontend-visual-acceptance-testing.md)：
+  人工视觉验收流程与用户 PASS/FAIL 反馈模板。
