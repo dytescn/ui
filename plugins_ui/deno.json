@@ -10,7 +10,7 @@
     "@funxdata/pages/tplstype": "jsr:@funxdata/pages@^0.0.38/tplstype",
     "@funxdata/pages/routetype": "jsr:@funxdata/pages@^0.0.38/routtype",
     "@funxdata/toolkit": "jsr:@funxdata/toolkit@^0.2.22",
-    "@funxdata/webdx/dxsoket": "jsr:@funxdata/webdx@^1.1.8/dxsoket",
+    "@funxdata/webdx/dxsoket": "jsr:@funxdata/webdx@^1.1.10/dxsoket",
     "@funxdata/template": "jsr:@funxdata/template@^0.1.19",
     "@funxdata/template/uicomps": "jsr:@funxdata/template@^0.1.19/uicomps",
     "@funxdata/template/uitpl": "jsr:@funxdata/template@^0.1.19/uitpl",

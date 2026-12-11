@@ -2,7 +2,7 @@
 
 > 扫描范围：`chat_ui`、`init_ui`、`material_ui`、`plugins_ui`、`setting_ui`、`workspace_ui`。
 > 依赖版本：`@funxdata/pages@0.0.38`、`@funxdata/template@0.1.19`、
-> `stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/webdx@1.1.8`。
+> `stylesheet 1.2.6`、`icons 0.1.2`、`@funxdata/webdx@1.1.10`。
 > 文档依据：各上游仓库 `docs/` 与当前源码。
 
 ## 1. 本仓库侧结果
@@ -64,6 +64,10 @@ setting_ui 1、workspace_ui 25），没有其它 lint 规则问题。
   pending/绑定生命周期缺少上限与多实例隔离；
 - [funxdata/webdx#3](https://github.com/funxdata/webdx/issues/3)
   `DxHttp` / `DxSSE` 参数、错误与文档一致性问题。
+
+本仓库已将 `@funxdata/webdx` 从 `^1.1.8` 升级到 `^1.1.10`：1.1.10 已修复
+HTTP 外部 `AbortSignal`，其余条目继续按 #1–#3 跟踪。升级后 `deno check` 与
+`deno task pack` 均通过。
 
 ### 2.5 pages
 

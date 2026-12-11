@@ -8,7 +8,7 @@
     "jsr:@funxdata/pages@^0.0.38": "0.0.38",
     "jsr:@funxdata/template@~0.1.19": "0.1.19",
     "jsr:@funxdata/toolkit@*": "0.1.36",
-    "jsr:@funxdata/webdx@^1.1.8": "1.1.8",
+    "jsr:@funxdata/webdx@^1.1.10": "1.1.10",
     "jsr:@std/assert@0.223": "0.223.0",
     "jsr:@std/bytes@0.223": "0.223.0",
     "jsr:@std/fmt@0.223": "0.223.0",
@@ -81,8 +81,8 @@
         "npm:postcss-nested"
       ]
     },
-    "@funxdata/webdx@1.1.8": {
-      "integrity": "b1b13fb4fa27dac9d24022eaefa9bcc6f0456731bdaf5472d38a74e739d59d82"
+    "@funxdata/webdx@1.1.10": {
+      "integrity": "d76c6c180c8e853e27f5b892a2e0ee0cc0e38239c98608983040a382d3efbca0"
     },
     "@std/assert@0.223.0": {
       "integrity": "eb8d6d879d76e1cc431205bd346ed4d88dc051c6366365b1af47034b0670be24"
@@ -1054,7 +1054,7 @@
       "jsr:@funxdata/pages@^0.0.38",
       "jsr:@funxdata/template@~0.1.19",
       "jsr:@funxdata/toolkit@~0.2.22",
-      "jsr:@funxdata/webdx@^1.1.8"
+      "jsr:@funxdata/webdx@^1.1.10"
     ]
   }
 }

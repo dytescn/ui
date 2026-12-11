@@ -1049,7 +1049,7 @@
       "jsr:@funxdata/pages@^0.0.38",
       "jsr:@funxdata/template@~0.1.19",
       "jsr:@funxdata/toolkit@~0.2.22",
-      "jsr:@funxdata/webdx@^1.1.8",
+      "jsr:@funxdata/webdx@^1.1.10",
       "npm:tailwindcss@^4.3.3"
     ]
   }
