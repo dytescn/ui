@@ -1,9 +1,12 @@
-# webdx v1.1.8 问题清单（待提交到 funxdata/webdx）
+# webdx v1.1.8 问题清单（已提交到 funxdata/webdx）
 
 > 分析对象：`vendor/webdx`（webdx v1.1.8，commit `543afda`）。
 > 已核对 JSR `@funxdata/webdx@1.1.8`：与 vendor 仅行尾（CRLF/LF）不同，代码内容一致。
 > 上游自身测试：`deno test --allow-net --allow-env tests/` → **158 passed / 0 failed / 1 ignored**。
-> 本机未安装 `gh`，以下条目尚未提交到 GitHub；可直接作为 issue 正文使用。
+> 已提交上游 issue：
+> - [#1](https://github.com/funxdata/webdx/issues/1) Socket 取消/重试/超时参数
+> - [#2](https://github.com/funxdata/webdx/issues/2) pending/绑定生命周期
+> - [#3](https://github.com/funxdata/webdx/issues/3) HTTP/SSE 参数与文档一致性
 
 ## P1 · 影响调用可靠性
 
