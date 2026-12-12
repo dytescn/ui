@@ -1,6 +1,6 @@
 # workspace_ui
 
-Piksel 的工作区与项目界面，`web` 包，包名 `workspace`，当前版本 **1.0.10**。
+Piksel 的工作区与项目界面，`web` 包，包名 `workspace`，当前版本 **1.0.11**。
 
 ## 作用
 
