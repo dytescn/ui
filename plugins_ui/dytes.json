@@ -1,30 +1,36 @@
 {
-  "name": "plugins",
-  "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.15",
-  "description": "plugins for piksel",
-  "keywords": [
-    "plugins"
-  ],
   "author": "funxdata",
-  "type": "web",
-  "dependencies-web": {
-    "stylesheet": "1.2.11",
-    "icons": "0.1.2"
+  "dependencies-sys": {
+    "plugin_lib": "1.1.0"
   },
+  "dependencies-web": {
+    "icons": "0.1.2",
+    "stylesheet": "1.2.11"
+  },
+  "description": "plugins for piksel",
   "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/plugins_app_1_0_15.js": "plugins.js"
+    "./assets/plugins_app_1_0_16.js": {
+      "file": "plugins.js",
+      "sha256": "203124eede73e746f097dd8822dec794ffa15f3783e503c85d5f68f967facb81"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "c039e6dad79abddac42b634e6cb17c44013c3e5c9697457bf1f4e7dbb50ec2e0"
+    }
   },
   "init": [
     "./setup.json"
   ],
-  "dependencies-sys": {
-    "plugin_lib": "1.1.0"
-  },
+  "keywords": [
+    "plugins"
+  ],
+  "name": "plugins",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
+  "version": "1.0.16"
 }

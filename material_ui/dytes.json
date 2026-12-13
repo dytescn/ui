@@ -1,31 +1,37 @@
 {
-  "name": "material",
-  "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.10",
-  "description": "material for piksel",
-  "keywords": [
-    "material"
-  ],
   "author": "funxdata",
-  "type": "web",
   "dependencies-sys": {
-    "material_lib": "1.0.4",
-    "info_lib": "0.1.4"
+    "info_lib": "0.1.4",
+    "material_lib": "1.0.4"
   },
   "dependencies-web": {
-    "stylesheet": "1.2.11",
-    "icons": "0.1.2"
+    "icons": "0.1.2",
+    "stylesheet": "1.2.11"
   },
+  "description": "material for piksel",
   "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/material_app_1_0_10.js": "material.js"
+    "./assets/material_app_1_0_11.js": {
+      "file": "material.js",
+      "sha256": "b90b0ee1c901f3b7203ceb12d403c3418dd7ae2eb30518ddfb155a6eb9a2f294"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "809420a741d58eabd8c705da9503d6a9bf3f498531204aa815e3ee42dcd4cee3"
+    }
   },
   "init": [
     "./setup.json"
   ],
+  "keywords": [
+    "material"
+  ],
+  "name": "material",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
+  "version": "1.0.11"
 }

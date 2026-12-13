@@ -1,31 +1,37 @@
 {
-  "name": "setting",
-  "uuid": "3aefab76-d42f-42ab-a5a8-1ee1546b6c31",
-  "version": "1.0.17",
-  "description": "setting for piksel",
-  "keywords": [
-    "setting"
-  ],
   "author": "funxdata",
-  "type": "web",
-  "dependencies-web": {
-    "stylesheet": "1.2.11",
-    "icons": "0.1.2"
+  "dependencies-sys": {
+    "designsoft": "1.0.2",
+    "info_lib": "0.1.4"
   },
+  "dependencies-web": {
+    "icons": "0.1.2",
+    "stylesheet": "1.2.11"
+  },
+  "description": "setting for piksel",
   "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/setting_info_1_0_17.js": "info.js"
+    "./assets/setting_info_1_0_18.js": {
+      "file": "info.js",
+      "sha256": "7f6aeacc82154fbf105c75654eff5616c32eae5aeb0fff7ffda37d3d27d549cd"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "647ff2e2c4c50bbc61d2de045fe09654262ac0742e78c4d139b6307827f04cb9"
+    }
   },
   "init": [
     "./setup.json"
   ],
-  "dependencies-sys": {
-    "info_lib": "0.1.4",
-    "designsoft": "1.0.2"
-  },
+  "keywords": [
+    "setting"
+  ],
+  "name": "setting",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "3aefab76-d42f-42ab-a5a8-1ee1546b6c31",
+  "version": "1.0.18"
 }

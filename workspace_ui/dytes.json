@@ -1,33 +1,45 @@
 {
-  "name": "workspace",
-  "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.11",
-  "description": "project for piksel",
-  "keywords": [
-    "project"
-  ],
   "author": "funxdata",
-  "type": "web",
   "dependencies-sys": {
-    "workspace_lib": "1.0.4",
-    "info_lib": "0.1.4"
+    "info_lib": "0.1.4",
+    "workspace_lib": "1.0.4"
   },
   "dependencies-web": {
-    "stylesheet": "1.2.11",
-    "icons": "0.1.2"
+    "icons": "0.1.2",
+    "stylesheet": "1.2.11"
   },
+  "description": "project for piksel",
   "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/workspace_project_1_0_11.js": "project.js",
-    "./assets/workspace_workspace_1_0_11.js": "workspace.js",
-    "./assets/workspace_setting_1_0_11.js": "setting.js"
+    "./assets/workspace_project_1_0_12.js": {
+      "file": "project.js",
+      "sha256": "aa43d60bf2a4c7496c0186aee0d416ce7509d3babdcb1c37d4a17cc0d73fd96c"
+    },
+    "./assets/workspace_setting_1_0_12.js": {
+      "file": "setting.js",
+      "sha256": "52b8b303d2c313e46f6e2bdf16eec1fd23cac90795d270fb3ec0fc0a6fc70096"
+    },
+    "./assets/workspace_workspace_1_0_12.js": {
+      "file": "workspace.js",
+      "sha256": "e985bbfa097d3b1cbb19bf620336e14b9647af57c0c6a004c73678fc023f7f6a"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "12f72134666f3e56540d7c5263cdf5c7628abfa94285bcd61bb0fb6bf5e51796"
+    }
   },
   "init": [
     "./setup.json"
   ],
+  "keywords": [
+    "project"
+  ],
+  "name": "workspace",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
+  "version": "1.0.12"
 }

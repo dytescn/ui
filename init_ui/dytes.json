@@ -1,34 +1,40 @@
 {
-  "name": "init",
-  "uuid": "85a9acdd-8e73-460f-ad19-16160df22116",
-  "version": "1.0.27",
-  "description": "init for piksel",
-  "keywords": [
-    "init",
-    "chat"
-  ],
   "author": "funxdata",
-  "type": "web",
-  "license": "MIT",
   "dependencies-sys": {
-    "info_lib": "0.1.4",
-    "designsoft": "1.0.2"
+    "designsoft": "1.0.2",
+    "info_lib": "0.1.4"
   },
   "dependencies-web": {
+    "icons": "0.1.2",
     "pages": "1.1.0",
-    "stylesheet": "1.2.11",
-    "icons": "0.1.2"
+    "stylesheet": "1.2.11"
   },
+  "description": "init for piksel",
   "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/init_app_1_0_27.js": "init.js"
+    "./assets/init_app_1_0_28.js": {
+      "file": "init.js",
+      "sha256": "2aecfbe2d9c1af61454d986b09872049d251ff91a91b0f87f2fedc87d05075fc"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "04a0d2fcb5d930dc8799610b3a5678ac672b10486cbe7292e42efaaa921d9524"
+    }
   },
   "init": [
     "./setup.json"
   ],
+  "keywords": [
+    "init",
+    "chat"
+  ],
+  "license": "MIT",
+  "name": "init",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "85a9acdd-8e73-460f-ad19-16160df22116",
+  "version": "1.0.28"
 }
