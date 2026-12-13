@@ -17,7 +17,7 @@ Piksel 的素材库界面，`web` 包，包名 `material`，当前版本 **1.0.1
 | `material.js` | 页面脚本（`assets/material_app_1_0_7.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`material_lib 1.0.4`、`info_lib 0.1.4`；前端样式与模板：`stylesheet 1.2.8`、`icons 0.1.2`、`@funxdata/template 0.1.20`。
+依赖：`material_lib 1.0.4`、`info_lib 0.1.4`；前端样式与模板：`stylesheet 1.2.10`、`icons 0.1.2`、`@funxdata/template 0.2.0`。
 
 ## 开发
 

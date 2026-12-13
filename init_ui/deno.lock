@@ -4,8 +4,8 @@
     "jsr:@deno/cache-dir@0.13.2": "0.13.2",
     "jsr:@deno/emit@0.46": "0.46.0",
     "jsr:@funxdata/pages@^0.0.24": "0.0.24",
-    "jsr:@funxdata/pages@^0.0.38": "0.0.38",
-    "jsr:@funxdata/template@~0.1.20": "0.1.20",
+    "jsr:@funxdata/pages@^1.0.2": "1.0.2",
+    "jsr:@funxdata/template@0.2": "0.2.0",
     "jsr:@funxdata/toolkit@*": "0.1.36",
     "jsr:@std/assert@0.223": "0.223.0",
     "jsr:@std/bytes@0.223": "0.223.0",
@@ -48,14 +48,11 @@
     "@funxdata/pages@0.0.24": {
       "integrity": "ebee6652a94f36e65537406302db92b63d0cdfd7924edf115915e15947f85a8e"
     },
-    "@funxdata/pages@0.0.38": {
-      "integrity": "8fbf049832a3bcc6b2d8094ec5df73c1570b3e7b242ebcb1a506b9d448a8b15e",
-      "dependencies": [
-        "jsr:@std/path@^1.1.1"
-      ]
+    "@funxdata/pages@1.0.2": {
+      "integrity": "6b58b8b2fcf30b851767f4abd205369226227786a9128d84d4cf224278a2539c"
     },
-    "@funxdata/template@0.1.20": {
-      "integrity": "16b9a83e29ac49e70e45698a9e8150738aab390e975f80a1f5f802c2da39f178",
+    "@funxdata/template@0.2.0": {
+      "integrity": "f3b104859587e15faea5457223ea582758c003117e072ed09da1718cd9066199",
       "dependencies": [
         "jsr:@funxdata/pages@^0.0.24"
       ]
@@ -1046,8 +1043,8 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@funxdata/pages@^0.0.38",
-      "jsr:@funxdata/template@~0.1.20",
+      "jsr:@funxdata/pages@^1.0.2",
+      "jsr:@funxdata/template@0.2",
       "jsr:@funxdata/toolkit@~0.2.22",
       "jsr:@funxdata/webdx@^1.1.11",
       "npm:tailwindcss@^4.3.3"

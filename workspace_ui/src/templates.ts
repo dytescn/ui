@@ -5,7 +5,6 @@ import {
   tpl_action,
   tpl_add_card,
   tpl_design_card,
-  tpl_page_empty,
   tpl_page_header,
   tpl_project_card,
   tpl_search,
@@ -16,7 +15,6 @@ export const templates: Record<string, string> = {
   tpl_action,
   tpl_add_card,
   tpl_design_card,
-  tpl_page_empty,
   tpl_page_header,
   tpl_project_card,
   tpl_search,
@@ -78,7 +76,7 @@ export const workspace_tpl = `
 
   <div class="tpl-page-body">
     <section class="tpl-page-section" id="project_content">
-      <div id="design-files" class="tpl-grid pages-project-body overflow-y set-scrollbar"></div>
+      <div id="design-files" class="tpl-grid overflow-y set-scrollbar"></div>
     </section>
   </div>
 </div>

@@ -6,14 +6,15 @@
     "pack": "deno run --min-dep-age 0 --allow-net --allow-read --allow-write --allow-run --allow-env --allow-ffi --allow-sys jsr:@funxdata/toolkit/pack src/app.ts"
   },
   "imports": {
-    "@funxdata/pages": "jsr:@funxdata/pages@^0.0.38",
-    "@funxdata/pages/tplstype": "jsr:@funxdata/pages@^0.0.38/tplstype",
-    "@funxdata/pages/routetype": "jsr:@funxdata/pages@^0.0.38/routtype",
+    "@funxdata/pages": "jsr:@funxdata/pages@^1.0.2",
+    "@funxdata/pages/tplstype": "jsr:@funxdata/pages@^1.0.2/tplstype",
+    "@funxdata/pages/routetype": "jsr:@funxdata/pages@^1.0.2/routtype",
     "@funxdata/toolkit": "jsr:@funxdata/toolkit@^0.2.22",
-    "@funxdata/template": "jsr:@funxdata/template@^0.1.20",
-    "@funxdata/template/uicomps": "jsr:@funxdata/template@^0.1.20/uicomps",
-    "@funxdata/template/uitpl": "jsr:@funxdata/template@^0.1.20/uitpl",
-    "@funxdata/template/uiele": "jsr:@funxdata/template@^0.1.20/uiele"
+    "@funxdata/template": "jsr:@funxdata/template@^0.2.0",
+    "@funxdata/template/uicomps": "jsr:@funxdata/template@^0.2.0/uicomps",
+    "@funxdata/template/uitpl": "jsr:@funxdata/template@^0.2.0/uitpl",
+    "@funxdata/template/uiele": "jsr:@funxdata/template@^0.2.0/uiele",
+    "@funxdata/template/templates": "jsr:@funxdata/template@^0.2.0/templates"
   },
   "compilerOptions": {
     "lib": [

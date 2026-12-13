@@ -5,7 +5,6 @@ import {
   tpl_action,
   tpl_dropdown,
   tpl_media_card,
-  tpl_page_empty,
   tpl_page_header,
   tpl_search,
 } from "@funxdata/template/uicomps";
@@ -14,7 +13,6 @@ export const templates: Record<string, string> = {
   tpl_action,
   tpl_dropdown,
   tpl_media_card,
-  tpl_page_empty,
   tpl_page_header,
   tpl_search,
 };
@@ -44,7 +42,7 @@ export const app_tpl = `
 
   <div class="tpl-page-body">
     <section class="tpl-page-section">
-      <div id="all-cards-content" class="tpl-grid project-material-contents overflow-y set-scrollbar"></div>
+      <div id="all-cards-content" class="tpl-grid overflow-y set-scrollbar"></div>
     </section>
   </div>
 </div>

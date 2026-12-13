@@ -3,21 +3,26 @@ import { designsoft_tpl } from "../templates.ts"
 import { getSoftwareList, insertSoftware, updateSoftware, deleteSoftware, querySoftware } from "../apis/designdb.ts"
 import { getSoftwareInfo } from "../apis/designsoft.ts"
 import type { Tpl } from "@funxdata/pages/tplstype"
+import {
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+} from "@funxdata/template/uicomps"
 import { getDesignIcon } from "../templates.ts"
-import { dialog_alert_tpl, dialog_confirm_tpl } from "../templates.ts"
 
+// deno-lint-ignore no-explicit-any
+const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-// ---------- 自定义对话框 ----------
-function showAlert(title: string, message: string): Promise<void> {
+// ---------- 通用对话框 ----------
+async function showAlert(title: string, message: string): Promise<void> {
+  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = html;
+  const dialogBox = wrapper.firstElementChild as HTMLElement;
+  document.body.appendChild(dialogBox);
   return new Promise((resolve) => {
-    const html = dialog_alert_tpl
-      .replace('<%=it.title%>', title)
-      .replace('<%=it.message%>', message);
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = html;
-    const dialogBox = wrapper.firstElementChild as HTMLElement;
-    document.body.appendChild(dialogBox);
-    const btn = dialogBox.querySelector('#define') as HTMLButtonElement;
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement;
     btn.addEventListener('click', () => {
       dialogBox.remove();
       resolve();
@@ -25,17 +30,23 @@ function showAlert(title: string, message: string): Promise<void> {
   });
 }
 
-function showConfirm(title: string, message: string): Promise<boolean> {
+async function showConfirm(title: string, message: string): Promise<boolean> {
+  const html = await TplToHtml.renderString(tpl_dialog_confirm, {
+    title,
+    message,
+    danger: true,
+  });
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = html;
+  const dialogBox = wrapper.firstElementChild as HTMLElement;
+  document.body.appendChild(dialogBox);
+  const confirmBtn = dialogBox.querySelector(
+    '[data-dialog-action="confirm"]',
+  ) as HTMLButtonElement;
+  const cancelBtn = dialogBox.querySelector(
+    '[data-dialog-action="cancel"]',
+  ) as HTMLButtonElement;
   return new Promise((resolve) => {
-    const html = dialog_confirm_tpl
-      .replace('<%=it.title%>', title)
-      .replace('<%=it.message%>', message);
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = html;
-    const dialogBox = wrapper.firstElementChild as HTMLElement;
-    document.body.appendChild(dialogBox);
-    const confirmBtn = dialogBox.querySelector('#define') as HTMLButtonElement;
-    const cancelBtn = dialogBox.querySelector('#cancel') as HTMLButtonElement;
     const close = (result: boolean) => {
       dialogBox.remove();
       resolve(result);
@@ -47,8 +58,6 @@ function showConfirm(title: string, message: string): Promise<boolean> {
 
 // ---------- 渲染及事件绑定 ----------
 export const design_init = async () => {
-    // deno-lint-ignore no-explicit-any
-    const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
     const design_info = await getSoftwareList();
     const designsofts = design_info.map(item => ({
         ...item,

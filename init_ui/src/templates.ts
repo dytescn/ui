@@ -2,13 +2,19 @@
 // 注册 @funxdata/template 中本页面用到的结构组件，供 include() 使用。
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
+  tpl_action,
   tpl_app_aside,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
   tpl_page_header,
   tpl_vg_tabs,
 } from "@funxdata/template/uicomps";
 
 export const templates: Record<string, string> = {
+  tpl_action,
   tpl_app_aside,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
   tpl_page_header,
   tpl_vg_tabs,
 };
@@ -123,35 +129,6 @@ export const designsoft_tpl = `
 <% }) %>
 `;
 
-// ---- 由 src/view/dialog.ts 迁入 ----
-// src/view/dialog.ts
-export const dialog_alert_tpl = `
-<section class="vg-dialog-box">
-  <div class="vg-dialog" id="dialog">
-    <div class="vg-dialog-header"><%=it.title%></div>
-    <div class="vg-dialog-body">
-      <p class="font-size-13 color-gray-700 line-height-lg"><%=it.message%></p>
-    </div>
-    <div class="vg-dialog-footer">
-      <button class="vg-btn" id="define">确定</button>
-    </div>
-  </div>
-</section>`;
-
-export const dialog_confirm_tpl = `
-<section class="vg-dialog-box">
-  <div class="vg-dialog" id="dialog">
-    <div class="vg-dialog-header"><%=it.title%></div>
-    <div class="vg-dialog-body">
-      <p class="font-size-13 color-gray-700 line-height-lg"><%=it.message%></p>
-    </div>
-    <div class="vg-dialog-footer">
-      <button class="vg-btn btn-type-error" id="define">确认</button>
-      <button class="vg-btn" id="cancel">取消</button>
-    </div>
-  </div>
-</section>`;
-
 // ---- 由 src/view/setting.ts 迁入 ----
 export const setting_tpl = `
 <div class="tpl-page" data-page="setting" id="main">
@@ -162,7 +139,12 @@ export const setting_tpl = `
       <%~ include("tpl_vg_tabs", {
         id: "setting_tab",
         className: "mb-8",
-        items: [{ key: "designsoft", title: "设计软件", active: true }]
+        items: [{
+          key: "designsoft",
+          title: "设计软件",
+          href: "#",
+          active: true
+        }]
       }) %>
       <div id="setting_content"></div>
     </section>

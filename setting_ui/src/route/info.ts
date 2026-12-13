@@ -95,18 +95,16 @@ let currentCategory = "";
 
 // ============ 渲染分类 tab ============
 
-async function renderCategoryTabs() {
+function bindCategoryTabs(
+  categories: Awaited<ReturnType<typeof getCategories>>,
+) {
   const tabEl = document.getElementById("setting_tab") as HTMLElement;
   if (!tabEl) {
     console.warn("[info] 找不到 #setting_tab");
-    return [];
+    return categories;
   }
 
-  const categories = await getCategories();
-  console.log("[info] 分类列表:", categories);
-
   if (categories.length === 0) {
-    tabEl.innerHTML = "";
     return categories;
   }
 
@@ -120,20 +118,23 @@ async function renderCategoryTabs() {
     setCategoryToUrl(currentCategory, true);
   }
 
-  tabEl.innerHTML = categories
-    .map(
-      (c) => `
-      <li class="vg-tabs-li ${c.key === currentCategory ? "select" : ""}"
-          id="setting_tab_${c.key}"
-          data-category="${c.key}">
-        <a href="?categories=${c.key}">${c.title}</a>
-      </li>`,
-    )
-    .join("");
+  const syncActive = (active: string) => {
+    tabEl.querySelectorAll<HTMLElement>("li[data-tab]").forEach((li) => {
+      const isActive = li.dataset.tab === active;
+      li.classList.toggle("select", isActive);
+      li.querySelector("a")?.setAttribute("aria-selected", String(isActive));
+      li.querySelector("button")?.setAttribute(
+        "aria-selected",
+        String(isActive),
+      );
+    });
+  };
+
+  syncActive(currentCategory);
 
   tabEl.onclick = async (e) => {
     const li = (e.target as HTMLElement).closest(
-      "li[data-category]",
+      "li[data-tab]",
     ) as HTMLElement | null;
     if (!li) return;
 
@@ -141,18 +142,12 @@ async function renderCategoryTabs() {
       e.preventDefault();
     }
 
-    const cat = li.dataset.category!;
+    const cat = li.dataset.tab!;
     if (cat === currentCategory) return;
 
     currentCategory = cat;
     setCategoryToUrl(cat);
-
-    tabEl.querySelectorAll("li[data-category]").forEach((el) => {
-      el.classList.toggle(
-        "select",
-        (el as HTMLElement).dataset.category === cat,
-      );
-    });
+    syncActive(cat);
 
     await renderCategoryContent(cat);
   };
@@ -241,11 +236,11 @@ globalThis.addEventListener("popstate", async () => {
   currentCategory = urlCat;
 
   const tabEl = document.getElementById("setting_tab");
-  tabEl?.querySelectorAll("li[data-category]").forEach((el) => {
-    el.classList.toggle(
-      "select",
-      (el as HTMLElement).dataset.category === urlCat,
-    );
+  tabEl?.querySelectorAll<HTMLElement>("li[data-tab]").forEach((el) => {
+    const active = el.dataset.tab === urlCat;
+    el.classList.toggle("select", active);
+    el.querySelector("a")?.setAttribute("aria-selected", String(active));
+    el.querySelector("button")?.setAttribute("aria-selected", String(active));
   });
 
   await renderCategoryContent(urlCat);
@@ -253,9 +248,12 @@ globalThis.addEventListener("popstate", async () => {
 
 // ============ 页面入口 ============
 
-export const info_init = async () => {
-  const categories = await renderCategoryTabs();
-  if (categories && categories.length > 0) {
+export const info_init = async (
+  preloaded?: Awaited<ReturnType<typeof getCategories>>,
+) => {
+  const categories = preloaded ?? (await getCategories());
+  bindCategoryTabs(categories);
+  if (categories.length > 0) {
     await renderCategoryContent(currentCategory);
   }
 };

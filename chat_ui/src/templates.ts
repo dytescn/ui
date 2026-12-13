@@ -2,24 +2,8 @@
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { chattpl as chat_page_tpl } from "@funxdata/template/uitpl";
 import {
-  tpl_chat_action_bar,
-  tpl_chat_attachment,
-  tpl_chat_branch_picker,
-  tpl_chat_composer,
-  tpl_chat_edit_composer,
-  tpl_chat_error,
-  tpl_chat_loading,
-  tpl_chat_message,
-  tpl_chat_message_part,
-  tpl_chat_model_selector,
-  tpl_chat_reasoning,
-  tpl_chat_sources,
   tpl_chat_suggestions,
   tpl_chat_thread,
-  tpl_chat_thread_header,
-  tpl_chat_thread_list,
-  tpl_chat_thread_list_item,
-  tpl_chat_tool_call,
   tpl_chat_welcome,
 } from "@funxdata/template/uicomps";
 
@@ -200,24 +184,10 @@ export const slidebar_btn_tips = `
 
 export const templates: Record<string, string> = {
   chattpl: chat_page_tpl,
+  // slots 已覆盖 threadList/header/message/composer，默认子组件无需注册。
+  // welcome 插槽使用 template 的 tpl_chat_welcome，其内部依赖 suggestions。
   tpl_chat_thread,
-  tpl_chat_thread_header,
-  tpl_chat_thread_list,
-  tpl_chat_thread_list_item,
   tpl_chat_welcome,
-  tpl_chat_message,
-  tpl_chat_message_part,
-  tpl_chat_action_bar,
-  tpl_chat_branch_picker,
-  tpl_chat_attachment,
-  tpl_chat_reasoning,
-  tpl_chat_tool_call,
-  tpl_chat_sources,
-  tpl_chat_error,
-  tpl_chat_loading,
-  tpl_chat_edit_composer,
-  tpl_chat_composer,
-  tpl_chat_model_selector,
   tpl_chat_suggestions,
   app_tpl,
   chat_sidebar_shell_tpl,

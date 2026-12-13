@@ -39,7 +39,11 @@ export const setting_tpl = `
 
   <div class="tpl-page-body">
     <section class="tpl-page-section">
-      <%~ include("tpl_vg_tabs", { id: "setting_tab", className: "mb-8", items: [] }) %>
+      <%~ include("tpl_vg_tabs", {
+        id: "setting_tab",
+        className: "mb-8",
+        items: it.tabs || []
+      }) %>
       <div id="setting_content"></div>
     </section>
   </div>

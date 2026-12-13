@@ -1,36 +1,36 @@
 {
-  "name": "chat_ui",
-  "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.21",
-  "description": "chat for piksel",
-  "keywords": [
-    "piksel",
-    "ai",
-    "chat"
-  ],
   "author": "funxdata",
-  "type": "web",
-  "license": "MIT",
-  "dependencies-web": {
-    "stylesheet": "1.2.8",
-    "icons": "0.1.2"
-  },
-  "exports": {
-    "./src/setup.json": "setup.json",
-    "./assets/chat_ui_app_1_0_21.js": "chat.js"
-  },
-  "init": [
-    "./setup.json"
-  ],
   "dependencies-sys": {
     "chatllm": "0.2.8",
     "info_lib": "0.1.4",
     "ostfil": "1.0.5",
     "sysinfo": "0.1.3"
   },
+  "dependencies-web": {
+    "icons": "0.1.2",
+    "stylesheet": "1.2.11"
+  },
+  "description": "chat for piksel",
+  "exports": {
+    "./assets/chat_ui_app_1_0_21.js": "chat.js",
+    "./src/setup.json": "setup.json"
+  },
+  "init": [
+    "./setup.json"
+  ],
+  "keywords": [
+    "piksel",
+    "ai",
+    "chat"
+  ],
+  "license": "MIT",
+  "name": "chat_ui",
   "test-dependency": {
     "core": {
       "cyctron": "1.0.24"
     }
-  }
+  },
+  "type": "web",
+  "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
+  "version": "1.0.21"
 }

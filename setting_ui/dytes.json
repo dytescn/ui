@@ -9,7 +9,7 @@
   "author": "funxdata",
   "type": "web",
   "dependencies-web": {
-    "stylesheet": "1.2.8",
+    "stylesheet": "1.2.11",
     "icons": "0.1.2"
   },
   "exports": {
