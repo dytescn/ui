@@ -20,7 +20,7 @@ Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.2
 | `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_18.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`chatllm 0.2.8`、`info_lib 0.1.4`、`ostfil 1.0.5`、`sysinfo 0.1.3`；前端样式与模板：`stylesheet 1.2.11`、`icons 0.1.2`、`@funxdata/template 0.2.0`（样式见 `/stylesheet/funxui.css`、`/stylesheet/funxchat.css`、`/icons/ic.css`）。
+依赖：`chatllm 0.2.8`、`info_lib 0.1.4`、`ostfil 1.0.5`、`sysinfo 0.1.3`；前端样式与模板：`stylesheet 1.2.11`、`icons 0.1.2`、`@funxdata/template 0.2.0`。基础样式 `/stylesheet/funxui.css`、`/icons/ic.css` 由 `index.html` 引入；chat 专属 `/stylesheet/funxchat.css` 由 `/chat` 路由的 `loadLinks` 加载。
 
 ## 开发
 

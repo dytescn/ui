@@ -5,7 +5,8 @@ Piksel 的初始化与入口界面，`web` 包，包名 `init`，当前版本 **
 ## 作用
 
 - 读取 `info.db` 的 `routers` 表，注册路由并渲染侧边栏
-- 加载 `pages` 与 `stylesheet`
+- 加载 `pages` 与 `stylesheet`：基础样式由 `index.html` / `app.html` 引入，
+  `src/defaults.ts` 通过 `GlobalPagesRouter.loadLink()` 兜底，重复地址不会二次插入
 - 设计软件选择与启动
 - 根路径跳转到默认页面 `/chat`
 
@@ -18,7 +19,7 @@ Piksel 的初始化与入口界面，`web` 包，包名 `init`，当前版本 **
 | `init.js` | 入口脚本（`assets/init_app_1_0_24.js`） |
 | `setup.json` | 安装 / 更新时执行的初始化请求 |
 
-依赖：`info_lib 0.1.4`、`designsoft 1.0.2`、`pages 1.0.2`；前端样式与模板：`stylesheet 1.2.11`、`icons 0.1.2`、`@funxdata/template 0.2.0`。
+依赖：`info_lib 0.1.4`、`designsoft 1.0.2`、`pages 1.1.0`；前端样式与模板：`stylesheet 1.2.11`、`icons 0.1.2`、`@funxdata/template 0.2.0`。
 
 ## 开发
 

@@ -15,7 +15,7 @@
     "designsoft": "1.0.2"
   },
   "dependencies-web": {
-    "pages": "1.0.2",
+    "pages": "1.1.0",
     "stylesheet": "1.2.11",
     "icons": "0.1.2"
   },

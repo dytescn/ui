@@ -4,8 +4,8 @@ import { header_init } from "./rout/header.ts";
 import { chat_msg_init } from "./rout/chat_msg.ts";
 import { chat_form_init } from "./rout/chat_form.ts";
 
-// 样式由 stylesheet 包统一提供（/stylesheet/funxui.css、/stylesheet/funxchat.css、
-// /icons/ic.css），这里只启动对话相关页面模块。
+// 基础样式由 index.html 引入（/stylesheet/funxui.css、/icons/ic.css）；
+// /stylesheet/funxchat.css 由 /chat 路由的 loadLinks 加载。
 
 const uid = new URLSearchParams(globalThis.location.search).get('uid') || '';
 
