@@ -5,6 +5,7 @@ import { sendMessage } from "../apis/cloud.ts";
 import { appendMessage } from "./render_msg.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { init_slidebar } from "./slidebar.ts";
+import { tpl_alert } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -115,11 +116,12 @@ export const chat_form_init = (uid: string = "") => {
     if (!node) {
       node = document.createElement("div");
       node.id = "chat-send-error";
-      node.className =
-        "mx-4 mb-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700";
       footer.parentElement?.insertBefore(node, footer);
     }
-    node.textContent = text;
+    node.innerHTML = TplToHtml.renderString(tpl_alert, {
+      variant: "error",
+      message: text,
+    });
   };
 
   const clearInlineError = () => {

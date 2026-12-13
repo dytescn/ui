@@ -11,7 +11,7 @@ export const create_project = () => {
   popup.innerHTML = create_project_tpl;
 
   // 取消按钮：点击后清空弹窗
-  const cancelBtn = popup.querySelector("#cancel");
+  const cancelBtn = popup.querySelector('[data-dialog-action="cancel"]');
   cancelBtn?.addEventListener(
     "click",
     () => {
@@ -21,7 +21,7 @@ export const create_project = () => {
   );
 
   // 提交按钮：处理创建项目
-  const submitBtn = popup.querySelector("#define");
+  const submitBtn = popup.querySelector('[data-dialog-action="confirm"]');
   submitBtn?.addEventListener(
     "click",
     async (e) => {
@@ -31,9 +31,13 @@ export const create_project = () => {
       if ((submitBtn as HTMLButtonElement).disabled) return;
       (submitBtn as HTMLButtonElement).disabled = true;
 
-      const input = popup.querySelector("#name_dom input") as HTMLInputElement;
+      const input = popup.querySelector(
+        '[data-field="name"] input',
+      ) as HTMLInputElement;
       const name = input?.value?.trim();
-      const errorTip = popup.querySelector("#name_dom .error-tip") as HTMLElement;
+      const errorTip = popup.querySelector(
+        '[data-field="name"] .error-tip',
+      ) as HTMLElement;
 
       // 清空错误提示
       errorTip.textContent = "";

@@ -3,6 +3,9 @@
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
   tpl_action,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+  tpl_dialog_form,
   tpl_page_empty,
   tpl_page_header,
   tpl_setting_item,
@@ -12,6 +15,9 @@ import {
 
 export const templates: Record<string, string> = {
   tpl_action,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+  tpl_dialog_form,
   tpl_page_empty,
   tpl_page_header,
   tpl_setting_item,
@@ -149,54 +155,6 @@ export const designsoft_tpl = `
 // src/view/dialog.ts
 
 // ---------- 基础对话框 ----------
-export const dialog_alert_tpl = `
-<section class="vg-dialog-box">
-  <div class="vg-dialog" id="dialog">
-    <div class="vg-dialog-header"><%=it.title%></div>
-    <div class="vg-dialog-body">
-      <p class="font-size-13 color-gray-700 line-height-lg"><%=it.message%></p>
-    </div>
-    <div class="vg-dialog-footer">
-      <button class="vg-btn" id="define">确定</button>
-    </div>
-  </div>
-</section>`;
-
-export const dialog_confirm_tpl = `
-<section class="vg-dialog-box">
-  <div class="vg-dialog" id="dialog">
-    <div class="vg-dialog-header"><%=it.title%></div>
-    <div class="vg-dialog-body">
-      <p class="font-size-13 color-gray-700 line-height-lg"><%=it.message%></p>
-    </div>
-    <div class="vg-dialog-footer">
-      <button class="vg-btn btn-type-error" id="define">确认</button>
-      <button class="vg-btn" id="cancel">取消</button>
-    </div>
-  </div>
-</section>`;
-
-// ---------- 多输入框对话框（每个输入框带 placeholder 提示） ----------
-export const dialog_input_tpl = `
-<section class="vg-dialog-box">
-  <div class="vg-dialog" id="dialog">
-    <div class="vg-dialog-header"><%= it.title %></div>
-    <div class="vg-dialog-body">
-      <% it.inputs.forEach(function(input){ %>
-      <div class="vg-input-group mb-16">
-        <label class="font-size-13 color-gray-700"><%= input.label %></label>
-        <input type="text" id="<%= input.id %>" value="<%= input.value %>" 
-               class="vg-input" placeholder="请输入 <%= input.label %>" autocomplete="off" />
-      </div>
-      <% }); %>
-    </div>
-    <div class="vg-dialog-footer">
-      <button class="vg-btn btn-type-brand" id="define">确定</button>
-      <button class="vg-btn" id="cancel">取消</button>
-    </div>
-  </div>
-</section>`;
-
 // ---- 由 src/view/info.ts 迁入 ----
 // src/view/info.ts
 export const info_tpl = `<%~ include("tpl_setting_list", it) %>`;

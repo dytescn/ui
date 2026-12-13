@@ -2,6 +2,7 @@
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { chattpl as chat_page_tpl } from "@funxdata/template/uitpl";
 import {
+  tpl_alert,
   tpl_chat_suggestions,
   tpl_chat_thread,
   tpl_chat_welcome,
@@ -186,6 +187,7 @@ export const templates: Record<string, string> = {
   chattpl: chat_page_tpl,
   // slots 已覆盖 threadList/header/message/composer，默认子组件无需注册。
   // welcome 插槽使用 template 的 tpl_chat_welcome，其内部依赖 suggestions。
+  tpl_alert,
   tpl_chat_thread,
   tpl_chat_welcome,
   tpl_chat_suggestions,

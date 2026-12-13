@@ -3,6 +3,10 @@ import { workspace_tpl } from "../templates.ts";
 import { getProjectByUuid } from "../apis/projects.ts";
 import { workspace_list } from "./workspace_list.ts";
 import { registerTemplates } from "../templates.ts";
+import {
+  tpl_page_error,
+  tpl_page_loading,
+} from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -17,14 +21,18 @@ export const workspace_init = async (puid: string, active: string = "list") => {
     active = "list";
   }
 
-  workspace_node.innerHTML = `<div class="loading">加载中...</div>`;
+  workspace_node.innerHTML = await TplToHtml.renderString(tpl_page_loading, {
+    title: "加载中…",
+  });
 
   registerTemplates(TplToHtml);
 
   try {
     const project = await getProjectByUuid(puid);
     if (!project) {
-      workspace_node.innerHTML = `<div class="error">项目不存在或已删除</div>`;
+      workspace_node.innerHTML = await TplToHtml.renderString(tpl_page_error, {
+        title: "项目不存在或已删除",
+      });
       return;
     }
 
@@ -36,7 +44,10 @@ export const workspace_init = async (puid: string, active: string = "list") => {
     workspace_node.innerHTML = html;
   } catch (error) {
     console.error("获取项目失败:", error);
-    workspace_node.innerHTML = `<div class="error">加载项目失败，请稍后重试</div>`;
+    workspace_node.innerHTML = await TplToHtml.renderString(tpl_page_error, {
+      title: "加载项目失败",
+      description: "请稍后重试",
+    });
   }
   await workspace_list(puid);
   

@@ -7,9 +7,9 @@ import {
   setSetting,
 } from "../apis/setting.ts";
 import {
-  dialog_alert_tpl,
-  dialog_input_tpl,
-} from "../templates.ts";
+  tpl_dialog_alert,
+  tpl_dialog_form,
+} from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -18,7 +18,7 @@ const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 // ============ 通用对话框 ============
 
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(dialog_alert_tpl, {
+  const html = await TplToHtml.renderString(tpl_dialog_alert, {
     title,
     message,
   });
@@ -27,7 +27,9 @@ async function showAlert(title: string, message: string): Promise<void> {
   const dialogBox = wrapper.firstElementChild as HTMLElement;
   document.body.appendChild(dialogBox);
   return new Promise((resolve) => {
-    const btn = dialogBox.querySelector("#define") as HTMLButtonElement;
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement;
     btn.addEventListener("click", () => {
       dialogBox.remove();
       resolve();
@@ -39,14 +41,24 @@ async function showInputDialog(params: {
   title: string;
   inputs: Array<{ id: string; label: string; value: string }>;
 }): Promise<Record<string, string> | null> {
-  const html = await TplToHtml.renderString(dialog_input_tpl, params);
+  const html = await TplToHtml.renderString(tpl_dialog_form, {
+    title: params.title,
+    fields: params.inputs.map((input) => ({
+      name: input.id,
+      label: input.label,
+      placeholder: `请输入 ${input.label}`,
+      value: input.value,
+    })),
+  });
   const wrapper = document.createElement("div");
   wrapper.innerHTML = html;
   const dialogBox = wrapper.firstElementChild as HTMLElement;
   document.body.appendChild(dialogBox);
 
   const inputs = params.inputs.map((input) => {
-    const el = dialogBox.querySelector(`#${input.id}`) as HTMLInputElement;
+    const el = dialogBox.querySelector(
+      `[data-field="${input.id}"] input`,
+    ) as HTMLInputElement;
     if (el) {
       el.removeAttribute("disabled");
       el.removeAttribute("readonly");
@@ -55,8 +67,12 @@ async function showInputDialog(params: {
     return { id: input.id, element: el };
   });
 
-  const confirmBtn = dialogBox.querySelector("#define") as HTMLButtonElement;
-  const cancelBtn = dialogBox.querySelector("#cancel") as HTMLButtonElement;
+  const confirmBtn = dialogBox.querySelector(
+    '[data-dialog-action="confirm"]',
+  ) as HTMLButtonElement;
+  const cancelBtn = dialogBox.querySelector(
+    '[data-dialog-action="cancel"]',
+  ) as HTMLButtonElement;
 
   return new Promise((resolve) => {
     const close = (result: Record<string, string> | null) => {

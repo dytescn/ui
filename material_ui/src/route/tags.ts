@@ -1,6 +1,7 @@
 // src/route/tags.ts
 import { tags_tpl } from "../templates.ts";
 import { getMaterialTypeList } from "../apis/type.ts";
+import { tpl_page_error } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -42,6 +43,9 @@ export const material_tags = async () => {
     });
   } catch (error) {
     console.error("加载素材类型失败:", error);
-    container.innerHTML = `<div class="error">类型加载失败</div>`;
+    container.innerHTML = await TplToHtml.renderString(tpl_page_error, {
+      title: "类型加载失败",
+      description: "请刷新重试",
+    });
   }
 };

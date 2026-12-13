@@ -5,9 +5,15 @@ import {
   tpl_action,
   tpl_add_card,
   tpl_design_card,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+  tpl_dialog_form,
+  tpl_page_empty,
   tpl_page_header,
   tpl_project_card,
   tpl_search,
+  tpl_setting_item,
+  tpl_setting_list,
   tpl_vg_tabs,
 } from "@funxdata/template/uicomps";
 
@@ -15,9 +21,15 @@ export const templates: Record<string, string> = {
   tpl_action,
   tpl_add_card,
   tpl_design_card,
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+  tpl_dialog_form,
+  tpl_page_empty,
   tpl_page_header,
   tpl_project_card,
   tpl_search,
+  tpl_setting_item,
+  tpl_setting_list,
   tpl_vg_tabs,
 };
 
@@ -100,71 +112,10 @@ export const workspace_design_card_tpl = `
 `;
 
 // ---- 由 src/view/create.ts 迁入 ----
-export const create_project_tpl = `
-<section class="vg-dialog-box">
-    <div class="vg-dialog" id="dialog">
-         <div class="vg-dialog-header">新建项目</div>
-         <div class="vg-dialog-body">
-             <div class="vg-input" id="name_dom">
-             <input placeholder="请输入项目名称">
-                 <p class="error-tip"></p>
-             </div>
-         </div>
-         <div class="vg-dialog-footer">
-            <button class="vg-btn btn-type-brand" id="define">确定</button>
-            <button class="vg-btn" id="cancel"> 取消</button>
-         </div>
-     </div>
-</section>
-
-`
-
-// ---- 由 src/view/dialog.ts 迁入 ----
-export const dialog_delete_tpl = `<section class="vg-dialog-box">
-    <div class="vg-dialog" id="dialog">
-        <div class="vg-dialog-header">删除确认</div>
-        <div class="vg-dialog-body">
-            <p class="font-size-13 color-gray-700 line-height-lg">确定删除素材吗？删除后将无法恢复。</p>
-        </div>
-        <div class="vg-dialog-footer">
-            <button class="vg-btn btn-type-error" id="define"> 确认 </button>
-            <button class="vg-btn" id="cancel"> 取消</button>
-        </div>
-    </div>
-</section>`
-
-export const dialog_alert_tpl = `
-<section class="vg-dialog-box">
-    <div class="vg-dialog" id="dialog">
-        <div class="vg-dialog-header"><%=it.name%></div>
-        <div class="vg-dialog-body">
-            <p class="font-size-13 color-gray-700 line-height-lg"><%=it.message%></p>
-        </div>
-        <div class="vg-dialog-footer">
-            <button class="vg-btn btn-type-error" id="define"> 确认 </button>
-            <button class="vg-btn" id="cancel"> 取消</button>
-        </div>
-    </div>
-</section>`
-
-
-export const dialog_input_tpl = `
-<section class="vg-dialog-box">
-    <div class="vg-dialog" id="dialog">
-        <div class="vg-dialog-header"><%=it.info.title%></div>
-        <div class="vg-dialog-body">
-            <div class="vg-input" id="dialog-input">
-                <input type="text" placeholder="<%=it.info.placeholder%>">
-                <p class="error-tip"></p>
-            </div>
-        </div>
-        <div class="vg-dialog-footer">
-            <button class="vg-btn btn-type-brand" id="define"> 确定 </button>
-            <button class="vg-btn" id="cancel"> 取消</button>
-        </div>
-    </div>
-</section>
-`
+export const create_project_tpl = `<%~ include("tpl_dialog_form", {
+  title: "新建项目",
+  fields: [{ name: "name", label: "项目名称", placeholder: "请输入项目名称" }]
+}) %>`;
 
 // ---- 由 src/view/icons.ts 迁入 ----
 export const icon_coreldraw = `
@@ -239,43 +190,40 @@ export const project_card_tpl = `
 
 // ---- 由 src/view/setting.ts 迁入 ----
 export const workspace_setting_tpl = `
-<ul class="pages-personal">
-	<li class="pages-personal-li row" id="setup_name">
-		<div class="flex-auto">
-			<p class="text font-size-14 color-gray-900">项目名称</p>
-			<p class="span mt-4 font-size-12 color-gray-500" id="name_text"><%= it.projectinfo.name %></p>
-		</div>
-		<button class="vg-btn btn-size-md" id="setup_name_edit">编辑名称</button>
-	</li>
-	<li class="pages-personal-li row" id="setup_avator">
-		<div class="vg-avatar-bg avatar-size-lg mr-8 border-radius-max" id="avator_img"></div>
-		<div class="flex-auto">
-			<p class="text font-size-14 color-gray-900">项目封面</p>
-			<p class="span mt-4 font-size-12 color-gray-500">支持 2M 以内的 JPG PNG 图片格式</p>
-		</div>
-		<button class="vg-btn btn-size-md" id="avator_edit">上传封面</button>
-		<input type="file" id="avator_input" accept=".jpeg,.jpg,.png" style="display: none" />
-	</li>
-	<li class="pages-personal-li row" id="setup_description">
-		<div class="flex-auto">
-			<p class="text font-size-14 color-gray-900">项目简介</p>
-			<p class="span mt-4 font-size-12 color-gray-500" id="description_text"><%= it.projectinfo.description || '暂无填写项目简介' %></p>
-		</div>
-		<button class="vg-btn btn-size-md" id="description_edit">编辑信息</button>
-	</li>
-	<li class="pages-personal-li row" id="setup_filing">
-		<div class="flex-auto">
-			<p class="text font-size-14 color-gray-900">项目归档</p>
-			<p class="span mt-4 font-size-12 color-gray-500" fxtag="text">注：项目未完成前，请不要归档！</p>
-		</div>
-		<button class="vg-btn btn-size-md" id="filing_btn">归档项目</button>
-	</li>
-	<li class="pages-personal-li row" id="setup_del">
-		<div class="flex-auto">
-			<p class="text font-size-14 color-gray-900">删除项目</p>
-			<p class="span mt-4 font-size-12 color-gray-500">删除项目后，项目文件将永久删除，所有成员将无法访问项目文件。</p>
-		</div>
-		<button class="vg-btn btn-size-md btn-type-error" id="del_btn">删除项目</button>
-	</li>
-</ul>
+<%~ include("tpl_setting_list", {
+  items: [
+    {
+      key: "setup_name",
+      title: "项目名称",
+      value: it.projectinfo.name,
+      button: { key: "setup_name_edit", id: "setup_name_edit", title: "编辑名称", size: "md" }
+    },
+    {
+      key: "setup_avator",
+      title: "项目封面",
+      description: "支持 2M 以内的 JPG PNG 图片格式",
+      avatar: it.projectinfo.cover || "",
+      accept: ".jpeg,.jpg,.png",
+      button: { key: "avator_edit", id: "avator_edit", title: "上传封面", size: "md" }
+    },
+    {
+      key: "setup_description",
+      title: "项目简介",
+      value: it.projectinfo.description || "暂无填写项目简介",
+      button: { key: "description_edit", id: "description_edit", title: "编辑信息", size: "md" }
+    },
+    {
+      key: "setup_filing",
+      title: "项目归档",
+      description: "注：项目未完成前，请不要归档！",
+      button: { key: "filing_btn", id: "filing_btn", title: "归档项目", size: "md" }
+    },
+    {
+      key: "setup_del",
+      title: "删除项目",
+      description: "删除项目后，项目文件将永久删除，所有成员将无法访问项目文件。",
+      button: { key: "del_btn", id: "del_btn", title: "删除项目", size: "md", variant: "error" }
+    }
+  ]
+}) %>
 `;

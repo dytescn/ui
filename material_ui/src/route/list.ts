@@ -8,8 +8,11 @@ import {
 import { getMaterialTypeList } from "../apis/type.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
-import { tpl_page_empty } from "@funxdata/template/uicomps";
-import { dialog_delete_tpl, dialog_input_tpl } from "../templates.ts";
+import {
+  tpl_dialog_confirm,
+  tpl_dialog_form,
+  tpl_page_empty,
+} from "@funxdata/template/uicomps";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -206,16 +209,28 @@ async function openRenameDialog(id: number, currentName: string) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  popup.innerHTML = await TplToHtml.renderString(dialog_input_tpl, {
-    info: { title: "重命名素材", placeholder: "请输入新名称" },
+  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_form, {
+    title: "重命名素材",
+    fields: [{
+      name: "name",
+      label: "名称",
+      placeholder: "请输入新名称",
+      value: currentName,
+    }],
   });
 
-  const input = popup.querySelector("#dialog-input input") as HTMLInputElement;
-  if (input) input.value = currentName;
-
-  const errorTip = popup.querySelector("#dialog-input .error-tip") as HTMLElement;
-  const confirmBtn = popup.querySelector("#define") as HTMLButtonElement;
-  const cancelBtn = popup.querySelector("#cancel") as HTMLButtonElement;
+  const input = popup.querySelector(
+    '[data-field="name"] input',
+  ) as HTMLInputElement;
+  const errorTip = popup.querySelector(
+    '[data-field="name"] .error-tip',
+  ) as HTMLElement;
+  const confirmBtn = popup.querySelector(
+    '[data-dialog-action="confirm"]',
+  ) as HTMLButtonElement;
+  const cancelBtn = popup.querySelector(
+    '[data-dialog-action="cancel"]',
+  ) as HTMLButtonElement;
 
   cancelBtn?.addEventListener("click", () => { popup.innerHTML = ""; }, { once: true });
 
@@ -242,14 +257,22 @@ async function openRenameDialog(id: number, currentName: string) {
   }, { once: true });
 }
 
-function openDeleteDialog(uuid: string) {
+async function openDeleteDialog(uuid: string) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  popup.innerHTML = dialog_delete_tpl;
+  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_confirm, {
+    title: "删除确认",
+    message: "确定删除素材吗？删除后将无法恢复。",
+    danger: true,
+  });
 
-  const confirmBtn = popup.querySelector("#define") as HTMLButtonElement;
-  const cancelBtn = popup.querySelector("#cancel") as HTMLButtonElement;
+  const confirmBtn = popup.querySelector(
+    '[data-dialog-action="confirm"]',
+  ) as HTMLButtonElement;
+  const cancelBtn = popup.querySelector(
+    '[data-dialog-action="cancel"]',
+  ) as HTMLButtonElement;
 
   cancelBtn?.addEventListener("click", () => { popup.innerHTML = ""; }, { once: true });
 

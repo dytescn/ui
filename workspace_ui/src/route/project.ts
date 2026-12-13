@@ -2,6 +2,10 @@
 import { project_card_tpl } from "../templates.ts";
 import { getProjectsPage } from "../apis/projects.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
+import {
+  tpl_page_empty,
+  tpl_page_error,
+} from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -166,7 +170,10 @@ async function loadProjects(reset: boolean = false) {
       }
     } else {
       if (cardsContainer!.children.length === 0) {
-        cardsContainer!.innerHTML = '<div class="empty-state">暂无项目</div>';
+        cardsContainer!.innerHTML = await TplToHtml.renderString(
+          tpl_page_empty,
+          { empty: { title: "暂无项目", description: "创建项目后会显示在这里" } },
+        );
       }
       hasMore = false;
       sentinel!.style.display = 'none';
@@ -174,7 +181,10 @@ async function loadProjects(reset: boolean = false) {
   } catch (error) {
     console.error("加载项目失败:", error);
     if (cardsContainer!.children.length === 0) {
-      cardsContainer!.innerHTML = '<div class="error">加载失败，请刷新重试</div>';
+      cardsContainer!.innerHTML = await TplToHtml.renderString(
+        tpl_page_error,
+        { title: "加载失败", description: "请刷新重试" },
+      );
     }
     hasMore = false;
     sentinel!.style.display = 'none';

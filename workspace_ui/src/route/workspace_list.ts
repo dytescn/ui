@@ -6,7 +6,12 @@ import {
   getCurrentDesignInfo,
   saveCurrentDesignToWorkspace,
 } from "../apis/save_file.ts";
-import { dialog_alert_tpl, dialog_input_tpl } from "../templates.ts";
+import {
+  tpl_dialog_confirm,
+  tpl_dialog_form,
+  tpl_page_empty,
+  tpl_page_error,
+} from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -16,7 +21,9 @@ async function renderDesignFiles(container: HTMLElement, projectUid: string) {
   try {
     const designfiles = await getDesignFilesByProject(projectUid);
     if (!designfiles || designfiles.length === 0) {
-      container.innerHTML = `<div class="empty-state">暂无设计文件</div>`;
+      container.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+        empty: { title: "暂无设计文件", description: "添加文件后会显示在这里" },
+      });
       return;
     }
     const processedFiles = designfiles.map((file: any) => {
@@ -42,7 +49,10 @@ async function renderDesignFiles(container: HTMLElement, projectUid: string) {
     });
   } catch (error) {
     console.error("加载设计文件失败:", error);
-    container.innerHTML = `<div class="error">加载失败，请刷新重试</div>`;
+    container.innerHTML = await TplToHtml.renderString(tpl_page_error, {
+      title: "加载失败",
+      description: "请刷新重试",
+    });
   }
 }
 
@@ -122,13 +132,24 @@ function showInputDialog(
       resolve(result !== null ? result.trim() || null : null);
       return;
     }
-    container.innerHTML = TplToHtml.renderString(dialog_input_tpl, {
-      info: { title, placeholder: message },
+    container.innerHTML = TplToHtml.renderString(tpl_dialog_form, {
+      title,
+      fields: [{
+        name: "value",
+        label: title,
+        placeholder: message,
+        value: defaultValue,
+      }],
     });
-    const input = container.querySelector("#dialog-input input") as HTMLInputElement;
-    if (input && defaultValue) input.value = defaultValue;
-    const confirmBtn = container.querySelector("#define") as HTMLElement;
-    const cancelBtn = container.querySelector("#cancel") as HTMLElement;
+    const input = container.querySelector(
+      '[data-field="value"] input',
+    ) as HTMLInputElement;
+    const confirmBtn = container.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLElement;
+    const cancelBtn = container.querySelector(
+      '[data-dialog-action="cancel"]',
+    ) as HTMLElement;
 
     const cleanup = () => {
       confirmBtn?.removeEventListener("click", onConfirm);
@@ -157,9 +178,17 @@ function showConfirm(message: string, title: string = "提示"): Promise<boolean
       resolve(confirm(`${title}: ${message}`));
       return;
     }
-    container.innerHTML = TplToHtml.renderString(dialog_alert_tpl, { name: title, message });
-    const confirmBtn = container.querySelector("#define") as HTMLElement;
-    const cancelBtn = container.querySelector("#cancel") as HTMLElement;
+    container.innerHTML = TplToHtml.renderString(tpl_dialog_confirm, {
+      title,
+      message,
+      danger: true,
+    });
+    const confirmBtn = container.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLElement;
+    const cancelBtn = container.querySelector(
+      '[data-dialog-action="cancel"]',
+    ) as HTMLElement;
     const cleanup = () => {
       confirmBtn?.removeEventListener("click", onConfirm);
       cancelBtn?.removeEventListener("click", onCancel);

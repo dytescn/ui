@@ -4,19 +4,24 @@ import { getSoftwareList, insertSoftware, updateSoftware, deleteSoftware, queryS
 import { getSoftwareInfo } from "../apis/designsoft.ts"
 import type { Tpl } from "@funxdata/pages/tplstype"
 import { getDesignIcon } from "../templates.ts"
-import { dialog_alert_tpl, dialog_confirm_tpl } from "../templates.ts"
+import {
+  tpl_dialog_alert,
+  tpl_dialog_confirm,
+} from "@funxdata/template/uicomps"
 
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 // ---------- 自定义对话框（使用模板渲染） ----------
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(dialog_alert_tpl, { title, message });
+  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
   const wrapper = document.createElement('div');
   wrapper.innerHTML = html;
   const dialogBox = wrapper.firstElementChild as HTMLElement;
   document.body.appendChild(dialogBox);
   return new Promise((resolve) => {
-    const btn = dialogBox.querySelector('#define') as HTMLButtonElement;
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement;
     btn.addEventListener('click', () => {
       dialogBox.remove();
       resolve();
@@ -25,14 +30,22 @@ async function showAlert(title: string, message: string): Promise<void> {
 }
 
 async function showConfirm(title: string, message: string): Promise<boolean> {
-  const html = await TplToHtml.renderString(dialog_confirm_tpl, { title, message });
+  const html = await TplToHtml.renderString(tpl_dialog_confirm, {
+    title,
+    message,
+    danger: true,
+  });
   const wrapper = document.createElement('div');
   wrapper.innerHTML = html;
   const dialogBox = wrapper.firstElementChild as HTMLElement;
   document.body.appendChild(dialogBox);
   return new Promise((resolve) => {
-    const confirmBtn = dialogBox.querySelector('#define') as HTMLButtonElement;
-    const cancelBtn = dialogBox.querySelector('#cancel') as HTMLButtonElement;
+    const confirmBtn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement;
+    const cancelBtn = dialogBox.querySelector(
+      '[data-dialog-action="cancel"]',
+    ) as HTMLButtonElement;
     const close = (result: boolean) => {
       dialogBox.remove();
       resolve(result);
