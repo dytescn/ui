@@ -16,7 +16,6 @@ export const aside_init = async () => {
 
   const extraHtml = `
     <div id="all-setting-info" class="flex items-center justify-between gap-2"
-         style="border-top:1px solid var(--border-color-100); padding-top:.75rem; margin:0;"
          data-toggle="hide">
       <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
       <button id="aside-collapse" class="vg-btn btn-icons btn-size-sm aside-collapse-btn"
