@@ -6,11 +6,11 @@
   },
   "dependencies-web": {
     "icons": "0.1.3",
-    "stylesheet": "1.2.13"
+    "stylesheet": "1.2.15"
   },
   "description": "material for piksel",
   "exports": {
-    "./assets/material_app_1_0_16.js": {
+    "./assets/material_app_1_0_17.js": {
       "file": "material.js",
       "sha256": "6ac079e6d152eb1dd50a084ba8e9490262c4b3869903a6e2945d9dd68c05e77c"
     },
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.16"
+  "version": "1.0.17"
 }

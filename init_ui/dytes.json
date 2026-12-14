@@ -7,11 +7,11 @@
   "dependencies-web": {
     "icons": "0.1.3",
     "pages": "1.1.1",
-    "stylesheet": "1.2.13"
+    "stylesheet": "1.2.15"
   },
   "description": "init for piksel",
   "exports": {
-    "./assets/init_app_1_0_34.js": {
+    "./assets/init_app_1_0_35.js": {
       "file": "init.js",
       "sha256": "32deec1bb70befeda0ef54e4bd90c456f47e2f1494b7bfa5279f62019a205f59"
     },
@@ -36,5 +36,5 @@
   },
   "type": "web",
   "uuid": "85a9acdd-8e73-460f-ad19-16160df22116",
-  "version": "1.0.34"
+  "version": "1.0.35"
 }

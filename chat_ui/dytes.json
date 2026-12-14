@@ -8,11 +8,11 @@
   },
   "dependencies-web": {
     "icons": "0.1.3",
-    "stylesheet": "1.2.13"
+    "stylesheet": "1.2.15"
   },
   "description": "chat for piksel",
   "exports": {
-    "./assets/chat_ui_app_1_0_33.js": {
+    "./assets/chat_ui_app_1_0_34.js": {
       "file": "chat.js",
       "sha256": "ba16cc08b0d6413be5fdc3411e37605aeb63be3a09abcb99d36276f3b3ad00e1"
     },
@@ -38,5 +38,5 @@
   },
   "type": "web",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.33"
+  "version": "1.0.34"
 }

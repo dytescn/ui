@@ -5,11 +5,11 @@
   },
   "dependencies-web": {
     "icons": "0.1.3",
-    "stylesheet": "1.2.13"
+    "stylesheet": "1.2.15"
   },
   "description": "plugins for piksel",
   "exports": {
-    "./assets/plugins_app_1_0_21.js": {
+    "./assets/plugins_app_1_0_22.js": {
       "file": "plugins.js",
       "sha256": "ccda3fd0707fae9b486b180e4384a9c722a739f9f6876a0594034ee4f25f976b"
     },
@@ -32,5 +32,5 @@
   },
   "type": "web",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.21"
+  "version": "1.0.22"
 }
