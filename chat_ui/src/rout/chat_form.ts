@@ -2,6 +2,7 @@
 import { chat_form_tpl } from "../templates.ts";
 import { pickAndStoreFile, type Attachment } from "../apis/attachments.ts";
 import { sendMessage } from "../apis/cloud.ts";
+import { getModelOptions, type ModelOption } from "../apis/models.ts";
 import { appendMessage } from "./render_msg.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { init_slidebar } from "./slidebar.ts";
@@ -94,6 +95,84 @@ export const chat_form_init = (uid: string = "") => {
     });
   }
 
+  // ---------- 模型选择（plugin_lib.get_plugins） ----------
+  const modelDropdown = footer.querySelector("[data-chat-model-dropdown]") as HTMLElement | null;
+  const modelButton = footer.querySelector('[data-chat-action="model"]') as HTMLButtonElement | null;
+  const modelNameEl = footer.querySelector("[data-chat-model-name]") as HTMLElement | null;
+  const modelListEl = footer.querySelector("[data-chat-model-list]") as HTMLElement | null;
+  let currentModel: ModelOption = { id: "", name: "模型", meta: "" };
+  let modelOptions: ModelOption[] = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("chat_ui.model") || "null");
+    if (saved && typeof saved.name === "string") currentModel = saved;
+  } catch {
+    // 忽略本地存储解析失败
+  }
+
+  const setModelOpen = (open: boolean) => {
+    if (!modelListEl || !modelButton) return;
+    modelListEl.classList.toggle("hide", !open);
+    modelButton.setAttribute("aria-expanded", String(open));
+  };
+
+  const updateModelLabel = () => {
+    if (modelNameEl) modelNameEl.textContent = currentModel.name || "模型";
+  };
+
+  const renderModelOptions = () => {
+    if (!modelListEl) return;
+    modelListEl.innerHTML = "";
+    for (const model of modelOptions) {
+      const li = document.createElement("li");
+      li.className = "vg-dropdowns-li" + (model.id === currentModel.id ? " select" : "");
+      li.setAttribute("data-model", model.id);
+      li.setAttribute("role", "menuitem");
+      const name = document.createElement("span");
+      name.textContent = model.name;
+      li.appendChild(name);
+      if (model.meta) {
+        const meta = document.createElement("span");
+        meta.className = "font-size-12 text-muted-foreground";
+        meta.textContent = model.meta;
+        li.appendChild(meta);
+      }
+      li.addEventListener("click", () => {
+        currentModel = model;
+        try {
+          localStorage.setItem("chat_ui.model", JSON.stringify(model));
+        } catch {
+          // 忽略隐私模式下的存储失败
+        }
+        updateModelLabel();
+        renderModelOptions();
+        setModelOpen(false);
+      });
+      modelListEl.appendChild(li);
+    }
+  };
+
+  if (modelDropdown && modelButton && modelListEl) {
+    updateModelLabel();
+    modelButton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setModelOpen(modelListEl.classList.contains("hide"));
+    });
+    const closeOnOutside = (e: MouseEvent) => {
+      if (!modelDropdown.isConnected) {
+        document.removeEventListener("click", closeOnOutside);
+        return;
+      }
+      if (!modelDropdown.contains(e.target as Node)) setModelOpen(false);
+    };
+    document.addEventListener("click", closeOnOutside);
+    getModelOptions().then((options) => {
+      modelOptions = options.some((o) => o.id === currentModel.id)
+        ? options
+        : [currentModel, ...options];
+      renderModelOptions();
+    });
+  }
+
   const isFirstSend = !uid;
 
   /** 插件缺失类错误统一提示“插件为空”，不暴露底层 dlopen 细节。 */
@@ -132,7 +211,10 @@ export const chat_form_init = (uid: string = "") => {
     clearInlineError();
     // 首次发送：chatllm 自动新建对话，成功后跳转到该对话。
     if (!uid) {
-      const reply = await sendMessage("", text, { title: text.slice(0, 30) });
+      const reply = await sendMessage("", text, {
+        title: text.slice(0, 30),
+        pluginUuid: currentModel.id || undefined,
+      });
       location.href = `/chat?uid=${reply.uuid}`;
       return;
     }
@@ -145,7 +227,9 @@ export const chat_form_init = (uid: string = "") => {
       messageId: `local-user-${Date.now()}`,
     });
 
-    const reply = await sendMessage(uid, text);
+    const reply = await sendMessage(uid, text, {
+      pluginUuid: currentModel.id || undefined,
+    });
 
     appendMessage({
       role: "assistant",

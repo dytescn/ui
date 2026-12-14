@@ -28,11 +28,12 @@ interface DialogueDetail {
 export async function sendMessage(
   sessionId: string,
   userContent: string,
-  options?: { title?: string },
+  options?: { title?: string; pluginUuid?: string },
 ): Promise<ChatReply> {
   const payload: Record<string, unknown> = { prompt: userContent };
   if (sessionId) payload.uuid = sessionId;
   if (options?.title) payload.title = options.title;
+  if (options?.pluginUuid) payload.plugin_uuid = options.pluginUuid;
 
   const sent = await callChatllm<{ uuid: string; created: boolean }>("chat", payload);
 

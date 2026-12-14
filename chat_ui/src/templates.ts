@@ -62,10 +62,16 @@ export const chat_form_tpl = `
                 data-chat-action="attach" aria-label="添加附件">
           <i class="vg-icon icon-paperclip" aria-hidden="true"></i>
         </button>
-        <button class="vg-btn btn-size-sm" type="button" data-chat-action="model" aria-label="选择模型">
-          <span>模型</span>
-          <i class="vg-icon icon-down ml-4" aria-hidden="true"></i>
-        </button>
+        <div class="vg-dropdowns-modules" data-chat-model-dropdown>
+          <div class="vg-dropdowns-title">
+            <button class="vg-btn btn-size-sm" type="button"
+                    data-chat-action="model" aria-haspopup="menu" aria-expanded="false" aria-label="选择模型">
+              <span class="mr-4" data-chat-model-name>模型</span>
+              <i class="vg-icon icon-down" aria-hidden="true"></i>
+            </button>
+          </div>
+          <ul class="vg-dropdowns-content position-tl w-240 hide" role="menu" data-chat-model-list></ul>
+        </div>
       </div>
       <button class="vg-btn btn-type-brand btn-size-sm" type="button"
               data-chat-action="send" aria-label="发送消息" disabled>发送</button>
