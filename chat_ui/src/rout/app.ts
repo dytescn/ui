@@ -4,7 +4,20 @@ import type { Tpl } from "@funxdata/pages/tplstype";
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
+// chat_ui 在 Piksel app 中铺满 #app：stylesheet 1.2.13 给 body>#app 加了 1.5rem 内边距，
+// 这里只针对直接承载 .tpl-chat-thread 的 #app 取消内边距，其它页面不受影响。
+const ensureChatFullBleedStyle = (): void => {
+  const id = "chat-ui-full-bleed";
+  if (document.getElementById(id)) return;
+  const style = document.createElement("style");
+  style.id = id;
+  style.textContent =
+    "body:has(>#asides)>#app:has(>.tpl-chat-thread){padding:0}";
+  document.head.appendChild(style);
+};
+
 export const app_init = (uuid: string) => {
+  ensureChatFullBleedStyle();
   const app_node = document.getElementById("app") as HTMLElement;
   registerTemplates(TplToHtml);
   app_node.innerHTML = TplToHtml.renderString(app_tpl, {
