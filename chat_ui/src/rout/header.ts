@@ -42,13 +42,11 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
   // 侧边栏切换
   const sidebar = document.getElementById("chat-slidebar");
   if (sidebar) {
-    const panelBtn = container.querySelector("#chat-sidebar-toggle-desktop") as HTMLButtonElement | null;
     const menuBtn = container.querySelector("#chat-sidebar-toggle") as HTMLButtonElement | null;
 
     const toggleSidebar = () => {
       sidebar.style.display = sidebar.style.display === "none" ? "" : "none";
     };
-    panelBtn?.addEventListener("click", toggleSidebar);
     menuBtn?.addEventListener("click", toggleSidebar);
   }
 

@@ -5,20 +5,20 @@
     "workspace_lib": "1.0.8"
   },
   "dependencies-web": {
-    "icons": "0.1.2",
-    "stylesheet": "1.2.12"
+    "icons": "0.1.3",
+    "stylesheet": "1.2.13"
   },
   "description": "project for piksel",
   "exports": {
-    "./assets/workspace_project_1_0_15.js": {
+    "./assets/workspace_project_1_0_16.js": {
       "file": "project.js",
       "sha256": "6d7bfd58dcff5a1c34bf8c43de57e118c2340fa2ee76ad94846d8d3aa659a99d"
     },
-    "./assets/workspace_setting_1_0_15.js": {
+    "./assets/workspace_setting_1_0_16.js": {
       "file": "setting.js",
       "sha256": "91d9dbdb7e08c535bbe5c0842368534a9735abc99428aa908eb5095421741f19"
     },
-    "./assets/workspace_workspace_1_0_15.js": {
+    "./assets/workspace_workspace_1_0_16.js": {
       "file": "workspace.js",
       "sha256": "6567f51173342221eb6be773f9fcb870235d09a592cf195de0feb646a94eb0a5"
     },
@@ -41,5 +41,5 @@
   },
   "type": "web",
   "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.15"
+  "version": "1.0.16"
 }

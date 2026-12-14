@@ -127,10 +127,7 @@ export const assistant_msg_tpl = `
 
 // ---- 由 src/view/header.ts 迁入 ----
 export const header_tpl = `
-<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm md:hidden" type="button" aria-label="打开侧栏">
-  <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
-</button>
-<button id="chat-sidebar-toggle-desktop" class="vg-btn btn-icons btn-size-sm hidden md:flex" type="button" aria-label="隐藏侧栏">
+<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm flex" type="button" aria-label="切换侧栏">
   <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
 </button>
 <div class="flex items-center gap-2 min-w-0 flex-1">
