@@ -15,12 +15,7 @@ export const app_tpl = `<%~ include("chattpl", it) %>`;
 export const chat_sidebar_shell_tpl = `
 <aside id="chat-slidebar" class="tpl-chat-thread-list flex flex-col gap-2 p-3 bg-background border" aria-label="会话列表">
   <div class="flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm" type="button" aria-label="隐藏侧栏" title="隐藏侧栏">
-        <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
-      </button>
-      <span id="chat-sidebar-title" class="font-medium">对话</span>
-    </div>
+    <span class="font-medium">对话</span>
     <a class="vg-btn btn-icons btn-size-sm" id="new_chat_btn" href="/chat" aria-label="新建对话">
       <i class="vg-icon icon-plus" aria-hidden="true"></i>
     </a>
@@ -132,6 +127,9 @@ export const assistant_msg_tpl = `
 
 // ---- 由 src/view/header.ts 迁入 ----
 export const header_tpl = `
+<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm flex" type="button" aria-label="隐藏侧栏" title="隐藏侧栏">
+  <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
+</button>
 <div class="flex items-center gap-2 min-w-0 flex-1">
   <span id="chat-header-title" class="font-medium truncate cursor-pointer" title="点击修改标题"><%= it.title %></span>
 </div>
