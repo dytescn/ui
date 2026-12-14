@@ -3,6 +3,24 @@ import { get_asides_info } from "../apis/route.ts";
 import { registerTemplates } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
+let activeObserver: MutationObserver | null = null;
+let activePopHandler: (() => void) | null = null;
+
+/** 侧栏导航高亮：精确匹配路由，/workspace 归到“项目”下。 */
+const isAsideActive = (href: string, pathname: string): boolean => {
+  const clean = (p: string) => p.replace(/\/+$/, "") || "/";
+  const current = clean(pathname);
+  const target = clean(href);
+  if (target === current) return true;
+  if (
+    target === "/project" &&
+    (current === "/workspace" || current.startsWith("/workspace/"))
+  ) {
+    return true;
+  }
+  return target !== "/" && current.startsWith(target + "/");
+};
+
 export const aside_init = async () => {
   // deno-lint-ignore no-explicit-any
   const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -11,7 +29,13 @@ export const aside_init = async () => {
   const asides_info = await get_asides_info();
   const items = asides_info.map((row) => {
     const item = row as unknown as { path?: string; icon?: string; title?: string };
-    return { href: item.path || "", icon: item.icon || "", title: item.title || "" };
+    const href = item.path || "";
+    return {
+      href,
+      icon: item.icon || "",
+      title: item.title || "",
+      active: isAsideActive(href, globalThis.location.pathname),
+    };
   });
 
   const extraHtml = `
@@ -34,6 +58,28 @@ export const aside_init = async () => {
       extra: { html: extraHtml },
     },
   });
+
+  const syncActive = () => {
+    aside_node.querySelectorAll<HTMLAnchorElement>(".tpl-aside-item").forEach((link) => {
+      const href = link.getAttribute("href") || "/";
+      const active = isAsideActive(href, globalThis.location.pathname);
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  };
+
+  syncActive();
+
+  if (activeObserver) activeObserver.disconnect();
+  if (activePopHandler) globalThis.removeEventListener("popstate", activePopHandler);
+  activePopHandler = () => syncActive();
+  globalThis.addEventListener("popstate", activePopHandler);
+  const appNode = document.getElementById("app");
+  if (appNode) {
+    activeObserver = new MutationObserver(() => syncActive());
+    activeObserver.observe(appNode, { childList: true, subtree: true });
+  }
 
   const aside = aside_node.querySelector(".tpl-app-aside") as HTMLElement | null;
   const collapseBtn = aside_node.querySelector("#aside-collapse") as HTMLButtonElement | null;
