@@ -10,9 +10,9 @@
   },
   "description": "setting for piksel",
   "exports": {
-    "./assets/setting_info_1_0_22.js": {
+    "./assets/setting_info_1_0_23.js": {
       "file": "info.js",
-      "sha256": "8ae392f2a33da73d9aa9957aeef64511932cf403003c50da91d36e05b689d1bf"
+      "sha256": "bc8ea47540c162f236e0682ebbe720822c4d962333ce9b07099035a26a63e483"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "3aefab76-d42f-42ab-a5a8-1ee1546b6c31",
-  "version": "1.0.22"
+  "version": "1.0.23"
 }

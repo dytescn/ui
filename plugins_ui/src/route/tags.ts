@@ -22,7 +22,7 @@ export const plugins_tags = async () => {
     });
 
     const dropdown = container.querySelector(".vg-dropdown-content") as HTMLElement | null;
-    const titleBtn = container.querySelector(".vg-dropdown-title button") as HTMLButtonElement | null;
+    const titleBtn = container.querySelector(".vg-dropdown-title") as HTMLButtonElement | null;
     const selectName = container.querySelector(".vg-dropdown-title .names") as HTMLElement | null;
 
     titleBtn?.addEventListener("click", () => {

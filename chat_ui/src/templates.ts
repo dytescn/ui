@@ -15,14 +15,19 @@ export const app_tpl = `<%~ include("chattpl", it) %>`;
 export const chat_sidebar_shell_tpl = `
 <aside id="chat-slidebar" class="tpl-chat-thread-list flex flex-col gap-2 p-3 bg-background border" aria-label="会话列表">
   <div class="flex items-center justify-between">
-    <span class="font-medium">对话</span>
+    <div class="flex items-center gap-2">
+      <button id="chat-sidebar-collapse" class="vg-btn btn-icons btn-size-sm" type="button" aria-label="隐藏侧栏" title="隐藏侧栏">
+        <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
+      </button>
+      <span class="font-medium">对话</span>
+    </div>
     <a class="vg-btn btn-icons btn-size-sm" id="new_chat_btn" href="/chat" aria-label="新建对话">
       <i class="vg-icon icon-plus" aria-hidden="true"></i>
     </a>
   </div>
   <input class="vg-input input-size-sm" type="search" placeholder="搜索对话"
          aria-label="搜索对话" autocomplete="off" id="search_chat">
-  <div class="chat-slidebar-info flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto" data-chat-thread-items></div>
+  <div class="chat-slidebar-info flex flex-col gap-2 flex-1 overflow-y-auto" data-chat-thread-items></div>
 </aside>
 `;
 
@@ -47,9 +52,9 @@ export const chat_message_tpl = `
 
 // ---- 由 src/view/chat_form.ts 迁入 ----
 export const chat_form_tpl = `
-<div class="tpl-chat-composer p-3 border aui-composer-root">
+<div class="tpl-chat-composer p-3 border">
   <div class="flex flex-col gap-2 p-3 border rounded-xl bg-background">
-    <div class="aui-composer-attachments flex flex-wrap gap-2" data-chat-attachments></div>
+    <div class="flex flex-wrap gap-2" data-chat-attachments></div>
     <textarea class="vg-textarea-value" rows="2"
               aria-label="输入消息"
               data-chat-input
@@ -58,7 +63,7 @@ export const chat_form_tpl = `
               placeholder="发送信息... ( / 插件)"></textarea>
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2">
-        <button class="vg-btn btn-icons btn-size-sm aui-composer-add-attachment" type="button"
+        <button class="vg-btn btn-icons btn-size-sm" type="button"
                 data-chat-action="attach" aria-label="添加附件">
           <i class="vg-icon icon-paperclip" aria-hidden="true"></i>
         </button>
@@ -67,7 +72,7 @@ export const chat_form_tpl = `
           <i class="vg-icon icon-down ml-4" aria-hidden="true"></i>
         </button>
       </div>
-      <button class="vg-btn btn-type-brand btn-size-sm aui-composer-send" type="button"
+      <button class="vg-btn btn-type-brand btn-size-sm" type="button"
               data-chat-action="send" aria-label="发送消息" disabled>发送</button>
     </div>
   </div>
@@ -127,8 +132,8 @@ export const assistant_msg_tpl = `
 
 // ---- 由 src/view/header.ts 迁入 ----
 export const header_tpl = `
-<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm flex" type="button" aria-label="切换侧栏">
-  <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
+<button id="chat-sidebar-toggle" class="vg-btn btn-icons btn-size-sm flex" type="button" aria-label="展开侧栏" title="展开侧栏" style="display:none">
+  <i class="vg-icon icon-layout-right" aria-hidden="true"></i>
 </button>
 <div class="flex items-center gap-2 min-w-0 flex-1">
   <span id="chat-header-title" class="font-medium truncate cursor-pointer" title="点击修改标题"><%= it.title %></span>
@@ -160,7 +165,7 @@ export const slidebar_tpl = `
   <% }) %>
 
   <% if (it.hasMore) { %>
-  <button id="slidebar-load-more" class="text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 items-center justify-center rounded-md text-sm transition-colors mt-1 px-2.5">
+  <button id="slidebar-load-more" class="vg-btn btn-size-sm flex h-8 items-center justify-center">
     加载更多
   </button>
   <% } %>
@@ -170,11 +175,11 @@ export const slidebar_tpl = `
 // ---- 由 src/view/tabs.ts 迁入 ----
 // src/view/tabs.ts
 export const slidebar_btn_tips = `
-<div class="slidebar-context-menu bg-background border border-border rounded-md shadow-lg py-1 min-w-[120px] z-50">
-  <button class="flex w-full items-center px-3 py-1.5 pl-8 text-sm text-foreground hover:bg-muted gap-x-1" data-action="pin">
+<div class="slidebar-context-menu bg-background border rounded-md py-1" style="min-width:120px;">
+  <button class="flex w-full items-center px-3 py-1 text-sm text-foreground gap-x-1" data-action="pin">
     &nbsp;&nbsp;<%= it.is_pinned ? '取消置顶' : '置顶' %>
   </button>
-  <button class="flex w-full items-center px-3 py-1.5 pl-8 text-sm text-foreground hover:bg-muted gap-x-1" data-action="archive">
+  <button class="flex w-full items-center px-3 py-1 text-sm text-foreground gap-x-1" data-action="archive">
     &nbsp;&nbsp;<%= it.is_archived ? '取消归档' : '归档' %>
   </button>
 </div>

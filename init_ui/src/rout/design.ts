@@ -117,7 +117,7 @@ function bindCheckButton() {
 }
 
 function bindDeleteButtons() {
-    document.querySelectorAll(".btn-delete-software").forEach(btn => {
+    document.querySelectorAll('[data-action="delete_software"]').forEach(btn => {
         btn.addEventListener("click", async (e) => {
             const target = e.currentTarget as HTMLElement;
             const id = parseInt(target.dataset.id || "0");

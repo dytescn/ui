@@ -7,8 +7,8 @@ export interface ChatInputOptions {
 export function initChatInput(container: HTMLElement, options: ChatInputOptions) {
   const { onSend } = options;
 
-  const root = container.querySelector(".aui-composer-root") as HTMLElement | null;
-  const sendBtn = container.querySelector(".aui-composer-send") as HTMLButtonElement | null;
+  const root = container.querySelector(".tpl-chat-composer") as HTMLElement | null;
+  const sendBtn = container.querySelector('[data-chat-action="send"]') as HTMLButtonElement | null;
   const input = container.querySelector("[data-chat-input]") as HTMLTextAreaElement | null;
 
   if (!root || !sendBtn || !input) {

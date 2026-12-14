@@ -2,13 +2,17 @@
 import { create_project_tpl } from "../templates.ts";
 import { insertProject } from "../apis/projects.ts";
 import { generateUUID } from "../utils/uuid.ts";
+import type { Tpl } from "@funxdata/pages/tplstype";
+
+// deno-lint-ignore no-explicit-any
+const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 export const create_project = () => {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  // 渲染弹窗模板
-  popup.innerHTML = create_project_tpl;
+  // 渲染弹窗模板（create_project_tpl 内部是 include，需要经过 TplToHtml 渲染）
+  popup.innerHTML = TplToHtml.renderString(create_project_tpl, {});
 
   // 取消按钮：点击后清空弹窗
   const cancelBtn = popup.querySelector('[data-dialog-action="cancel"]');

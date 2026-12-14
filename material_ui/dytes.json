@@ -10,9 +10,9 @@
   },
   "description": "material for piksel",
   "exports": {
-    "./assets/material_app_1_0_15.js": {
+    "./assets/material_app_1_0_16.js": {
       "file": "material.js",
-      "sha256": "20d8ce087373de955a774d34c4d665635ce806aa8ae03cefef3e8e5128fe22ba"
+      "sha256": "6ac079e6d152eb1dd50a084ba8e9490262c4b3869903a6e2945d9dd68c05e77c"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.15"
+  "version": "1.0.16"
 }

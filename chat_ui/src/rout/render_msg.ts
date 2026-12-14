@@ -41,11 +41,12 @@ const getMessageContainer = (): HTMLElement => {
     parent.style.minHeight = "0";
   }
 
-  let container = parent.querySelector(".aui-message-list") as HTMLElement;
+  let container = parent.querySelector("[data-chat-message-list]") as HTMLElement;
   if (!container) {
     container = document.createElement("div");
-    container.className = "aui-message-list flex flex-col gap-y-6";
-    container.dataset.slot = "aui_message-group";
+    container.className = "flex flex-col gap-y-6";
+    container.setAttribute("data-chat-message-list", "");
+    container.dataset.slot = "chat-message-group";
     parent.appendChild(container);
   }
   return container;

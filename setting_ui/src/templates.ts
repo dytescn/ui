@@ -45,11 +45,13 @@ export const setting_tpl = `
 
   <div class="tpl-page-body">
     <section class="tpl-page-section">
-      <%~ include("tpl_vg_tabs", {
-        id: "setting_tab",
-        className: "mb-8",
-        items: it.tabs || []
-      }) %>
+      <ul class="vg-tabs mb-8" id="setting_tab" role="tablist">
+        <% var tabs = it.tabs || []; tabs.forEach(function(tab){ %>
+          <li class="vg-tabs-li<%= tab.active ? ' select' : '' %>" data-tab="<%= tab.key %>">
+            <a href="<%= tab.href %>" role="tab" aria-selected="<%= tab.active ? 'true' : 'false' %>"><%= tab.title %></a>
+          </li>
+        <% }) %>
+      </ul>
       <div id="setting_content"></div>
     </section>
   </div>
@@ -105,7 +107,7 @@ export const design_choose_tpl = `
   <div class="vg-dropdowns-content" style="width:315px;position: absolute;inset: auto auto 20px 44px;">
     <div class="dropdowns-modules border">
       <% it.designsofts.forEach(function(rowitem){ %>
-          <a class="dropdowns-modules-items design-soft-item" 
+          <a class="dropdowns-modules-items" data-design-soft-item 
              data-name="<%=rowitem.name%>" 
              data-version="<%=rowitem.version%>">
               <p class="txticons vg-avatar-bg avatar-size-xs not-bg mr-8">
@@ -126,7 +128,7 @@ export const design_choose_tpl = `
 
 
 export const designsoft_tpl = `
-<li class="pages-personal-li row">
+<li class="tpl-setting-item row">
     <div class="flex-auto">
         <input type="text" id="design_keyword" placeholder="输入软件关键字，如 Illustrator" class="vg-input" style="width:100%;" />
     </div>
@@ -135,7 +137,7 @@ export const designsoft_tpl = `
 
 <!-- 软件列表项 -->
 <% it.designsofts.forEach(function(rowitem){ %>
-<li class="pages-personal-li row" id="profile_description">
+<li class="tpl-setting-item row" id="profile_description">
     <div class="flex-auto">
         <p class="text font-size-14 color-gray-900">
                <span style="display:inline-block; width:20px; height:20px; vertical-align:middle; margin-right:4px;">
@@ -146,7 +148,7 @@ export const designsoft_tpl = `
             版本: <%= rowitem.version %> | 路径: <%= rowitem.install_path || '未记录' %>
         </p>
     </div>
-    <button class="vg-btn btn-size-md btn-delete-software" data-id="<%= rowitem.id %>">删除</button>
+    <button class="vg-btn btn-size-md btn-type-error" data-action="delete_software" data-id="<%= rowitem.id %>">删除</button>
 </li>
 <% }) %>
 `;

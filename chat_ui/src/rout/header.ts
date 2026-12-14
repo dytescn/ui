@@ -39,15 +39,20 @@ export const header_init = async (uid: string) => {
 };
 
 function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: boolean) {
-  // 侧边栏切换
+  // 侧边栏折叠/展开：侧栏内按钮负责收起，header 按钮负责展开
   const sidebar = document.getElementById("chat-slidebar");
   if (sidebar) {
-    const menuBtn = container.querySelector("#chat-sidebar-toggle") as HTMLButtonElement | null;
+    const expandBtn = container.querySelector("#chat-sidebar-toggle") as HTMLButtonElement | null;
+    const collapseBtn = sidebar.querySelector("#chat-sidebar-collapse") as HTMLButtonElement | null;
 
-    const toggleSidebar = () => {
-      sidebar.style.display = sidebar.style.display === "none" ? "" : "none";
+    const setSidebarVisible = (visible: boolean) => {
+      sidebar.style.display = visible ? "" : "none";
+      if (expandBtn) expandBtn.style.display = visible ? "none" : "";
     };
-    menuBtn?.addEventListener("click", toggleSidebar);
+
+    expandBtn?.addEventListener("click", () => setSidebarVisible(true));
+    collapseBtn?.addEventListener("click", () => setSidebarVisible(false));
+    setSidebarVisible(sidebar.style.display !== "none");
   }
 
   // 标题编辑
@@ -108,7 +113,7 @@ function startTitleEdit(titleSpan: HTMLElement, uid: string) {
   input.type = "text";
   input.value = currentTitle;
   input.className =
-    "bg-transparent border border-border rounded px-1 py-0.5 text-sm font-medium w-full min-w-0 outline-none focus:border-ring";
+    "vg-input input-size-sm";
   input.style.width = "100%";
   titleSpan.appendChild(input);
 

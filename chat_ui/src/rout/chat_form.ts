@@ -23,10 +23,10 @@ export const chat_form_init = (uid: string = "") => {
   // ---------- 附件：sysinfo.choose_file + ostfil.storage（SSE） ----------
   const attachments: Attachment[] = [];
   const attachmentsNode = footer.querySelector(
-    ".aui-composer-attachments",
+    "[data-chat-attachments]",
   ) as HTMLElement | null;
   const addAttachmentBtn = footer.querySelector(
-    ".aui-composer-add-attachment",
+    "[data-chat-action=\"attach\"]",
   ) as HTMLButtonElement | null;
   let pickingAttachment = false;
 

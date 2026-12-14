@@ -51,7 +51,7 @@ export const design_info = async (cur: string) => {
     popup_node.innerHTML = await TplToHtml.renderString(design_choose_tpl, { designsofts });
 
     // 绑定每个软件项的点击事件
-    popup_node.querySelectorAll(".design-soft-item").forEach((itemEl) => {
+    popup_node.querySelectorAll("[data-design-soft-item]").forEach((itemEl) => {
       itemEl.addEventListener("click", async (e) => {
         e.preventDefault();
         const name = itemEl.getAttribute("data-name") || "";
