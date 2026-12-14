@@ -17,7 +17,7 @@
     },
     "./src/setup.json": {
       "file": "setup.json",
-      "sha256": "04a0d2fcb5d930dc8799610b3a5678ac672b10486cbe7292e42efaaa921d9524"
+      "sha256": "b28bdc907ea5e6496e2e897e3e957ec973a8c912d32d1798ac9c18b778389eaf"
     }
   },
   "init": [
@@ -36,5 +36,5 @@
   },
   "type": "web",
   "uuid": "85a9acdd-8e73-460f-ad19-16160df22116",
-  "version": "1.0.29"
+  "version": "1.0.30"
 }

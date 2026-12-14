@@ -9,8 +9,10 @@ on:
       project:
         description: "子项目目录"
         required: true
+        default: all
         type: choice
         options:
+          - all
           - chat_ui
           - init_ui
           - material_ui
@@ -21,82 +23,137 @@ on:
 permissions:
   contents: read
 
+# 所有发布共用同一个并发组：多个包会依次读改写同一个 webs/packages.json，
+# 并发发布会互相覆盖索引（例如 material 1.0.12 曾被其它包的发布覆盖）。
 concurrency:
-  group: release-${{ github.event.inputs.project || github.ref_name }}
+  group: release-packages
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Build and publish
+  resolve:
+    name: Resolve packages
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      dirs: ${{ steps.resolve.outputs.dirs }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve package
-        id: pkg
+      - name: Resolve package list
+        id: resolve
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
           INPUT_PROJECT: ${{ github.event.inputs.project }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
 
+          all='["chat_ui","init_ui","material_ui","plugins_ui","setting_ui","workspace_ui"]'
+          # 项目分支：仓库根目录就是该项目
           if [ -f dytes.json ]; then
-            # 项目分支：仓库根目录就是该项目
-            dir="."
-            expected="${REF_NAME#v}"
-          elif [ -n "${INPUT_PROJECT}" ]; then
-            # 手动触发：main 分支 + 指定项目目录
-            dir="${INPUT_PROJECT}"
-            expected=""
+            dirs='["."]'
           else
-            # tag 触发：形如 chat_ui-v1.0.17；前缀必须使用子项目目录名
-            # （如 setting_ui，而不是包名 setting）
-            dir="${REF_NAME%%-v*}"
-            expected="${REF_NAME##*-v}"
+            case "$EVENT_NAME" in
+              workflow_dispatch)
+                if [ -z "${INPUT_PROJECT:-}" ] || [ "$INPUT_PROJECT" = "all" ]; then
+                  dirs="$all"
+                else
+                  case "$INPUT_PROJECT" in
+                    chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
+                    *)
+                      echo "不支持的项目目录: $INPUT_PROJECT" >&2
+                      exit 1
+                      ;;
+                  esac
+                  dirs="[\"$INPUT_PROJECT\"]"
+                fi
+                ;;
+              push)
+                # tag 触发：形如 chat_ui-v1.0.17；前缀必须使用子项目目录名
+                # （如 setting_ui，而不是包名 setting）
+                dir="${REF_NAME%%-v*}"
+                case "$dir" in
+                  chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
+                  *)
+                    echo "不支持的项目目录: $dir" >&2
+                    exit 1
+                    ;;
+                esac
+                dirs="[\"$dir\"]"
+                ;;
+              *)
+                echo "不支持的事件: $EVENT_NAME" >&2
+                exit 1
+                ;;
+            esac
           fi
 
-          case "$dir" in
-            .|chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
-            *)
-              echo "不支持的项目目录: $dir" >&2
-              exit 1
-              ;;
-          esac
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
 
-          if [ ! -f "$dir/dytes.json" ]; then
-            echo "未找到 $dir/dytes.json" >&2
+  publish:
+    name: Publish ${{ matrix.dir }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # packages.json 由 dytes 读改写，多个包必须串行发布。
+      max-parallel: 1
+      matrix:
+        dir: ${{ fromJSON(needs.resolve.outputs.dirs) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read and verify version
+        id: pkg
+        shell: bash
+        env:
+          DIR: ${{ matrix.dir }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          file="$DIR/dytes.json"
+          if [ ! -f "$file" ]; then
+            echo "未找到 $file" >&2
             exit 1
           fi
 
-          version=$(jq -r '.version // empty' "$dir/dytes.json")
+          version=$(jq -r '.version // empty' "$file")
           if [ -z "$version" ]; then
-            echo "$dir/dytes.json 缺少 version" >&2
-            exit 1
-          fi
-          if [ -n "${expected}" ] && [ "${expected}" != "${version}" ]; then
-            echo "tag 版本 ${expected} 与 $dir/dytes.json 的 ${version} 不一致" >&2
+            echo "$file 缺少 version" >&2
             exit 1
           fi
 
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$DIR" = "." ]; then
+              expected="${REF_NAME#v}"
+            else
+              expected="${REF_NAME##*-v}"
+            fi
+            if [ "$expected" != "$version" ]; then
+              echo "tag 版本 ${expected} 与 $file 的 ${version} 不一致" >&2
+              exit 1
+            fi
+          fi
+
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "发布 $dir@$version"
+          echo "发布 $DIR@$version"
 
       - uses: denoland/setup-deno@v1
         with:
           deno-version: v2.x
 
       - name: Build
-        working-directory: ${{ steps.pkg.outputs.dir }}
+        working-directory: ${{ matrix.dir }}
         run: deno task pack
 
       # dytes publish 原样上传工作区字节，并把 size / SHA-256 写进远端清单。
       # Windows 检出（core.autocrlf）会把 setup.json 等文本转成 CRLF，导致
       # 上传对象与清单 checksums 不一致（dytescn/ui#1、dytescn/ui#2）。
       - name: Verify export files
-        working-directory: ${{ steps.pkg.outputs.dir }}
+        working-directory: ${{ matrix.dir }}
         shell: bash
         run: |
           set -euo pipefail
@@ -135,17 +192,17 @@ jobs:
         uses: dytescn/dytes@v0.3.10
         with:
           command: check
-          dir: ${{ steps.pkg.outputs.dir }}
+          dir: ${{ matrix.dir }}
 
       - name: Preview publish plan
         uses: dytescn/dytes@v0.3.10
         with:
           command: publish
           args: --dry-run
-          dir: ${{ steps.pkg.outputs.dir }}
+          dir: ${{ matrix.dir }}
 
       - name: Publish
         uses: dytescn/dytes@v0.3.10
         with:
           command: publish
-          dir: ${{ steps.pkg.outputs.dir }}
+          dir: ${{ matrix.dir }}
