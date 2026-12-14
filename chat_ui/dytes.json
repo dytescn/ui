@@ -12,9 +12,9 @@
   },
   "description": "chat for piksel",
   "exports": {
-    "./assets/chat_ui_app_1_0_28.js": {
+    "./assets/chat_ui_app_1_0_29.js": {
       "file": "chat.js",
-      "sha256": "ebbac69f609aa19c5ee2079ed32ef6b38da6516e717f769fa2cf84c655be5129"
+      "sha256": "58d09672c1f178abf1d4518f554144dd5cab508cb29405d4f4286ec9a04ea622"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -38,5 +38,5 @@
   },
   "type": "web",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.28"
+  "version": "1.0.29"
 }

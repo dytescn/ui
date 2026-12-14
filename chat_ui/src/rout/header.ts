@@ -39,20 +39,37 @@ export const header_init = async (uid: string) => {
 };
 
 function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: boolean) {
-  // 侧边栏折叠/展开：侧栏内按钮负责收起，header 按钮负责展开
+  // 侧边栏折叠：按钮固定在会话侧栏顶部，点击切换侧栏展开/收起
   const sidebar = document.getElementById("chat-slidebar");
   if (sidebar) {
-    const expandBtn = container.querySelector("#chat-sidebar-toggle") as HTMLButtonElement | null;
-    const collapseBtn = sidebar.querySelector("#chat-sidebar-collapse") as HTMLButtonElement | null;
+    const toggleBtn = document.getElementById("chat-sidebar-toggle") as HTMLButtonElement | null;
+    const titleEl = document.getElementById("chat-sidebar-title") as HTMLElement | null;
+    const newBtn = document.getElementById("new_chat_btn") as HTMLElement | null;
+    const searchEl = document.getElementById("search_chat") as HTMLElement | null;
+    const infoEl = sidebar.querySelector(".chat-slidebar-info") as HTMLElement | null;
 
-    const setSidebarVisible = (visible: boolean) => {
-      sidebar.style.display = visible ? "" : "none";
-      if (expandBtn) expandBtn.style.display = visible ? "none" : "";
+    const setCollapsed = (collapsed: boolean) => {
+      sidebar.classList.toggle("is-collapsed", collapsed);
+      sidebar.style.flexBasis = collapsed ? "3.5rem" : "";
+      sidebar.style.width = collapsed ? "3.5rem" : "";
+      [titleEl, newBtn, searchEl, infoEl].forEach((el) => {
+        if (el) el.style.display = collapsed ? "none" : "";
+      });
+      if (toggleBtn) {
+        const label = collapsed ? "展开侧栏" : "隐藏侧栏";
+        toggleBtn.setAttribute("aria-label", label);
+        toggleBtn.title = label;
+        const icon = toggleBtn.querySelector("i");
+        if (icon) {
+          icon.className = `vg-icon ${collapsed ? "icon-layout-right" : "icon-layout-left"}`;
+        }
+      }
     };
 
-    expandBtn?.addEventListener("click", () => setSidebarVisible(true));
-    collapseBtn?.addEventListener("click", () => setSidebarVisible(false));
-    setSidebarVisible(sidebar.style.display !== "none");
+    if (toggleBtn) {
+      toggleBtn.onclick = () => setCollapsed(!sidebar.classList.contains("is-collapsed"));
+    }
+    setCollapsed(sidebar.classList.contains("is-collapsed"));
   }
 
   // 标题编辑
