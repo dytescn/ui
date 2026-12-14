@@ -1,12 +1,12 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "info_lib": "0.1.4",
-    "workspace_lib": "1.0.4"
+    "info_lib": "0.1.8",
+    "workspace_lib": "1.0.8"
   },
   "dependencies-web": {
     "icons": "0.1.2",
-    "stylesheet": "1.2.11"
+    "stylesheet": "1.2.12"
   },
   "description": "project for piksel",
   "exports": {
@@ -41,5 +41,5 @@
   },
   "type": "web",
   "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.12"
+  "version": "1.0.13"
 }

@@ -1,12 +1,12 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "info_lib": "0.1.4",
-    "material_lib": "1.0.4"
+    "info_lib": "0.1.8",
+    "material_lib": "1.0.9"
   },
   "dependencies-web": {
     "icons": "0.1.2",
-    "stylesheet": "1.2.11"
+    "stylesheet": "1.2.12"
   },
   "description": "material for piksel",
   "exports": {
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.11"
+  "version": "1.0.12"
 }

@@ -1,14 +1,14 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "chatllm": "0.2.8",
-    "info_lib": "0.1.4",
-    "ostfil": "1.0.5",
-    "sysinfo": "0.1.3"
+    "chatllm": "0.2.12",
+    "info_lib": "0.1.8",
+    "ostfil": "1.0.7",
+    "sysinfo": "0.1.5"
   },
   "dependencies-web": {
     "icons": "0.1.2",
-    "stylesheet": "1.2.11"
+    "stylesheet": "1.2.12"
   },
   "description": "chat for piksel",
   "exports": {
@@ -38,5 +38,5 @@
   },
   "type": "web",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.23"
+  "version": "1.0.24"
 }

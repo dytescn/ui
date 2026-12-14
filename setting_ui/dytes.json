@@ -2,11 +2,11 @@
   "author": "funxdata",
   "dependencies-sys": {
     "designsoft": "1.0.2",
-    "info_lib": "0.1.4"
+    "info_lib": "0.1.8"
   },
   "dependencies-web": {
     "icons": "0.1.2",
-    "stylesheet": "1.2.11"
+    "stylesheet": "1.2.12"
   },
   "description": "setting for piksel",
   "exports": {
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "3aefab76-d42f-42ab-a5a8-1ee1546b6c31",
-  "version": "1.0.18"
+  "version": "1.0.19"
 }
