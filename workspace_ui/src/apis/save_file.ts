@@ -11,7 +11,7 @@ export interface DesignInfo {
 
 /** 读取当前 CorelDRAW 文档路径（仅用于页面展示与参数推断）。 */
 export async function getCurrentDesignInfo(ver: string = "26"): Promise<DesignInfo> {
-  const res = await fetch("http://127.0.0.1:44944/cdrimex", {
+  const res = await fetch("/cdrimex", {
     method: "POST",
     headers: {
       "Content-Type": "application/libary",

@@ -2,7 +2,7 @@
 // 文件存储 API 封装，支持上传、删除、获取文件信息
 
 // 基础配置
-const BASE_URL = "http://127.0.0.1:44944";
+const BASE_URL = globalThis.location?.origin ?? "";
 const PATH = "libostfil"; // 统一路径
 
 // ============ 底层请求函数 ============

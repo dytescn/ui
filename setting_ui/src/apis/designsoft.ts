@@ -1,5 +1,5 @@
 // 设计软件发现：调用 designsoft 能力库（不访问 database / designdb）。
-const DESIGN_SOFT_URL = "http://127.0.0.1:44944/designsoft";
+const DESIGN_SOFT_URL = "/designsoft";
 
 export interface SoftwareInfo {
   name: string;

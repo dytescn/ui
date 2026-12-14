@@ -9,9 +9,9 @@
   },
   "description": "plugins for piksel",
   "exports": {
-    "./assets/plugins_app_1_0_16.js": {
+    "./assets/plugins_app_1_0_19.js": {
       "file": "plugins.js",
-      "sha256": "203124eede73e746f097dd8822dec794ffa15f3783e503c85d5f68f967facb81"
+      "sha256": "db8415d8a8eae9bcd98481cbe2e5cc981918e1873e98cba476648893d944ad97"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -32,5 +32,5 @@
   },
   "type": "web",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.18"
+  "version": "1.0.19"
 }

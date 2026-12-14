@@ -3,7 +3,13 @@
 // 对话不再使用 HTTP（/chatllm），也不再直接访问 /database。
 import { DxSocket } from "@funxdata/webdx/dxsoket";
 
-const SOCKET_URL = "ws://127.0.0.1:44944/soket";
+// 跟随宿主页面自身的地址，避免 Piksel 换端口后仍然连到硬编码的 44944。
+const SOCKET_URL = (() => {
+  const loc = globalThis.location;
+  if (!loc) return "ws://127.0.0.1:44944/soket";
+  const proto = loc.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${loc.host}/soket`;
+})();
 
 /** 业务短名 -> chatllm 最新导出符号 */
 const SYMBOLS: Record<string, string> = {

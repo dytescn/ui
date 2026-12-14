@@ -12,7 +12,7 @@ async function callFFI<T = any>(
   symbol: string,
   body: Record<string, unknown>
 ): Promise<FFIResponse<T>> {
-  const res = await fetch("http://127.0.0.1:44944/sysinfo", {
+  const res = await fetch("/sysinfo", {
     method: "POST",
     headers: {
       "Content-Type": "application/libary",

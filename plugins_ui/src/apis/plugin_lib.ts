@@ -8,7 +8,12 @@
 
 import { DxSocket } from "@funxdata/webdx/dxsoket";
 
-const SOCKET_URL = "ws://127.0.0.1:44944/soket";
+const SOCKET_URL = (() => {
+  const loc = globalThis.location;
+  if (!loc) return "ws://127.0.0.1:44944/soket";
+  const proto = loc.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${loc.host}/soket`;
+})();
 
 interface PluginLibResponse<T> {
   code: number;

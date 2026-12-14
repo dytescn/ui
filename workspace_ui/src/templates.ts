@@ -100,7 +100,7 @@ export const workspace_design_card_tpl = `
   <%~ include("tpl_design_card", {
     uuid: rowitem.uuid,
     name: rowitem.name,
-    cover: 'http://127.0.0.1:44944/assets/' + (rowitem.cover || 'default-cover.png'),
+    cover: '/assets/' + (rowitem.cover || 'default-cover.png'),
     icon_svg: rowitem.icon_svg,
     updated_at_display: rowitem.updated_at_display,
     actions: [

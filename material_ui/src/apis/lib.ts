@@ -5,7 +5,7 @@
 // { page, page_size, type_uid?, project_uid?, tag_uuid?, design_uid?, fuid?, keyword?, include_deleted? }
 // 不再接受旧的 { filter, limit, order } 结构。
 
-export const LIB_URL = "http://127.0.0.1:44944/material_lib";
+export const LIB_URL = "/material_lib";
 
 /** material_lib 分页上限：page_size 会被服务端 clamp 到 1~100。 */
 export const MAX_PAGE_SIZE = 100;

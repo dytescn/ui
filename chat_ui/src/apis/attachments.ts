@@ -2,7 +2,7 @@
 // Pick a file via sysinfo.choose_file and store it in ostfil, both over SSE.
 import { buildSseUrl, fetchEventSource } from "@funxdata/webdx/dxsse";
 
-const BASE_URL = "http://127.0.0.1:44944";
+const BASE_URL = globalThis.location?.origin ?? "";
 
 export interface Attachment {
   uuid: string;

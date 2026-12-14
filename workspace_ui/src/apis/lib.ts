@@ -1,7 +1,7 @@
 // src/apis/lib.ts
 // workspace 能力库统一调用入口（/workspace_lib）
 
-export const LIB_URL = "http://127.0.0.1:44944/workspace_lib";
+export const LIB_URL = "/workspace_lib";
 
 export async function callLib(symbol: string, body: unknown = {}): Promise<any> {
   const res = await fetch(LIB_URL, {

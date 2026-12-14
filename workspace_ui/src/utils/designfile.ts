@@ -7,7 +7,7 @@ interface DesignInfo {
 }
 
 export async function getCurrentDesignInfo(): Promise<DesignInfo> {
-  const url = "http://127.0.0.1:44944/cdrimex";
+  const url = "/cdrimex";
   const res = await fetch(url, {
     method: "POST",
     headers: {

@@ -1,7 +1,7 @@
 // designsoft.ts
 // 软件管理 API 封装
 
-const BASE_URL = "http://127.0.0.1:44944";
+const BASE_URL = globalThis.location?.origin ?? "";
 const PATH = "designsoft";
 
 // ============ 底层请求函数 ============

@@ -2,7 +2,7 @@
 // 路由读取：调用 info_lib.router_list，不再直接访问 database。
 import type { Route } from "@funxdata/pages/routetype";
 
-const INFO_URL = "http://127.0.0.1:44944/info_lib";
+const INFO_URL = "/info_lib";
 
 interface RouterRow {
   id: number;

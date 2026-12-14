@@ -5,7 +5,7 @@ import { callChatllm } from "./chatllm.ts";
 export interface ChatMessage {
   id: number;
   role: string;
-  content: string;
+  content?: string;
   content_html?: string;
   created_at: number;
 }

@@ -88,16 +88,21 @@ export const renderMessage = (msg: Message): string => {
 export const messageFromRow = (row: {
   id: number | string;
   role: string;
-  content: string;
+  content?: string;
   content_html?: string;
-}): Message => ({
-  role: row.role === "user" ? "user" : "assistant",
-  content: row.content,
-  html: row.role === "user"
-    ? escapeHtml(row.content)
-    : (row.content_html || escapeHtml(row.content)),
-  messageId: String(row.id),
-});
+}): Message => {
+  // chatllm 的 list_messages 目前会移除 content 并把 content_html 置空；
+  // 这里做兜底，避免单条消息缺字段导致整个消息列表渲染失败。
+  const content = row.content ?? "";
+  return {
+    role: row.role === "user" ? "user" : "assistant",
+    content,
+    html: row.role === "user"
+      ? escapeHtml(content)
+      : (row.content_html || escapeHtml(content)),
+    messageId: String(row.id),
+  };
+};
 
 // ---------- 批量渲染初始消息 ----------
 // deno-lint-ignore no-explicit-any

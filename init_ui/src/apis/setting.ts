@@ -1,7 +1,7 @@
 // src/apis/setting.ts
 // 设置接口：只调用 info_lib，不再直接访问 database。
 
-const INFO_URL = "http://127.0.0.1:44944/info_lib";
+const INFO_URL = "/info_lib";
 
 type InfoError = Error & { code?: number };
 
