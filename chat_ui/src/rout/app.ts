@@ -11,8 +11,10 @@ const ensureChatFullBleedStyle = (): void => {
   if (document.getElementById(id)) return;
   const style = document.createElement("style");
   style.id = id;
-  style.textContent =
-    "body:has(>#asides)>#app:has(>.tpl-chat-thread){padding:0}";
+  style.textContent = [
+    "body:has(>#asides)>#app:has(>.tpl-chat-thread){padding:0}",
+    ".tpl-chat-thread{border-top-left-radius:0}",
+  ].join("\n");
   document.head.appendChild(style);
 };
 
