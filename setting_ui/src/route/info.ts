@@ -6,6 +6,7 @@ import {
   getSettingItem,
   setSetting,
 } from "../apis/setting.ts";
+import type { SettingItem } from "../apis/setting.ts";
 import {
   tpl_dialog_alert,
   tpl_dialog_form,
@@ -173,6 +174,64 @@ function bindCategoryTabs(
 
 // ============ 渲染分类内容 ============
 
+/** 只读配置项：由系统/启动流程维护，不提供编辑按钮。 */
+const READONLY_KEYS = new Set(["system_info"]);
+
+const PLATFORM_LABELS: Record<string, string> = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  unknown: "未知",
+};
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  "zh-CN": "简体中文 (zh-CN)",
+  "zh-TW": "繁體中文 (zh-TW)",
+  en: "English (en)",
+  "en-US": "English (en-US)",
+};
+
+/** 把 system_info 的 JSON 值格式化为可读文本（平台 / 语言 / 时区）。 */
+function formatSystemInfo(value: string): string | null {
+  try {
+    const data = JSON.parse(value) as {
+      platform?: string;
+      language?: string;
+      timezone?: string;
+    };
+    const platform = data.platform
+      ? (PLATFORM_LABELS[data.platform] ?? data.platform)
+      : "未知";
+    const language = data.language
+      ? (LANGUAGE_LABELS[data.language] ?? data.language)
+      : "未知";
+    const timezone = data.timezone && data.timezone !== "unknown"
+      ? data.timezone
+      : "未知";
+    return `平台：${platform} · 语言：${language} · 时区：${timezone}`;
+  } catch {
+    return null;
+  }
+}
+
+/** 把存储值转换为可读展示文本（只用于渲染，不改变存储的原始 value）。 */
+function formatSettingValue(item: SettingItem): string {
+  if (item.key === "system_info" && item.value) {
+    const text = formatSystemInfo(item.value);
+    if (text) return text;
+  }
+  if (
+    (item.value_type === "json" || item.value_type === "array") && item.value
+  ) {
+    try {
+      return JSON.stringify(JSON.parse(item.value));
+    } catch {
+      return item.value;
+    }
+  }
+  return item.value ?? "";
+}
+
 async function renderCategoryContent(category: string) {
   const container = document.getElementById("setting_content") as HTMLElement;
   if (!container) {
@@ -191,7 +250,10 @@ async function renderCategoryContent(category: string) {
   container.innerHTML = await TplToHtml.renderString(info_tpl, {
     items: result.list.map((item) => ({
       ...item,
-      button: { key: "edit", title: "编辑", size: "md" },
+      value: formatSettingValue(item),
+      button: READONLY_KEYS.has(item.key)
+        ? undefined
+        : { key: "edit", title: "编辑", size: "md" },
     })),
     empty: { title: "暂无配置项" },
   });

@@ -3,6 +3,7 @@ import { aside_init } from "./rout/aside.ts";
 import { rout_init } from "./rout/rout.ts";
 import { init_design_soft } from "./rout/design_choose.ts";
 import { load_default_assets } from "./defaults.ts";
+import { sync_system_info } from "./sysinfo_init.ts";
 
 /** 初始化失败时在 #app 显示可见错误，避免整页白屏。 */
 function show_fatal(message: string, error?: unknown): void {
@@ -34,6 +35,8 @@ try {
   await rout_init();
   await aside_init();
   await init_design_soft();
+  // 采集平台 / 语言 / 时区写入 setting.system_info（失败不影响启动）。
+  await sync_system_info();
 
   // 获取当前路径（不包含查询参数）
   const currentPath = globalThis.location.pathname;
