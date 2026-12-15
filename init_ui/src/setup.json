@@ -9,13 +9,13 @@
         "title": "系统基础信息",
         "value": "{\"platform\":\"unknown\",\"language\":\"unknown\",\"timezone\":\"unknown\"}",
         "value_type": "json",
-        "category": "general",
+        "category": "base",
         "description": "系统基础信息（平台、语言、时区）",
         "note": {
-          "key": "general",
+          "key": "base",
           "language": "default",
-          "title": "通用",
-          "description": "通用设置与内部缓存"
+          "title": "基础",
+          "description": "系统基础设置"
         }
       },
       "allow_error": true
@@ -26,10 +26,10 @@
       "body": {
         "key": "system_info",
         "note": {
-          "key": "general",
+          "key": "base",
           "language": "default",
-          "title": "通用",
-          "description": "通用设置与内部缓存"
+          "title": "基础",
+          "description": "系统基础设置"
         }
       }
     }

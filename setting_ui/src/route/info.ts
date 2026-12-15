@@ -623,7 +623,12 @@ function bindEditButtons() {
         ? Object.entries(SUPPLIER_UUIDS).find(([, c]) => c === code)?.[0] ?? ""
         : selected;
       if (pluginUuid) {
-        await setSetting("ai_supplier_plugin_uuid", pluginUuid).catch(
+        await setSetting("ai_supplier_plugin_uuid", pluginUuid, {
+          title: "AI 插件注册",
+          value_type: "string",
+          category: "base",
+          description: "供其它方法注册使用；切换 ai_supplier 选项时写入对应插件的 uuid",
+        }).catch(
           (error) => {
             console.warn("[info] 写入 ai_supplier_plugin_uuid 失败:", error);
           },

@@ -105,7 +105,7 @@ async function saveSetting(
     title: options?.title ?? key,
     value,
     value_type: options?.value_type ?? "string",
-    category: options?.category ?? "general",
+    category: options?.category ?? "base",
     description: options?.description ?? "",
   };
   try {
@@ -180,7 +180,9 @@ export const getCategories = async (
   const rows = await listAll();
   const map = new Map<string, NoteItem>();
   for (const row of rows) {
-    const key = row.category ?? "general";
+    // 无分类的内部设置项（如 designsoft_name 等）不在设置页生成分类
+    const key = row.category?.trim();
+    if (!key) continue;
     const existing = map.get(key);
     if (existing) {
       existing.count = (existing.count ?? 0) + 1;
@@ -253,7 +255,7 @@ export const getSettingsGrouped = async (): Promise<
   const rows = await listAll();
   const grouped: Record<string, SettingItem[]> = {};
   for (const row of rows) {
-    const cat = row.category ?? "general";
+    const cat = row.category?.trim() || "base";
     if (!grouped[cat]) grouped[cat] = [];
     grouped[cat].push(row);
   }
