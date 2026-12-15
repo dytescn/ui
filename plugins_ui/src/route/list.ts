@@ -36,7 +36,7 @@ const showSettings = (plugin: MergedPlugin) => {
       <div style="background:#fff;border-radius:10px;padding:20px;min-width:320px;max-width:90vw">
         <h4 style="margin-bottom:12px">${escapeHtml(plugin.name ?? plugin.uuid)}</h4>
         <p>类型：${escapeHtml(plugin.type_label)}</p>
-        <p>UUID：${escapeHtml(plugin.uuid)}</p>
+        <p>标识：${escapeHtml(plugin.uuid)}</p>
         <p>状态：${escapeHtml(plugin.status_text)}</p>
         <p>安装路径：${escapeHtml(plugin.install_path ?? "-")}</p>
         <p>启用：${plugin.enabled ? "是" : "否"}</p>
