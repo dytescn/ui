@@ -44,4 +44,18 @@ export const app_init = () => {
     title: "设计工具",
   });
   bind_toolbar();
+
+  // 支持从对话引导跳转带入搜索词：/plugins?q=关键词
+  try {
+    const q = new URLSearchParams(globalThis.location.search).get("q");
+    const search = document.getElementById("plugin-search") as HTMLInputElement | null;
+    if (q && search) {
+      search.value = q;
+      globalThis.dispatchEvent(
+        new CustomEvent("plugin-filter-change", { detail: { keyword: q } }),
+      );
+    }
+  } catch {
+    // 忽略 URL 解析失败
+  }
 };

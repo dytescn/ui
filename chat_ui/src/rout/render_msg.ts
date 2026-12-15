@@ -73,15 +73,22 @@ export const scrollChatToBottom = (smooth = false) => {
   });
 };
 
+/** 无可用插件时的引导文案前缀（与 chatllm reply.rs 的 PLUGIN_GUIDE_TEXT 一致）。 */
+const PLUGIN_GUIDE_PREFIX = "未找到可以处理该请求的插件";
+
 // ---------- 渲染单条消息 ----------
 export const renderMessage = (msg: Message): string => {
   // assistant 的 HTML 由 chatllm（markparse）转译；用户消息只做纯文本转义。
   // 注意 content_html 现在是空字符串（尚未转译），必须回退到转义文本，否则气泡为空白。
   const html = msg.html || escapeHtml(msg.content);
+  // 没有插件可处理时给出「前往插件市场」入口（内部链接由 pages 路由接管为 SPA 跳转）
+  const guide = msg.role !== "user" && msg.content.startsWith(PLUGIN_GUIDE_PREFIX)
+    ? `<div class="tpl-chat-action-bar"><a class="vg-btn btn-size-sm btn-type-brand" href="/plugins" data-chat-open-plugins>前往插件市场</a></div>`
+    : "";
   return TplToHtml.renderString(chat_message_tpl, {
     role: msg.role,
     messageId: msg.messageId,
-    content: html,
+    content: html + guide,
     duration: msg.duration || "",
   });
 };
