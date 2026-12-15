@@ -1,9 +1,9 @@
 import { card_tpl } from "../templates.ts";
+import { removePlugin } from "../apis/plugins.ts";
 import {
-  getPlugins,
-  removePlugin,
-  type PluginRecord,
-} from "../apis/plugins.ts";
+  loadMergedPlugins,
+  type MergedPlugin,
+} from "../apis/plugin_catalog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { tpl_page_empty } from "@funxdata/template/uicomps";
 import { tpl_dialog_alert } from "@funxdata/template/uicomps";
@@ -11,21 +11,36 @@ import { tpl_dialog_alert } from "@funxdata/template/uicomps";
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-let currentPlugins: PluginRecord[] = [];
+let currentPlugins: MergedPlugin[] = [];
 let activeType = "";
 
-const showSettings = (plugin: PluginRecord) => {
+const escapeHtml = (text: string): string =>
+  text.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[ch] as string,
+  );
+
+const showSettings = (plugin: MergedPlugin) => {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
   popup.innerHTML = `
     <div style="position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:9999">
       <div style="background:#fff;border-radius:10px;padding:20px;min-width:320px;max-width:90vw">
-        <h4 style="margin-bottom:12px">${plugin.name ?? plugin.uuid}</h4>
-        <p>UUID：${plugin.uuid}</p>
-        <p>状态：${plugin.installed ? "已安装" : "未安装"}</p>
-        <p>路径：${plugin.install_path ?? "-"}</p>
+        <h4 style="margin-bottom:12px">${escapeHtml(plugin.name ?? plugin.uuid)}</h4>
+        <p>类型：${escapeHtml(plugin.type_label)}</p>
+        <p>UUID：${escapeHtml(plugin.uuid)}</p>
+        <p>状态：${escapeHtml(plugin.status_text)}</p>
+        <p>安装路径：${escapeHtml(plugin.install_path ?? "-")}</p>
         <p>启用：${plugin.enabled ? "是" : "否"}</p>
+        ${plugin.remote_updated_at ? `<p>远端更新：${escapeHtml(plugin.updated_at_text ?? plugin.remote_updated_at)}</p>` : ""}
         <div style="margin-top:16px;text-align:right">
           <button class="vg-btn" data-action="close-settings">关闭</button>
         </div>
@@ -63,7 +78,7 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
 
       // plugin_lib 1.1.0 的安装由 dytes 按包目录执行，页面只展示状态。
       if (action === "install") {
-        await showAlert("提示", "插件安装由 dytes 管理，请在应用内执行更新安装。");
+        await showAlert("提示", "插件安装 / 更新由 dytes 管理，请在应用内执行更新安装。");
         return;
       }
 
@@ -83,15 +98,18 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
 };
 
 const render = async (node: HTMLElement) => {
-  const { list } = await getPlugins({ page: 1, page_size: 100 });
-  currentPlugins = list ?? [];
+  const { plugins: allPlugins } = await loadMergedPlugins();
+  currentPlugins = allPlugins;
   const plugins = activeType
     ? currentPlugins.filter((item) => (item.plugins_type?.trim() || "未分类") === activeType)
     : currentPlugins;
 
   if (plugins.length === 0) {
     node.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
-      empty: { title: "暂无插件", description: "安装插件后会显示在这里" },
+      empty: {
+        title: "暂无插件",
+        description: "未获取到插件清单（/design_plugins/packages.json），请稍后重试",
+      },
     });
     return;
   }

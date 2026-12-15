@@ -34,6 +34,7 @@ export const app_tpl = `
 
   <div class="tpl-page-toolbar">
     <div class="flex1"></div>
+    <span id="catalog-meta" class="font-size-12 text-muted-foreground"></span>
     <div class="row align-center w-auto gap-12" id="tags-list"></div>
   </div>
 
@@ -45,21 +46,47 @@ export const app_tpl = `
 </div>
 `;
 
-// ---- 由 src/view/card.ts 迁入 ----
+// ---- 由 src/view/card.ts 迁入：展示 本地状态 / 远端版本 对照 ----
 export const card_tpl = `
 <% it.lists.forEach(function(row){ %>
-  <%~ include("tpl_media_card", {
-    id: row.uuid,
-    uuid: row.uuid,
-    name: row.name,
-    cover: row.cover,
-    actions: [
-      { key: 'settings', title: '设置' },
-      row.installed
-        ? { key: 'uninstall', title: '移除', variant: 'error' }
-        : { key: 'install', title: '安装' }
-    ]
-  }) %>
+  <div class="tpl-card" data-id="<%= row.uuid %>" data-uuid="<%= row.uuid %>">
+    <div class="tpl-card-tools">
+      <div class="vg-dropdowns">
+        <button class="vg-btn btn-icons btn-size-sm" type="button" data-action="menu" title="更多">
+          <i class="vg-icon icon-dots"></i>
+        </button>
+        <ul class="vg-dropdowns-content hide">
+          <li class="vg-dropdowns-li" data-action="settings">设置</li>
+          <% if (row.installed) { %>
+            <li class="vg-dropdowns-li color-error" data-action="uninstall">移除</li>
+          <% } else { %>
+            <li class="vg-dropdowns-li" data-action="install">安装</li>
+          <% } %>
+          <% if (row.has_update) { %>
+            <li class="vg-dropdowns-li" data-action="install">更新到 v<%= row.remote_version %></li>
+          <% } %>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tpl-card-cover">
+      <% if (row.cover) { %>
+        <img src="<%= row.cover %>" alt="<%= row.name %>">
+      <% } else { %>
+        <i class="vg-icon icon-folder-off tpl-card-placeholder"></i>
+      <% } %>
+    </div>
+
+    <div class="tpl-card-body">
+      <div class="tpl-card-main">
+        <p class="tpl-card-name" title="<%= row.name %>"><%= row.name %></p>
+        <p class="tpl-card-meta"><%= row.type_label %> · <%= row.status_text %></p>
+        <% if (row.updated_at_text) { %>
+          <p class="tpl-card-meta">更新于 <%= row.updated_at_text %></p>
+        <% } %>
+      </div>
+    </div>
+  </div>
 <% }) %>
 `;
 
