@@ -9,6 +9,12 @@ import {
 import type { SettingItem } from "../apis/setting.ts";
 import { getChatModelOptions } from "../apis/plugin_lib.ts";
 import {
+  loadSiliconModelConfigs,
+  showSiliconModelsDialog,
+  SILICON_SETTING_KEY,
+  type SiliconModelConfig,
+} from "./silicon_models.ts";
+import {
   tpl_dialog_alert,
   tpl_dialog_form,
 } from "@funxdata/template/uicomps";
@@ -271,7 +277,47 @@ const READONLY_KEYS = new Set(["system_info"]);
 /** 内部注册键：不在设置页展示。 */
 const HIDDEN_KEYS = new Set(["ai_supplier_plugin_uuid"]);
 
-/** 解析描述中的 `name=uuid` 供应商映射（如 `deepseek=c39f...；siliconflow_t2t=c8b1...`）。 */
+/** 供应商代码 → 友好名称。 */
+const SUPPLIER_LABELS: Record<string, string> = {
+  deepseek: "DeepSeek",
+  siliconflow_t2t: "硅基流动 (SiliconFlow)",
+};
+
+/** 内置供应商插件 uuid → 供应商代码（cloud_lib）。 */
+const SUPPLIER_UUIDS: Record<string, string> = {
+  "c39f6e4d-042a-4b3e-bc8d-2a7c3336736c": "deepseek",
+  "c8b1acac-2b36-463b-84f7-c2170d31ab63": "siliconflow_t2t",
+};
+
+/** 当前分类渲染时缓存的硅基模型参数配置。 */
+let siliconConfigsCache: SiliconModelConfig[] = [];
+
+/** 把描述中的 `name=uuid` 映射串替换为友好说明，不把 uuid 展示给用户。 */
+function displayDescription(desc?: string): string {
+  if (!desc) return "";
+  if (/[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}/.test(desc)) {
+    return "选择用于 AI 对话的供应商 / 模型（选项与对话页模型选择一致）";
+  }
+  return desc;
+}
+
+/** ai_supplier 的值 → 显示名称（uuid / 代码 / siliconflow_t2t:<配置id>）。 */
+function supplierLabel(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const colon = trimmed.indexOf(":");
+  if (colon > 0) {
+    const code = trimmed.slice(0, colon);
+    const cfgId = trimmed.slice(colon + 1);
+    const cfg = siliconConfigsCache.find((c) => c.id === cfgId);
+    const base = SUPPLIER_LABELS[code] ?? code;
+    return cfg ? `${base} · ${cfg.name || cfg.model}` : `${base} · ${cfgId}`;
+  }
+  const code = SUPPLIER_UUIDS[trimmed] ?? trimmed;
+  return SUPPLIER_LABELS[code] ?? code;
+}
+
+/** 解析描述中的 `name=uuid` 供应商映射（兼容旧数据，如 `deepseek=c39f...；siliconflow_t2t=c8b1...`）。 */
 function parseSupplierMap(description?: string): SelectOption[] {
   const result: SelectOption[] = [];
   if (!description) return result;
@@ -285,19 +331,39 @@ function parseSupplierMap(description?: string): SelectOption[] {
   return result;
 }
 
-/** AI 对话供应商选项：与对话页的模型选择一致（plugin_lib.get_plugins），并补充描述里的供应商 uuid 映射。 */
+/** AI 对话供应商选项：对话页模型选择（plugin_lib）+ 供应商映射 + 已保存的硅基模型参数配置。 */
 async function buildSupplierOptions(item: SettingItem): Promise<SelectOption[]> {
   const models = await getChatModelOptions();
   const options: SelectOption[] = models.map((m) => ({
     value: m.id,
-    label: m.name,
+    label: SUPPLIER_LABELS[SUPPLIER_UUIDS[m.id] ?? ""] ?? m.name,
   }));
+
+  // 内置供应商映射（deepseek / siliconflow_t2t）
+  for (const [uuid, code] of Object.entries(SUPPLIER_UUIDS)) {
+    if (!options.some((o) => o.value === uuid)) {
+      options.push({ value: uuid, label: SUPPLIER_LABELS[code] ?? code });
+    }
+  }
+  // 描述中的 name=uuid 映射（兼容旧数据）
   for (const pair of parseSupplierMap(item.description)) {
-    if (!options.some((o) => o.value === pair.value)) options.push(pair);
+    if (!options.some((o) => o.value === pair.value)) {
+      options.push({
+        value: pair.value,
+        label: SUPPLIER_LABELS[pair.label] ?? pair.label,
+      });
+    }
+  }
+  // 硅基保存的模型参数配置：每条配置是一种模型选择
+  for (const c of siliconConfigsCache) {
+    options.push({
+      value: `siliconflow_t2t:${c.id}`,
+      label: `${SUPPLIER_LABELS.siliconflow_t2t} · ${c.name || c.model}`,
+    });
   }
   const current = (item.value ?? "").trim();
   if (current && !options.some((o) => o.value === current)) {
-    options.push({ value: current, label: current });
+    options.push({ value: current, label: supplierLabel(current) ?? current });
   }
   if (options.length === 0) {
     options.push({ value: "", label: "默认模型" });
@@ -362,12 +428,15 @@ function formatSettingValue(item: SettingItem): string {
     if (text) return text;
   }
   if (item.key === "ai_supplier") {
-    const value = (item.value ?? "").trim();
-    if (!value) return "默认模型";
-    const match = parseSupplierMap(item.description).find((p) =>
-      p.value === value
-    );
-    return match ? match.label : value;
+    return supplierLabel(item.value ?? "") ?? "默认模型";
+  }
+  if (item.key === SILICON_SETTING_KEY) {
+    if (siliconConfigsCache.length === 0) {
+      return "未配置（点击编辑新增模型参数）";
+    }
+    return `已保存 ${siliconConfigsCache.length} 个模型：${
+      siliconConfigsCache.map((c) => c.name || c.model).join("、")
+    }`;
   }
   if (item.value_type === "secret") {
     return item.value ? "已设置（****）" : "未设置";
@@ -399,11 +468,33 @@ async function renderCategoryContent(category: string) {
   const result = await getSettingsByCategory(category, 1, 100);
   console.log(`[info] 分类 ${category} 配置:`, result);
 
+  // 基础（ai_supplier 下拉）与硅基配置需要读取已保存的模型参数
+  if (category === "base" || category === "silicon_info") {
+    siliconConfigsCache = await loadSiliconModelConfigs().catch(() => []);
+  }
+
+  const items: SettingItem[] = [...result.list];
+  if (
+    category === "silicon_info" &&
+    !items.some((item) => item.key === SILICON_SETTING_KEY)
+  ) {
+    items.push({
+      key: SILICON_SETTING_KEY,
+      title: "模型参数",
+      value: JSON.stringify(siliconConfigsCache),
+      value_type: "json",
+      category: "silicon_info",
+      description:
+        "为每个模型保存一套参数；保存后可在「基础 → AI 对话供应商」的模型选择中选择",
+    });
+  }
+
   container.innerHTML = await TplToHtml.renderString(info_tpl, {
-    items: result.list
+    items: items
       .filter((item) => !HIDDEN_KEYS.has(item.key))
       .map((item) => ({
         ...item,
+        description: displayDescription(item.description),
         value: formatSettingValue(item),
         button: READONLY_KEYS.has(item.key)
           ? undefined
@@ -430,6 +521,14 @@ function bindEditButtons() {
     const itemEl = btn.closest(".tpl-setting-item") as HTMLElement | null;
     const key = itemEl?.getAttribute("data-key");
     if (!key) return;
+
+    // 硅基模型参数：打开模型管理对话框（新增 / 覆盖 / 删除每个模型的参数）
+    if (key === SILICON_SETTING_KEY) {
+      await showSiliconModelsDialog();
+      await renderCategoryContent(currentCategory);
+      return;
+    }
+
     const item = await getSettingItem(key);
     if (!item) {
       await showAlert("错误", "配置项不存在");
@@ -475,9 +574,19 @@ function bindEditButtons() {
       if (selected === null) return;
       await setSetting(key, selected, meta);
       // chat_t2t 约定：切换 ai_supplier 时同步写入插件 uuid 注册键
-      await setSetting("ai_supplier_plugin_uuid", selected).catch((error) => {
-        console.warn("[info] 写入 ai_supplier_plugin_uuid 失败:", error);
-      });
+      // 选择的是硅基模型参数配置（siliconflow_t2t:<id>）时写供应商插件 uuid
+      const colon = selected.indexOf(":");
+      const code = colon > 0 ? selected.slice(0, colon) : null;
+      const pluginUuid = code
+        ? Object.entries(SUPPLIER_UUIDS).find(([, c]) => c === code)?.[0] ?? ""
+        : selected;
+      if (pluginUuid) {
+        await setSetting("ai_supplier_plugin_uuid", pluginUuid).catch(
+          (error) => {
+            console.warn("[info] 写入 ai_supplier_plugin_uuid 失败:", error);
+          },
+        );
+      }
       await renderCategoryContent(currentCategory);
       return;
     }
