@@ -1,8 +1,14 @@
 // src/apis/plugin_catalog.ts
-// 合并远端设计插件清单（/design_plugins/packages.json）与本地已安装插件（plugin_lib.get_plugins），
-// 得到用于页面展示的插件列表：安装状态、本地版本、远端版本、是否可更新。
+// 合并线上包索引（/design_plugins/packages.json、/design_soft/packages.json）与本地已安装数据，
+// 得到用于页面展示的列表：安装状态、本地版本、远端版本、是否可更新。
+// - 插件：本地数据来自 plugin_lib.get_plugins；
+// - 软件：本地状态来自索引中的 declared（dytes update --discover 的 [已声明] 标记）。
 import { getPlugins, type PluginRecord } from "./plugins.ts";
-import { loadCatalog } from "./catalog.ts";
+import {
+  loadCatalog,
+  PLUGINS_CATALOG_URL,
+  SOFTWARE_CATALOG_URL,
+} from "./catalog.ts";
 
 export interface MergedPlugin extends PluginRecord {
   uuid: string;
@@ -20,9 +26,10 @@ export interface MergedPlugin extends PluginRecord {
   type_label: string;
 }
 
-/** 插件类型（plugins_type / catalog.type）的展示名称。 */
+/** 包类型（plugins_type / catalog.type）的展示名称。 */
 export const TYPE_LABELS: Record<string, string> = {
   design_plugins: "设计插件",
+  design_soft: "软件",
   plugins: "插件",
   sys_plugins: "系统插件",
   chat_plugins: "对话插件",
@@ -63,13 +70,20 @@ export interface MergedPluginsResult {
   catalogUpdatedAt?: string;
 }
 
-/** 加载远端清单 + 本地插件并合并。 */
+/** 已安装优先，其余按名称排序。 */
+function sort_merged(list: MergedPlugin[]): MergedPlugin[] {
+  return list.sort((a, b) =>
+    (Number(b.installed) - Number(a.installed)) || a.name.localeCompare(b.name)
+  );
+}
+
+/** 加载插件索引 + 本地 plugin_lib 数据并合并。 */
 export async function loadMergedPlugins(): Promise<MergedPluginsResult> {
   const [localRes, catalog] = await Promise.all([
     getPlugins({ page: 1, page_size: 200 }).catch(() => ({
       list: [] as PluginRecord[],
     })),
-    loadCatalog(),
+    loadCatalog(PLUGINS_CATALOG_URL),
   ]);
   const locals: PluginRecord[] = Array.isArray(localRes?.list)
     ? localRes.list
@@ -91,7 +105,7 @@ export async function loadMergedPlugins(): Promise<MergedPluginsResult> {
     const remoteVersion = entry.version || localVersion;
     const installed = Boolean(local);
     const hasUpdate = installed && version_newer(remoteVersion, localVersion);
-    const type = String(local?.plugins_type ?? entry.type ?? "");
+    const type = String(local?.plugins_type ?? entry.type ?? "design_plugins");
     const localUpdatedAt = typeof local?.updated_at === "string"
       ? local.updated_at
       : undefined;
@@ -116,11 +130,11 @@ export async function loadMergedPlugins(): Promise<MergedPluginsResult> {
     });
   }
 
-  // 本地有但远端清单没有的插件也保留展示
+  // 本地有但线上索引没有的插件也保留展示
   for (const local of locals) {
     if (local.uuid && usedLocal.has(String(local.uuid))) continue;
     const localVersion = local.version ? String(local.version) : "";
-    const type = String(local.plugins_type ?? "");
+    const type = String(local.plugins_type ?? "design_plugins");
     merged.push({
       ...local,
       uuid: String(local.uuid ?? ""),
@@ -141,6 +155,31 @@ export async function loadMergedPlugins(): Promise<MergedPluginsResult> {
     });
   }
 
-  merged.sort((a, b) => a.name.localeCompare(b.name));
-  return { plugins: merged, catalogUpdatedAt: catalog.updated_at };
+  return { plugins: sort_merged(merged), catalogUpdatedAt: catalog.updated_at };
+}
+
+/** 加载软件索引（design_soft/packages.json）；本地安装状态取 declared 标记。 */
+export async function loadMergedSoftware(): Promise<MergedPluginsResult> {
+  const catalog = await loadCatalog(SOFTWARE_CATALOG_URL);
+  const merged: MergedPlugin[] = catalog.packages.map((entry) => {
+    const installed = Boolean(entry.declared);
+    const version = entry.version || "";
+    const type = String(entry.type ?? "design_soft");
+    return {
+      uuid: entry.uuid,
+      name: entry.name,
+      plugins_type: type,
+      version,
+      remote_version: version || undefined,
+      remote_updated_at: entry.updated_at,
+      updated_at_text: format_catalog_date(entry.updated_at),
+      installed,
+      has_update: false,
+      type_label: type_label(type),
+      status_text: installed
+        ? `已安装 v${version || "-"}`
+        : (version ? `未安装 · 远端 v${version}` : "未安装"),
+    };
+  });
+  return { plugins: sort_merged(merged), catalogUpdatedAt: catalog.updated_at };
 }

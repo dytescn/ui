@@ -1,12 +1,14 @@
 // src/apis/catalog.ts
-// 设计插件清单：数据来源 /design_plugins/packages.json（本地静态文件，
-// 由计划任务每天从 https://packages.funxdata.com/design_plugins/packages.json 同步）。
+// 线上包索引：数据来源 /design_plugins/packages.json 与 /design_soft/packages.json
+// （本地静态文件，由计划任务每天通过 `dytes update --discover`（S3 直连，不经 CDN）同步）。
 export interface CatalogPackage {
   uuid: string;
   name: string;
   version: string;
   type?: string;
   updated_at?: string;
+  /** dytes 输出中的 [已声明] 状态（本地 dytes.json 是否声明该依赖）。 */
+  declared?: boolean;
 }
 
 export interface CatalogResult {
@@ -14,18 +16,19 @@ export interface CatalogResult {
   updated_at?: string;
 }
 
-export const CATALOG_URL = "/design_plugins/packages.json";
+export const PLUGINS_CATALOG_URL = "/design_plugins/packages.json";
+export const SOFTWARE_CATALOG_URL = "/design_soft/packages.json";
 
 function as_text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
-/** 读取本地 /design_plugins/packages.json，兼容 uuid -> {name,version,type} 与旧格式 name -> version。 */
-export async function loadCatalog(): Promise<CatalogResult> {
+/** 读取线上包索引，兼容 uuid -> {name,version,type} 与旧格式 name -> version。 */
+export async function loadCatalog(
+  url: string = PLUGINS_CATALOG_URL,
+): Promise<CatalogResult> {
   try {
-    const res = await fetch(`${CATALOG_URL}?t=${Date.now()}`, {
-      cache: "no-store",
-    });
+    const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const packages: CatalogPackage[] = [];
@@ -43,13 +46,14 @@ export async function loadCatalog(): Promise<CatalogResult> {
             version: String(v.version ?? ""),
             type: as_text(v.type),
             updated_at: as_text(v.updated_at),
+            declared: typeof v.declared === "boolean" ? v.declared : undefined,
           });
         }
       }
     }
     return { packages, updated_at: as_text(data?.updated_at) };
   } catch (error) {
-    console.warn("[catalog] 加载设计插件清单失败:", error);
+    console.warn(`[catalog] 加载包索引失败 (${url}):`, error);
     return { packages: [], updated_at: undefined };
   }
 }

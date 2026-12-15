@@ -1,7 +1,9 @@
 import { card_tpl } from "../templates.ts";
 import { removePlugin } from "../apis/plugins.ts";
 import {
+  format_catalog_date,
   loadMergedPlugins,
+  loadMergedSoftware,
   type MergedPlugin,
 } from "../apis/plugin_catalog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
@@ -11,8 +13,11 @@ import { tpl_dialog_alert } from "@funxdata/template/uicomps";
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
+type ModuleKind = "plugins" | "software";
+
 let currentPlugins: MergedPlugin[] = [];
-let activeType = "";
+let activeKind: ModuleKind = "plugins";
+let searchKeyword = "";
 
 const escapeHtml = (text: string): string =>
   text.replace(
@@ -76,9 +81,18 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
         return;
       }
 
-      // plugin_lib 1.1.0 的安装由 dytes 按包目录执行，页面只展示状态。
       if (action === "install") {
-        await showAlert("提示", "插件安装 / 更新由 dytes 管理，请在应用内执行更新安装。");
+        await showAlert(
+          "提示",
+          activeKind === "software"
+            ? "软件安装 / 更新由 dytes 管理，请在应用内执行更新安装。"
+            : "插件安装 / 更新由 dytes 管理，请在应用内执行更新安装。",
+        );
+        return;
+      }
+
+      if (action === "uninstall" && activeKind === "software") {
+        await showAlert("提示", "软件安装 / 卸载由 dytes 管理，请在应用内执行。");
         return;
       }
 
@@ -98,41 +112,67 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
 };
 
 const render = async (node: HTMLElement) => {
-  const { plugins: allPlugins } = await loadMergedPlugins();
+  const { plugins: allPlugins, catalogUpdatedAt } = activeKind === "software"
+    ? await loadMergedSoftware()
+    : await loadMergedPlugins();
   currentPlugins = allPlugins;
-  const plugins = activeType
-    ? currentPlugins.filter((item) => (item.plugins_type?.trim() || "未分类") === activeType)
+
+  const kw = searchKeyword.trim().toLowerCase();
+  const filtered = kw
+    ? currentPlugins.filter((item) =>
+      `${item.name} ${item.uuid} ${item.desc ?? ""}`.toLowerCase().includes(kw)
+    )
     : currentPlugins;
 
-  if (plugins.length === 0) {
-    node.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
-      empty: {
-        title: "暂无插件",
-        description: "未获取到插件清单（/design_plugins/packages.json），请稍后重试",
-      },
-    });
+  const metaEl = document.getElementById("catalog-meta");
+  if (metaEl) {
+    const label = activeKind === "software" ? "软件" : "插件";
+    metaEl.textContent = catalogUpdatedAt
+      ? `${label}清单更新于 ${format_catalog_date(catalogUpdatedAt) ?? catalogUpdatedAt} · 每天自动更新`
+      : "";
+  }
+
+  if (filtered.length === 0) {
+    const empty = kw
+      ? {
+        title: "没有匹配的结果",
+        description: `没有找到与「${searchKeyword.trim()}」匹配的内容`,
+      }
+      : {
+        title: activeKind === "software" ? "暂无软件" : "暂无插件",
+        description: activeKind === "software"
+          ? "未获取到软件清单（/design_soft/packages.json），请稍后重试"
+          : "未获取到插件清单（/design_plugins/packages.json），请稍后重试",
+      };
+    node.innerHTML = await TplToHtml.renderString(tpl_page_empty, { empty });
     return;
   }
 
   node.innerHTML = "";
-  const cards_html = await TplToHtml.renderString(card_tpl, { lists: plugins });
+  const cards_html = await TplToHtml.renderString(card_tpl, { lists: filtered });
   node.insertAdjacentHTML("beforeend", cards_html);
   bindActions(node, () => render(node));
 };
 
-// 路由重新进入时先移除旧监听，避免叠加
+// 工具栏切换（插件 / 软件、搜索关键字）由 route/app.ts 派发 plugin-filter-change 事件
+// 路由重新进入时替换旧监听，避免叠加
 // deno-lint-ignore no-explicit-any
 const g = globalThis as any;
-if (g.__pluginTypeChangeHandler) {
-  globalThis.removeEventListener("plugin-type-change", g.__pluginTypeChangeHandler);
+if (g.__pluginFilterHandler) {
+  globalThis.removeEventListener("plugin-filter-change", g.__pluginFilterHandler);
 }
-const onPluginTypeChange = (event: Event) => {
-  activeType = (event as CustomEvent).detail || "";
+g.__pluginFilterHandler = (event: Event) => {
+  const detail = (event as CustomEvent).detail ?? {};
+  if (detail.kind === "plugins" || detail.kind === "software") {
+    activeKind = detail.kind;
+  }
+  if (typeof detail.keyword === "string") {
+    searchKeyword = detail.keyword;
+  }
   const node = document.getElementById("all-cards-content");
-  if (node) render(node);
+  if (node) void render(node);
 };
-g.__pluginTypeChangeHandler = onPluginTypeChange;
-globalThis.addEventListener("plugin-type-change", onPluginTypeChange);
+globalThis.addEventListener("plugin-filter-change", g.__pluginFilterHandler);
 
 export const plugins_list = async () => {
   const plugins_node = document.getElementById("all-cards-content");
@@ -143,7 +183,7 @@ export const plugins_list = async () => {
   } catch (error) {
     console.error("获取插件列表失败:", error);
     plugins_node.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
-      empty: { title: "插件列表加载失败", description: "请刷新重试" },
+      empty: { title: "加载失败", description: "请刷新重试" },
     });
   }
 };
