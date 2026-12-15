@@ -243,7 +243,7 @@ export const chat_form_init = (uid: string = "") => {
     appendMessage({
       role: "assistant",
       content: reply.content,
-      html: reply.content_html,
+      html: reply.content_html || undefined,
       messageId: `local-assistant-${Date.now()}`,
     });
 

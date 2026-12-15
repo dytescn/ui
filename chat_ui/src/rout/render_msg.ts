@@ -76,7 +76,8 @@ export const scrollChatToBottom = (smooth = false) => {
 // ---------- 渲染单条消息 ----------
 export const renderMessage = (msg: Message): string => {
   // assistant 的 HTML 由 chatllm（markparse）转译；用户消息只做纯文本转义。
-  const html = msg.html ?? escapeHtml(msg.content);
+  // 注意 content_html 现在是空字符串（尚未转译），必须回退到转义文本，否则气泡为空白。
+  const html = msg.html || escapeHtml(msg.content);
   return TplToHtml.renderString(chat_message_tpl, {
     role: msg.role,
     messageId: msg.messageId,
