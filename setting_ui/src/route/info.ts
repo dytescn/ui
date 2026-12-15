@@ -7,6 +7,7 @@ import {
   setSetting,
 } from "../apis/setting.ts";
 import type { SettingItem } from "../apis/setting.ts";
+import { getChatModelOptions } from "../apis/plugin_lib.ts";
 import {
   tpl_dialog_alert,
   tpl_dialog_form,
@@ -40,14 +41,21 @@ async function showAlert(title: string, message: string): Promise<void> {
 
 async function showInputDialog(params: {
   title: string;
-  inputs: Array<{ id: string; label: string; value: string }>;
+  inputs: Array<{
+    id: string;
+    label: string;
+    value: string;
+    type?: string;
+    placeholder?: string;
+  }>;
 }): Promise<Record<string, string> | null> {
   const html = await TplToHtml.renderString(tpl_dialog_form, {
     title: params.title,
     fields: params.inputs.map((input) => ({
       name: input.id,
       label: input.label,
-      placeholder: `请输入 ${input.label}`,
+      type: input.type,
+      placeholder: input.placeholder ?? `请输入 ${input.label}`,
       value: input.value,
     })),
   });
@@ -88,6 +96,89 @@ async function showInputDialog(params: {
       });
       close(values);
     });
+    cancelBtn.addEventListener("click", () => close(null));
+  });
+}
+
+// ============ 下拉选择对话框 ============
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[ch] as string,
+  );
+}
+
+/** 下拉选择对话框（与 tpl_dialog_form 相同的 vg-dialog 结构，控件换成 select）。 */
+async function showSelectDialog(params: {
+  title: string;
+  label?: string;
+  options: SelectOption[];
+  value: string;
+}): Promise<string | null> {
+  const options = params.options.length > 0
+    ? params.options
+    : [{ value: "", label: "（无选项）" }];
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = `
+    <section class="vg-dialog-box" data-dialog="select">
+      <div class="vg-dialog" role="dialog" aria-modal="true">
+        <div class="vg-dialog-header">${escapeHtml(params.title)}</div>
+        <div class="vg-dialog-body">
+          ${
+    params.label
+      ? `<label class="font-size-13 color-gray-700">${escapeHtml(params.label)}</label>`
+      : ""
+  }
+          <div class="vg-input-group mb-16" data-field="value">
+            <select class="vg-input" data-select-input>
+              ${
+    options.map((o) =>
+      `<option value="${escapeHtml(o.value)}"${
+        o.value === params.value ? " selected" : ""
+      }>${escapeHtml(o.label)}</option>`
+    ).join("")
+  }
+            </select>
+          </div>
+        </div>
+        <div class="vg-dialog-footer">
+          <button class="vg-btn btn-type-brand" type="button" data-dialog-action="confirm">确定</button>
+          <button class="vg-btn" type="button" data-dialog-action="cancel">取消</button>
+        </div>
+      </div>
+    </section>`;
+  const dialogBox = wrapper.firstElementChild as HTMLElement;
+  document.body.appendChild(dialogBox);
+  const select = dialogBox.querySelector(
+    "[data-select-input]",
+  ) as HTMLSelectElement | null;
+  const confirmBtn = dialogBox.querySelector(
+    '[data-dialog-action="confirm"]',
+  ) as HTMLButtonElement;
+  const cancelBtn = dialogBox.querySelector(
+    '[data-dialog-action="cancel"]',
+  ) as HTMLButtonElement;
+
+  return new Promise((resolve) => {
+    const close = (result: string | null) => {
+      dialogBox.remove();
+      resolve(result);
+    };
+    confirmBtn.addEventListener("click", () =>
+      close(select ? select.value : null));
     cancelBtn.addEventListener("click", () => close(null));
   });
 }
@@ -177,6 +268,56 @@ function bindCategoryTabs(
 /** 只读配置项：由系统/启动流程维护，不提供编辑按钮。 */
 const READONLY_KEYS = new Set(["system_info"]);
 
+/** 内部注册键：不在设置页展示。 */
+const HIDDEN_KEYS = new Set(["ai_supplier_plugin_uuid"]);
+
+/** 解析描述中的 `name=uuid` 供应商映射（如 `deepseek=c39f...；siliconflow_t2t=c8b1...`）。 */
+function parseSupplierMap(description?: string): SelectOption[] {
+  const result: SelectOption[] = [];
+  if (!description) return result;
+  for (
+    const m of description.matchAll(
+      /([A-Za-z0-9_+-]+)\s*=\s*([0-9a-fA-F-]{36})/g,
+    )
+  ) {
+    result.push({ value: m[2], label: m[1] });
+  }
+  return result;
+}
+
+/** AI 对话供应商选项：与对话页的模型选择一致（plugin_lib.get_plugins），并补充描述里的供应商 uuid 映射。 */
+async function buildSupplierOptions(item: SettingItem): Promise<SelectOption[]> {
+  const models = await getChatModelOptions();
+  const options: SelectOption[] = models.map((m) => ({
+    value: m.id,
+    label: m.name,
+  }));
+  for (const pair of parseSupplierMap(item.description)) {
+    if (!options.some((o) => o.value === pair.value)) options.push(pair);
+  }
+  const current = (item.value ?? "").trim();
+  if (current && !options.some((o) => o.value === current)) {
+    options.push({ value: current, label: current });
+  }
+  if (options.length === 0) {
+    options.push({ value: "", label: "默认模型" });
+  }
+  return options;
+}
+
+/** 解析 enum 项描述的候选值（如 `zh-CN / en`、`error / warn / info / debug`）。 */
+function parseEnumOptions(item: SettingItem): SelectOption[] {
+  if (item.value_type !== "enum") return [];
+  const desc = (item.description ?? "").trim();
+  if (!desc) return [];
+  const text = desc.replace(/^.*?(?:可选[：:]|options?\s*[:：])/i, "").trim();
+  const parts = text.split(/\s*[\/|｜]\s*/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return [];
+  // 含中文说明或标点的描述不是纯选项列表
+  if (parts.some((p) => /[\s，,。；;]/.test(p))) return [];
+  return parts.map((p) => ({ value: p, label: p }));
+}
+
 const PLATFORM_LABELS: Record<string, string> = {
   windows: "Windows",
   macos: "macOS",
@@ -220,6 +361,17 @@ function formatSettingValue(item: SettingItem): string {
     const text = formatSystemInfo(item.value);
     if (text) return text;
   }
+  if (item.key === "ai_supplier") {
+    const value = (item.value ?? "").trim();
+    if (!value) return "默认模型";
+    const match = parseSupplierMap(item.description).find((p) =>
+      p.value === value
+    );
+    return match ? match.label : value;
+  }
+  if (item.value_type === "secret") {
+    return item.value ? "已设置（****）" : "未设置";
+  }
   if (
     (item.value_type === "json" || item.value_type === "array") && item.value
   ) {
@@ -248,13 +400,15 @@ async function renderCategoryContent(category: string) {
   console.log(`[info] 分类 ${category} 配置:`, result);
 
   container.innerHTML = await TplToHtml.renderString(info_tpl, {
-    items: result.list.map((item) => ({
-      ...item,
-      value: formatSettingValue(item),
-      button: READONLY_KEYS.has(item.key)
-        ? undefined
-        : { key: "edit", title: "编辑", size: "md" },
-    })),
+    items: result.list
+      .filter((item) => !HIDDEN_KEYS.has(item.key))
+      .map((item) => ({
+        ...item,
+        value: formatSettingValue(item),
+        button: READONLY_KEYS.has(item.key)
+          ? undefined
+          : { key: "edit", title: "编辑", size: "md" },
+      })),
     empty: { title: "暂无配置项" },
   });
 
@@ -282,6 +436,71 @@ function bindEditButtons() {
       return;
     }
 
+    const meta = {
+      title: item.title,
+      value_type: item.value_type,
+      category: item.category,
+      description: item.description,
+    };
+
+    // 密钥类：info_get 返回掩码（****），不预填；留空表示保持不变。
+    if (item.value_type === "secret") {
+      const result = await showInputDialog({
+        title: `编辑 ${item.title || item.key}`,
+        inputs: [{
+          id: "value",
+          label: item.title || item.key,
+          value: "",
+          type: "password",
+          placeholder: "留空保持当前值不变",
+        }],
+      });
+      if (!result) return;
+      const newValue = (result.value ?? "").trim();
+      if (!newValue) return;
+      await setSetting(key, newValue, meta);
+      await renderCategoryContent(currentCategory);
+      return;
+    }
+
+    // AI 对话供应商：下拉选择（与对话页模型选择一致 + 供应商 uuid 映射）。
+    if (key === "ai_supplier") {
+      const options = await buildSupplierOptions(item);
+      const selected = await showSelectDialog({
+        title: `选择 ${item.title || item.key}`,
+        label: item.description,
+        options,
+        value: (item.value ?? "").trim(),
+      });
+      if (selected === null) return;
+      await setSetting(key, selected, meta);
+      // chat_t2t 约定：切换 ai_supplier 时同步写入插件 uuid 注册键
+      await setSetting("ai_supplier_plugin_uuid", selected).catch((error) => {
+        console.warn("[info] 写入 ai_supplier_plugin_uuid 失败:", error);
+      });
+      await renderCategoryContent(currentCategory);
+      return;
+    }
+
+    // 其它 enum 项：按描述中的候选值显示为下拉。
+    const enumOptions = parseEnumOptions(item);
+    if (enumOptions.length > 0) {
+      const current = (item.value ?? "").trim();
+      if (current && !enumOptions.some((o) => o.value === current)) {
+        enumOptions.push({ value: current, label: current });
+      }
+      const selected = await showSelectDialog({
+        title: `选择 ${item.title || item.key}`,
+        label: item.description,
+        options: enumOptions,
+        value: current,
+      });
+      if (selected === null) return;
+      await setSetting(key, selected, meta);
+      await renderCategoryContent(currentCategory);
+      return;
+    }
+
     const result = await showInputDialog({
       title: `编辑 ${item.title || item.key}`,
       inputs: [
@@ -291,12 +510,7 @@ function bindEditButtons() {
 
     if (!result) return;
 
-    await setSetting(key, result.value, {
-      title: item.title,
-      value_type: item.value_type,
-      category: item.category,
-      description: item.description,
-    });
+    await setSetting(key, result.value, meta);
 
     await renderCategoryContent(currentCategory);
   };

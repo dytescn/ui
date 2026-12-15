@@ -15,7 +15,9 @@
     "@funxdata/template/uicomps": "jsr:@funxdata/template@^0.2.0/uicomps",
     "@funxdata/template/uitpl": "jsr:@funxdata/template@^0.2.0/uitpl",
     "@funxdata/template/uiele": "jsr:@funxdata/template@^0.2.0/uiele",
-    "@funxdata/template/templates": "jsr:@funxdata/template@^0.2.0/templates"
+    "@funxdata/template/templates": "jsr:@funxdata/template@^0.2.0/templates",
+    "@funxdata/webdx": "jsr:@funxdata/webdx@^1.1.11",
+    "@funxdata/webdx/dxsoket": "jsr:@funxdata/webdx@^1.1.11/dxsoket"
   },
   "compilerOptions": {
     "lib": [
