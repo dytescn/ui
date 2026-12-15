@@ -5,8 +5,8 @@ import { loadSiliconModelConfigs } from "./silicon_models.ts";
 
 /** 存储键：JSON 字符串数组（模型 option id，按显示顺序）。 */
 export const CHAT_MODEL_SELECTION_KEY = "chat_model_selection";
-/** 对话页模型下拉最多显示的选项数。 */
-export const CHAT_MODEL_SELECTION_MAX = 3;
+/** 模型选择最多 1 个（单选）。 */
+export const CHAT_MODEL_SELECTION_MAX = 1;
 
 const SILICON_CODE = "siliconflow_t2t";
 
@@ -50,10 +50,10 @@ export async function loadChatModelSelection(): Promise<string[]> {
 export async function saveChatModelSelection(ids: string[]): Promise<void> {
   const list = ids.filter(Boolean).slice(0, CHAT_MODEL_SELECTION_MAX);
   await setSetting(CHAT_MODEL_SELECTION_KEY, JSON.stringify(list), {
-    title: "对话页模型选择",
+    title: "模型选择",
     value_type: "json",
     category: "base",
-    description: "选择对话页模型下拉显示的模型（最多 3 个）并排序；未配置时默认显示前 3 个模型",
+    description: "选择对话使用的模型（最多 1 个）；未配置时默认使用第一个模型",
   });
 }
 
@@ -78,9 +78,9 @@ export async function showChatModelSelectionDialog(): Promise<void> {
   wrapper.innerHTML = `
     <section class="vg-dialog-box" data-dialog="chat-model-selection">
       <div class="vg-dialog" role="dialog" aria-modal="true" style="max-width:520px">
-        <div class="vg-dialog-header">对话页模型选择</div>
+        <div class="vg-dialog-header">模型选择</div>
         <div class="vg-dialog-body">
-          <p class="font-size-13 color-gray-700 line-height-lg mb-12">选择对话页「模型」下拉显示的模型（最多 ${CHAT_MODEL_SELECTION_MAX} 个），并按顺序显示；未配置时默认显示前 ${CHAT_MODEL_SELECTION_MAX} 个模型。</p>
+          <p class="font-size-13 color-gray-700 line-height-lg mb-12">选择对话使用的模型（最多 ${CHAT_MODEL_SELECTION_MAX} 个，单选）；未配置时默认使用第一个模型。</p>
           <p class="font-size-13 color-gray-700 mb-4">已选（按顺序）</p>
           <div data-selected-list class="mb-16"></div>
           <p class="font-size-13 color-gray-700 mb-4">可选模型</p>
@@ -100,7 +100,7 @@ export async function showChatModelSelectionDialog(): Promise<void> {
   const render = () => {
     if (selected.length === 0) {
       selectedEl.innerHTML =
-        `<p class="font-size-13 color-gray-500">未选择（对话页默认显示前 ${CHAT_MODEL_SELECTION_MAX} 个模型）。</p>`;
+        `<p class="font-size-13 color-gray-500">未选择（默认使用第一个模型）。</p>`;
     } else {
       selectedEl.innerHTML = selected.map((id, idx) => {
         const c = candidates.find((x) => x.id === id);

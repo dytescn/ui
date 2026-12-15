@@ -304,7 +304,7 @@ let chatModelSelectionCache: string[] = [];
 function displayDescription(desc?: string): string {
   if (!desc) return "";
   if (/[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}/.test(desc)) {
-    return "选择用于 AI 对话的供应商 / 模型（选项与对话页模型选择一致）";
+    return "选择用于 AI 对话的供应商 / 模型";
   }
   return desc;
 }
@@ -448,7 +448,7 @@ function formatSettingValue(item: SettingItem): string {
   }
   if (item.key === CHAT_MODEL_SELECTION_KEY) {
     if (chatModelSelectionCache.length === 0) {
-      return "未配置（对话页默认显示前 3 个模型）";
+      return "未配置（默认使用第一个模型）";
     }
     return chatModelSelectionCache.map((id) => {
       const colon = id.indexOf(":");
@@ -516,11 +516,11 @@ async function renderCategoryContent(category: string) {
   ) {
     items.push({
       key: CHAT_MODEL_SELECTION_KEY,
-      title: "对话页模型选择",
+      title: "模型选择",
       value: JSON.stringify(chatModelSelectionCache),
       value_type: "json",
       category: "base",
-      description: "选择对话页模型下拉显示的模型（最多 3 个）并排序",
+      description: "选择对话使用的模型（最多 1 个）",
     });
   }
 
@@ -564,7 +564,7 @@ function bindEditButtons() {
       return;
     }
 
-    // 对话页模型选择：选择最多 3 个模型并排序
+    // 模型选择：选择 1 个模型
     if (key === CHAT_MODEL_SELECTION_KEY) {
       await showChatModelSelectionDialog();
       await renderCategoryContent(currentCategory);
