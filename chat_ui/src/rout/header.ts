@@ -2,6 +2,7 @@
 import { header_tpl } from "../templates.ts";
 import { getSessionById, updateSession } from "../apis/sessions.ts";
 import { init_slidebar } from "./slidebar.ts";
+import { showAlert } from "../utils/dialog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -100,7 +101,7 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
         // if (newState) location.href = "/chat";
       } catch (error) {
         console.error("[header_init] 归档操作失败:", error);
-        alert("归档操作失败，请重试");
+        await showAlert("归档失败", "请重试");
       }
     });
   }
@@ -154,7 +155,7 @@ function startTitleEdit(titleSpan: HTMLElement, uid: string) {
       init_slidebar(uid);
     } catch (error) {
       console.error("[header_init] 更新标题失败:", error);
-      alert("标题更新失败");
+      await showAlert("标题更新失败", "请重试");
     }
   };
 

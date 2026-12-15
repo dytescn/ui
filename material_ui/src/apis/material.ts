@@ -35,7 +35,7 @@ export const getMaterialFileByUuid = async (uuid: string) =>
   await getLib("file_get", { uuid });
 
 export const getMaterialFileList = async (
-  where = "",
+  where: string | Record<string, unknown> = "",
   _order = "id DESC",
   limit = 40,
 ) =>
@@ -47,7 +47,7 @@ export const getMaterialFileList = async (
 export const getMaterialFilePage = async (
   page: number,
   pageSize: number,
-  where = "",
+  where: string | Record<string, unknown> = "",
 ) => {
   const data = await pageLib(
     "file_list",
@@ -56,7 +56,9 @@ export const getMaterialFilePage = async (
   return data.list;
 };
 
-export const getMaterialFileCount = async (where = "") => {
+export const getMaterialFileCount = async (
+  where: string | Record<string, unknown> = "",
+) => {
   const data = await pageLib("file_list", listBody(where, { page: 1, page_size: 1 }));
   return data.total;
 };

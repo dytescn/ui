@@ -7,6 +7,8 @@ import { appendMessage } from "./render_msg.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { init_slidebar } from "./slidebar.ts";
 import { tpl_alert } from "@funxdata/template/uicomps";
+import { showAlert } from "../utils/dialog.ts";
+import { navigate } from "../utils/nav.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -87,7 +89,7 @@ export const chat_form_init = (uid: string = "") => {
       } catch (err) {
         console.error("[chat_form] 选择附件失败:", err);
         const msg = err instanceof Error ? err.message : String(err);
-        alert(`选择附件失败：${msg || "未知错误"}`);
+        await showAlert("选择附件失败", msg || "未知错误");
       } finally {
         pickingAttachment = false;
         addAttachmentBtn.disabled = false;
@@ -164,6 +166,13 @@ export const chat_form_init = (uid: string = "") => {
       }
       if (!modelDropdown.contains(e.target as Node)) setModelOpen(false);
     };
+    // 路由重新进入时移除旧监听，避免叠加
+    // deno-lint-ignore no-explicit-any
+    const g = globalThis as any;
+    if (g.__chatFormOutsideHandler) {
+      document.removeEventListener("click", g.__chatFormOutsideHandler);
+    }
+    g.__chatFormOutsideHandler = closeOnOutside;
     document.addEventListener("click", closeOnOutside);
     getModelOptions().then((options) => {
       modelOptions = options.some((o) => o.id === currentModel.id)
@@ -215,7 +224,7 @@ export const chat_form_init = (uid: string = "") => {
         title: text.slice(0, 30),
         pluginUuid: currentModel.id || undefined,
       });
-      location.href = `/chat?uid=${reply.uuid}`;
+      navigate(`/chat?uid=${reply.uuid}`);
       return;
     }
 

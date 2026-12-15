@@ -133,24 +133,16 @@ async function loadProjects(reset: boolean = false) {
   isLoading = true;
 
   try {
-    let where = '';
-    const conditions: string[] = [];
-
-    if (searchKeyword) {
-      conditions.push(`(name LIKE '%${searchKeyword}%' OR description LIKE '%${searchKeyword}%')`);
-    }
+    // 构建结构化查询条件（不再拼接 SQL 字符串）
+    const filter: Record<string, unknown> = {};
+    if (searchKeyword) filter.keyword = searchKeyword;
     if (filterStatus === 'archived') {
-      conditions.push(`is_archived = 1`);
+      filter.is_archived = 1;
     } else if (filterStatus === 'planned') {
-      // 根据实际字段调整，这里假设 schedule = '已规划'
-      conditions.push(`schedule = '已规划'`);
+      filter.schedule = '已规划';
     }
 
-    if (conditions.length > 0) {
-      where = conditions.join(' AND ');
-    }
-
-    const projects = await getProjectsPage(currentPage, pageSize, where);
+    const projects = await getProjectsPage(currentPage, pageSize, filter);
 
     if (reset) {
       cardsContainer!.innerHTML = '';

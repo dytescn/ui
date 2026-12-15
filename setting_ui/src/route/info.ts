@@ -242,7 +242,13 @@ function bindEditButtons() {
 
 // ============ 浏览器前进/后退 ============
 
-globalThis.addEventListener("popstate", async () => {
+// 路由重新进入时替换旧监听，避免叠加
+// deno-lint-ignore no-explicit-any
+const g = globalThis as any;
+if (g.__settingInfoPopHandler) {
+  globalThis.removeEventListener("popstate", g.__settingInfoPopHandler);
+}
+const onSettingInfoPop = async () => {
   const urlCat = getCategoryFromUrl();
   if (!urlCat || urlCat === currentCategory) return;
 
@@ -260,7 +266,9 @@ globalThis.addEventListener("popstate", async () => {
   });
 
   await renderCategoryContent(urlCat);
-});
+};
+g.__settingInfoPopHandler = onSettingInfoPop;
+globalThis.addEventListener("popstate", onSettingInfoPop);
 
 // ============ 页面入口 ============
 

@@ -2,6 +2,7 @@
 import { create_project_tpl } from "../templates.ts";
 import { insertProject } from "../apis/projects.ts";
 import { generateUUID } from "../utils/uuid.ts";
+import { navigate } from "../utils/nav.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -63,8 +64,8 @@ export const create_project = () => {
         // 根据后端返回结构判断成功与否（此处假设成功 code === 200）
         if (result && result.code === 200) {
           popup.innerHTML = ""; // 关闭弹窗
-          // 刷新页面以显示新项目（或者触发自定义事件刷新列表）
-          globalThis.location.href = "/project";
+          // 通过 SPA 路由回到项目列表（刷新页面数据）
+          navigate("/project");
         } else {
           errorTip.textContent = "创建失败: " + (result?.msg || "未知错误");
           errorTip.classList.add("error");

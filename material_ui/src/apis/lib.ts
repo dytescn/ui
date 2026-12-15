@@ -64,12 +64,20 @@ const LIST_FIELDS = [
   "include_deleted",
 ] as const;
 
-/** 把旧的 SQL where 片段转换为 material_lib 的扁平分页请求。 */
+/** where 支持旧的 SQL 片段字符串，或直接传入结构化 filter 对象。 */
+export function toFilter(
+  where: string | Record<string, unknown> = "",
+): Record<string, unknown> {
+  if (typeof where === "string") return parseWhere(where);
+  return where ?? {};
+}
+
+/** 把旧的 SQL where 片段/结构化 filter 转换为 material_lib 的扁平分页请求。 */
 export function listBody(
-  where = "",
+  where: string | Record<string, unknown> = "",
   extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  const filter = parseWhere(where);
+  const filter = toFilter(where);
   const body: Record<string, unknown> = { ...extra };
   for (const key of LIST_FIELDS) {
     if (filter[key] !== undefined) body[key] = filter[key];

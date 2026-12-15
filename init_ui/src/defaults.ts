@@ -41,7 +41,10 @@ export async function load_default_assets(): Promise<void> {
   }
 
   // deno-lint-ignore no-explicit-any
-  const router = (globalThis as any)["GlobalPagesRouter"] as PagesRouterInfo;
+  const router = (globalThis as any)["GlobalPagesRouter"] as PagesRouterInfo | undefined;
+  if (!router) {
+    throw new Error("pages 路由脚本未执行（GlobalPagesRouter 不存在）");
+  }
   await Promise.all(
     DEFAULT_STYLES.map((href) =>
       router.loadLink(href).catch((error) => {

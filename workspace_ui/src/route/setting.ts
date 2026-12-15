@@ -1,7 +1,9 @@
 // src/route/setting.ts
 import { workspace_setting_tpl } from "../templates.ts";
 import { getProjectByUuid, updateProject, softDeleteProject } from "../apis/projects.ts";
+import { navigate } from "../utils/nav.ts";
 import {
+  tpl_dialog_alert,
   tpl_dialog_confirm,
   tpl_dialog_form,
   tpl_page_error,
@@ -114,7 +116,7 @@ function bindSettingEvents(project: any) {
       message: "确定要归档该项目吗？",
       onConfirm: async () => {
         await updateProject(project.id, { is_archived: true });
-        globalThis.location.href = "/project";
+        navigate("/project");
       },
     });
   });
@@ -125,7 +127,7 @@ function bindSettingEvents(project: any) {
       message: "确定要删除该项目吗？删除后项目文件将永久删除，所有成员将无法访问项目文件。",
       onConfirm: async () => {
         await softDeleteProject(project.id);
-        globalThis.location.href = "/project";
+        navigate("/project");
       },
     });
   });
@@ -222,8 +224,29 @@ async function openConfirmDialog(options: { message: string; onConfirm: () => Pr
       popup.innerHTML = "";
     } catch (error) {
       console.error("操作失败:", error);
-      alert("操作失败，请重试");
+      await showAlert("操作失败", "请重试");
       confirmBtn.disabled = false;
     }
   }, { once: true });
+}
+
+/** 页面内错误对话框，替代阻塞式 alert()。 */
+async function showAlert(title: string, message: string): Promise<void> {
+  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = html;
+  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
+  if (!dialogBox) return;
+  document.body.appendChild(dialogBox);
+  return new Promise((resolve) => {
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement | null;
+    const close = () => {
+      dialogBox.remove();
+      resolve();
+    };
+    if (btn) btn.addEventListener("click", close);
+    else close();
+  });
 }

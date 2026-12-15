@@ -6,6 +6,7 @@ import {
 } from "../apis/plugins.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { tpl_page_empty } from "@funxdata/template/uicomps";
+import { tpl_dialog_alert } from "@funxdata/template/uicomps";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -62,7 +63,7 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
 
       // plugin_lib 1.1.0 的安装由 dytes 按包目录执行，页面只展示状态。
       if (action === "install") {
-        alert("插件安装由 dytes 管理，请在应用内执行更新安装。");
+        await showAlert("提示", "插件安装由 dytes 管理，请在应用内执行更新安装。");
         return;
       }
 
@@ -74,7 +75,7 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
         await refresh();
       } catch (error) {
         console.error(`${action} 插件失败:`, error);
-        alert(`操作失败: ${(error as Error).message}`);
+        await showAlert("操作失败", (error as Error).message);
         button.classList.remove("disabled");
       }
     });
@@ -101,11 +102,19 @@ const render = async (node: HTMLElement) => {
   bindActions(node, () => render(node));
 };
 
-globalThis.addEventListener("plugin-type-change", (event: Event) => {
+// 路由重新进入时先移除旧监听，避免叠加
+// deno-lint-ignore no-explicit-any
+const g = globalThis as any;
+if (g.__pluginTypeChangeHandler) {
+  globalThis.removeEventListener("plugin-type-change", g.__pluginTypeChangeHandler);
+}
+const onPluginTypeChange = (event: Event) => {
   activeType = (event as CustomEvent).detail || "";
   const node = document.getElementById("all-cards-content");
   if (node) render(node);
-});
+};
+g.__pluginTypeChangeHandler = onPluginTypeChange;
+globalThis.addEventListener("plugin-type-change", onPluginTypeChange);
 
 export const plugins_list = async () => {
   const plugins_node = document.getElementById("all-cards-content");
@@ -120,3 +129,24 @@ export const plugins_list = async () => {
     });
   }
 };
+
+/** 页面内对话框，替代阻塞式 alert()。 */
+async function showAlert(title: string, message: string): Promise<void> {
+  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = html;
+  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
+  if (!dialogBox) return;
+  document.body.appendChild(dialogBox);
+  return new Promise((resolve) => {
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement | null;
+    const close = () => {
+      dialogBox.remove();
+      resolve();
+    };
+    if (btn) btn.addEventListener("click", close);
+    else close();
+  });
+}

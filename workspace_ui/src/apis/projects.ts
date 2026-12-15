@@ -16,11 +16,18 @@ export const deleteProject = async (id: number) =>
 export const getProjectById = async (id: number) =>
   await getLib("project_get", { id });
 
+/** 把旧 SQL 片段或结构化 filter 统一为结构化 filter 对象。 */
+function toFilter(
+  where: string | Record<string, unknown>,
+): Record<string, unknown> {
+  return typeof where === "string" ? parseWhere(where) : where;
+}
+
 export const getProjects = async (
-  where = "",
+  where: string | Record<string, unknown> = "",
   order = "id DESC",
   limit?: number,
-) => await listLib("project_list", { limit: limit ?? 1000, order, filter: parseWhere(where) });
+) => await listLib("project_list", { limit: limit ?? 1000, order, filter: toFilter(where) });
 
 export const getProjectsByOrgan = async (organUid: string) =>
   await listLib("project_list", { limit: 1000, filter: { organ_uid: organUid } });
@@ -34,23 +41,25 @@ export const getProjectByUuid = async (uuid: string) =>
 export const getProjectsPage = async (
   page: number,
   pageSize: number,
-  where = "",
+  where: string | Record<string, unknown> = "",
   order = "id DESC",
 ) => {
   const data = await pageLib("project_list", {
     page,
     page_size: pageSize,
     order,
-    filter: parseWhere(where),
+    filter: toFilter(where),
   });
   return data.list;
 };
 
-export const getProjectsCount = async (where = "") => {
+export const getProjectsCount = async (
+  where: string | Record<string, unknown> = "",
+) => {
   const data = await pageLib("project_list", {
     page: 1,
     page_size: 1,
-    filter: parseWhere(where),
+    filter: toFilter(where),
   });
   return data.total;
 };

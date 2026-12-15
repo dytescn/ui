@@ -13,7 +13,7 @@ import { getDesignIcon } from "../templates.ts"
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 // ---------- 通用对话框 ----------
-async function showAlert(title: string, message: string): Promise<void> {
+export async function showAlert(title: string, message: string): Promise<void> {
   const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
   const wrapper = document.createElement('div');
   wrapper.innerHTML = html;

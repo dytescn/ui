@@ -9,6 +9,7 @@ import { getMaterialTypeList } from "../apis/type.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
+  tpl_dialog_alert,
   tpl_dialog_confirm,
   tpl_dialog_form,
   tpl_page_empty,
@@ -45,19 +46,31 @@ async function getTypeMap(): Promise<Map<string, any>> {
   return map;
 }
 
-// 监听类型筛选事件
-globalThis.addEventListener("material-type-change", (e: Event) => {
+// 监听类型筛选事件（路由重新进入时先移除旧监听，避免叠加）
+// deno-lint-ignore no-explicit-any
+const g = globalThis as any;
+if (g.__materialTypeChangeHandler) {
+  globalThis.removeEventListener("material-type-change", g.__materialTypeChangeHandler);
+}
+const onMaterialTypeChange = (e: Event) => {
   const customEvent = e as CustomEvent;
   currentTypeUid = customEvent.detail || null;
   resetAndLoad();
-});
+};
+g.__materialTypeChangeHandler = onMaterialTypeChange;
+globalThis.addEventListener("material-type-change", onMaterialTypeChange);
 
-// 监听搜索事件
-globalThis.addEventListener("material-search-change", (e: Event) => {
+// 监听搜索事件（同上）
+if (g.__materialSearchChangeHandler) {
+  globalThis.removeEventListener("material-search-change", g.__materialSearchChangeHandler);
+}
+const onMaterialSearchChange = (e: Event) => {
   const customEvent = e as CustomEvent;
   searchKeyword = customEvent.detail || "";
   resetAndLoad();
-});
+};
+g.__materialSearchChangeHandler = onMaterialSearchChange;
+globalThis.addEventListener("material-search-change", onMaterialSearchChange);
 
 /**
  * 重置状态并加载第一页
@@ -82,18 +95,13 @@ async function loadMaterials() {
   isLoading = true;
 
   try {
-    // 构建查询条件
-    const conditions: string[] = [];
-    if (searchKeyword) {
-      conditions.push(`(name LIKE '%${searchKeyword}%' OR description LIKE '%${searchKeyword}%')`);
-    }
-    if (currentTypeUid) {
-      conditions.push(`type_uid = '${currentTypeUid}'`);
-    }
-    const where = conditions.join(" AND ");
+    // 构建结构化查询条件（不再拼接 SQL 字符串）
+    const filter: Record<string, unknown> = {};
+    if (searchKeyword) filter.keyword = searchKeyword;
+    if (currentTypeUid) filter.type_uid = currentTypeUid;
 
     // 使用分页 API 获取当前页数据
-    const materials = await getMaterialFilePage(currentPage, pageSize, where);
+    const materials = await getMaterialFilePage(currentPage, pageSize, filter);
 
     if (!Array.isArray(materials) || materials.length === 0) {
       if (currentPage === 1) {
@@ -286,8 +294,29 @@ async function openDeleteDialog(uuid: string) {
       resetAndLoad(); // 刷新列表
     } catch (error) {
       console.error("删除失败:", error);
-      alert("删除失败，请重试");
+      await showAlert("删除失败", "请重试");
       confirmBtn.disabled = false;
     }
   }, { once: true });
+}
+
+/** 页面内错误对话框，替代阻塞式 alert()。 */
+async function showAlert(title: string, message: string): Promise<void> {
+  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = html;
+  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
+  if (!dialogBox) return;
+  document.body.appendChild(dialogBox);
+  return new Promise((resolve) => {
+    const btn = dialogBox.querySelector(
+      '[data-dialog-action="confirm"]',
+    ) as HTMLButtonElement | null;
+    const close = () => {
+      dialogBox.remove();
+      resolve();
+    };
+    if (btn) btn.addEventListener("click", close);
+    else close();
+  });
 }

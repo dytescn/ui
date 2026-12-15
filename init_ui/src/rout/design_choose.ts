@@ -5,6 +5,7 @@ import type { Tpl } from "@funxdata/pages/tplstype";
 import { getSoftwareList } from "../apis/designdb.ts";
 import { startSoftware } from "../apis/designsoft.ts";
 import { setSetting } from "../apis/setting.ts"; // 用于存储和清空
+import { showAlert } from "./design.ts";
 
 
 export const init_design_soft = async () => {
@@ -76,7 +77,7 @@ export const design_info = async (cur: string) => {
           popup_node.innerHTML = "";
         } catch (err) {
           console.error("启动失败:", err);
-          alert("启动失败，请确认软件已安装。");
+          await showAlert("启动失败", "请确认软件已安装。");
         }
       });
     });
