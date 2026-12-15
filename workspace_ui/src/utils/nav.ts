@@ -2,8 +2,10 @@
 export function navigate(path: string): void {
   // deno-lint-ignore no-explicit-any
   const router = (globalThis as any)["GlobalPagesRouter"];
-  if (router && typeof router.replace === "function") {
-    router.replace(path);
+  // 用 navigate 而不是 replace：同路由（如 /project → /project）需要重新加载页面模块，
+  // 并保留浏览器历史。
+  if (router && typeof router.navigate === "function") {
+    void router.navigate(path);
     return;
   }
   globalThis.location.href = path;
