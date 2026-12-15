@@ -2,7 +2,12 @@
 import { chat_form_tpl } from "../templates.ts";
 import { pickAndStoreFile, type Attachment } from "../apis/attachments.ts";
 import { sendMessage } from "../apis/cloud.ts";
-import { getModelOptions, type ModelOption } from "../apis/models.ts";
+import {
+  getModelOptions,
+  getPreferredModelId,
+  syncSelectedModel,
+  type ModelOption,
+} from "../apis/models.ts";
 import { appendMessage } from "./render_msg.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { init_slidebar } from "./slidebar.ts";
@@ -148,6 +153,8 @@ export const chat_form_init = (uid: string = "") => {
         updateModelLabel();
         renderModelOptions();
         setModelOpen(false);
+        // 同步到设置 ai_supplier（与基础配置的模型选择保持对应）
+        void syncSelectedModel(model.id);
       });
       modelListEl.appendChild(li);
     }
@@ -174,10 +181,24 @@ export const chat_form_init = (uid: string = "") => {
     }
     g.__chatFormOutsideHandler = closeOnOutside;
     document.addEventListener("click", closeOnOutside);
-    getModelOptions().then((options) => {
-      modelOptions = options.some((o) => o.id === currentModel.id)
-        ? options
-        : [currentModel, ...options];
+    getModelOptions().then(async (options) => {
+      modelOptions = options;
+      const hasCurrent = Boolean(currentModel.id) &&
+        options.some((o) => o.id === currentModel.id);
+      if (!hasCurrent) {
+        // 优先恢复设置中的模型选择（基础配置 → AI 对话供应商），否则取第一个
+        const preferredId = await getPreferredModelId();
+        const preferred = options.find((o) => o.id === preferredId) ?? options[0];
+        if (preferred) {
+          currentModel = preferred;
+          try {
+            localStorage.setItem("chat_ui.model", JSON.stringify(currentModel));
+          } catch {
+            // 忽略存储失败
+          }
+        }
+      }
+      updateModelLabel();
       renderModelOptions();
     });
   }
