@@ -71,6 +71,28 @@ export async function getSiliconModelConfigs(): Promise<SiliconModelConfig[]> {
   }
 }
 
+/** 对话页模型下拉最多显示的选项数。 */
+const CHAT_MODEL_SELECTION_MAX = 3;
+
+/** 读取设置中的「对话页模型选择」（按顺序的 option id 列表，最多 3 个）。 */
+export async function getChatModelSelection(): Promise<string[]> {
+  try {
+    const data = await infoCall<{ value?: string }>("info_get", {
+      key: "chat_model_selection",
+    });
+    const raw = data?.value ?? "";
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((x) => typeof x === "string" && x.trim())
+      .map((x) => String(x).trim())
+      .slice(0, CHAT_MODEL_SELECTION_MAX);
+  } catch {
+    return [];
+  }
+}
+
 /** 读取设置中当前选择的模型（ai_supplier，可能是 siliconflow_t2t:<配置 id>）。 */
 export async function getPreferredModelId(): Promise<string> {
   try {
@@ -140,5 +162,15 @@ export const getModelOptions = async (): Promise<ModelOption[]> => {
     });
   }
 
-  return options.length > 0 ? options : DEFAULT_MODELS;
+  // 3) 按设置「对话页模型选择」排序并限制最多 3 个；未配置时取前 3 个
+  const selection = await getChatModelSelection();
+  const ordered: ModelOption[] = [];
+  for (const id of selection) {
+    const found = options.find((o) => o.id === id);
+    if (found && !ordered.some((o) => o.id === id)) ordered.push(found);
+    if (ordered.length >= CHAT_MODEL_SELECTION_MAX) break;
+  }
+  if (ordered.length > 0) return ordered;
+  if (options.length > 0) return options.slice(0, CHAT_MODEL_SELECTION_MAX);
+  return DEFAULT_MODELS;
 };

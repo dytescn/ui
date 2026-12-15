@@ -15,6 +15,11 @@ import {
   type SiliconModelConfig,
 } from "./silicon_models.ts";
 import {
+  CHAT_MODEL_SELECTION_KEY,
+  loadChatModelSelection,
+  showChatModelSelectionDialog,
+} from "./chat_model_selection.ts";
+import {
   tpl_dialog_alert,
   tpl_dialog_form,
 } from "@funxdata/template/uicomps";
@@ -292,6 +297,9 @@ const SUPPLIER_UUIDS: Record<string, string> = {
 /** 当前分类渲染时缓存的硅基模型参数配置。 */
 let siliconConfigsCache: SiliconModelConfig[] = [];
 
+/** 当前分类渲染时缓存的对话页模型选择（按顺序的 option id）。 */
+let chatModelSelectionCache: string[] = [];
+
 /** 把描述中的 `name=uuid` 映射串替换为友好说明，不把 uuid 展示给用户。 */
 function displayDescription(desc?: string): string {
   if (!desc) return "";
@@ -438,6 +446,17 @@ function formatSettingValue(item: SettingItem): string {
       siliconConfigsCache.map((c) => c.name || c.model).join("、")
     }`;
   }
+  if (item.key === CHAT_MODEL_SELECTION_KEY) {
+    if (chatModelSelectionCache.length === 0) {
+      return "未配置（对话页默认显示前 3 个模型）";
+    }
+    return chatModelSelectionCache.map((id) => {
+      const colon = id.indexOf(":");
+      const cfgId = colon > 0 ? id.slice(colon + 1) : id;
+      const cfg = siliconConfigsCache.find((c) => c.id === cfgId);
+      return cfg ? (cfg.name || cfg.model) : id;
+    }).join(" → ");
+  }
   if (item.value_type === "secret") {
     return item.value ? "已设置（****）" : "未设置";
   }
@@ -468,9 +487,12 @@ async function renderCategoryContent(category: string) {
   const result = await getSettingsByCategory(category, 1, 100);
   console.log(`[info] 分类 ${category} 配置:`, result);
 
-  // 基础（ai_supplier 下拉）与硅基配置需要读取已保存的模型参数
+  // 基础（ai_supplier 下拉 / 对话页模型选择）与硅基配置需要读取已保存的模型参数
   if (category === "base" || category === "silicon_info") {
     siliconConfigsCache = await loadSiliconModelConfigs().catch(() => []);
+  }
+  if (category === "base") {
+    chatModelSelectionCache = await loadChatModelSelection().catch(() => []);
   }
 
   const items: SettingItem[] = [...result.list];
@@ -486,6 +508,19 @@ async function renderCategoryContent(category: string) {
       category: "silicon_info",
       description:
         "为每个模型保存一套参数；保存后可在「基础 → AI 对话供应商」的模型选择中选择",
+    });
+  }
+  if (
+    category === "base" &&
+    !items.some((item) => item.key === CHAT_MODEL_SELECTION_KEY)
+  ) {
+    items.push({
+      key: CHAT_MODEL_SELECTION_KEY,
+      title: "对话页模型选择",
+      value: JSON.stringify(chatModelSelectionCache),
+      value_type: "json",
+      category: "base",
+      description: "选择对话页模型下拉显示的模型（最多 3 个）并排序",
     });
   }
 
@@ -525,6 +560,13 @@ function bindEditButtons() {
     // 硅基模型参数：打开模型管理对话框（新增 / 覆盖 / 删除每个模型的参数）
     if (key === SILICON_SETTING_KEY) {
       await showSiliconModelsDialog();
+      await renderCategoryContent(currentCategory);
+      return;
+    }
+
+    // 对话页模型选择：选择最多 3 个模型并排序
+    if (key === CHAT_MODEL_SELECTION_KEY) {
+      await showChatModelSelectionDialog();
       await renderCategoryContent(currentCategory);
       return;
     }
