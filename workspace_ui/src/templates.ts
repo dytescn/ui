@@ -17,6 +17,9 @@ import {
   tpl_vg_tabs,
 } from "@funxdata/template/uicomps";
 
+/** 内置默认封面（SVG data URI），cover 为空时使用，避免请求 /assets/imgs/default-cover.png 404。 */
+export const DEFAULT_COVER = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMzIwIDIwMCI+CjxkZWZzPgo8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZWVmMmZmIi8+PHN0b3Agb2Zmc2V0PSIwLjU1IiBzdG9wLWNvbG9yPSIjZGJlYWZlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTBmMmZlIi8+CjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIyMDAiIGZpbGw9InVybCgjZykiLz4KPGNpcmNsZSBjeD0iMjU2IiBjeT0iNDYiIHI9IjM0IiBmaWxsPSIjYmZkYmZlIiBvcGFjaXR5PSIwLjY1Ii8+CjxjaXJjbGUgY3g9IjQ4IiBjeT0iMTY0IiByPSI0NiIgZmlsbD0iI2M3ZDJmZSIgb3BhY2l0eT0iMC41NSIvPgo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBvcGFjaXR5PSIwLjc1Ij4KPHBhdGggZD0iTTExMiA3MmgzNGwxMiAxNGg1MGE4IDggMCAwIDEgOCA4djQwYTggOCAwIDAgMS04IDhoLTk2YTggOCAwIDAgMS04LThWODBhOCA4IDAgMCAxIDgtOHoiLz4KPC9nPgo8ZyBmaWxsPSIjNjQ3NDhiIiBvcGFjaXR5PSIwLjU1Ij4KPHJlY3QgeD0iMTI4IiB5PSIxMDYiIHdpZHRoPSI2NCIgaGVpZ2h0PSI2IiByeD0iMyIvPgo8cmVjdCB4PSIxMjgiIHk9IjEyMCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjYiIHJ4PSIzIi8+CjwvZz4KPC9zdmc+";
+
 export const templates: Record<string, string> = {
   tpl_action,
   tpl_add_card,
@@ -72,6 +75,16 @@ export const project_tpl = `
 
 export const workspace_tpl = `
 <div class="tpl-page" data-page="workspace">
+  <style>
+    .workspace-design-card{cursor:pointer;}
+    .workspace-design-card .tpl-card-fileicon{position:absolute;left:.5rem;top:.5rem;z-index:2;width:2rem;height:2rem;padding:.25rem;border-radius:.5rem;background:rgba(255,255,255,.94);box-shadow:0 2px 6px rgba(0,0,0,.14);}
+    .workspace-design-card .tpl-card-fileicon svg{width:100%;height:100%;display:block;}
+    .workspace-card-menu{position:absolute;right:0;top:2.1rem;min-width:7rem;padding:.25rem;background:#fff;border:1px solid #e5e7eb;border-radius:.5rem;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:3;}
+    .workspace-card-menu[hidden]{display:none;}
+    .workspace-card-menu button{display:block;width:100%;padding:.375rem .625rem;border:0;border-radius:.375rem;background:transparent;font-size:.8125rem;text-align:left;cursor:pointer;}
+    .workspace-card-menu button:hover{background:#f3f4f6;}
+    .workspace-card-menu button[data-action="deleteFile"]{color:#dc2626;}
+  </style>
   <%~ include("tpl_page_header", { title: it.project.name }) %>
 
   <div class="tpl-page-toolbar">
@@ -81,8 +94,7 @@ export const workspace_tpl = `
     ] }) %>
 
     <div class="tpl-toolbar-right">
-      <ul class="vg-breadcrumbs" fxtag="file_bar"></ul>
-      <%~ include("tpl_action", { key: "design_file_add", icon: "icon-plus", size: "xl" }) %>
+      <%~ include("tpl_action", { key: "design_file_add", icon: "icon-plus", title: "添加文件", size: "md" }) %>
     </div>
   </div>
 
@@ -91,24 +103,81 @@ export const workspace_tpl = `
       <div id="design-files" class="tpl-grid overflow-y set-scrollbar"></div>
     </section>
   </div>
+  <div id="workspace_versions_root"></div>
 </div>
 `;
 
 // ---- 由 src/view/card.ts 迁入 ----
 export const workspace_design_card_tpl = `
 <% it.designfiles.forEach(function(rowitem){ %>
-  <%~ include("tpl_design_card", {
-    uuid: rowitem.uuid,
-    name: rowitem.name,
-    cover: '/assets/' + (rowitem.cover || 'default-cover.png'),
-    icon_svg: rowitem.icon_svg,
-    updated_at_display: rowitem.updated_at_display,
-    actions: [
-      { key: 'viewImage', title: '编辑文件', variant: 'info', size: 'sm' },
-      { key: 'viewSteps', title: '查看版本', variant: 'info', size: 'sm' }
-    ]
-  }) %>
+  <% var cover = rowitem.cover ? ('/assets/' + rowitem.cover) : '${DEFAULT_COVER}'; %>
+  <div class="tpl-card workspace-design-card" data-uuid="<%= rowitem.uuid %>" data-name="<%= rowitem.name %>" data-action="openFile">
+    <div class="tpl-card-cover" style="background-image:url('<%= cover %>')">
+      <span class="tpl-card-fileicon"><%~ rowitem.icon_svg %></span>
+    </div>
+    <div class="tpl-card-body">
+      <div class="tpl-card-main">
+        <p class="tpl-card-name" title="<%= rowitem.name %>"><%= rowitem.name %></p>
+        <p class="tpl-card-meta">更新于：<span><%= rowitem.updated_at_display || '' %></span></p>
+      </div>
+    </div>
+    <div class="tpl-card-tools">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-action="viewSteps" title="查看版本" aria-label="查看版本">
+        <i class="vg-icon icon-history"></i>
+      </button>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-action="cardMenu" title="更多操作" aria-label="更多操作" aria-expanded="false">
+        <i class="vg-icon icon-dots"></i>
+      </button>
+      <div class="workspace-card-menu" data-role="card-menu" hidden>
+        <button type="button" data-action="deleteFile">删除文件</button>
+      </div>
+    </div>
+  </div>
 <% }) %>
+`;
+
+/** 版本抽屉：右侧原生 dialog 抽屉展示项目或单个设计文件的版本更新历史。 */
+export const workspace_versions_drawer_tpl = `
+<dialog class="vg-drawers vg-drawers--end" data-workspace-drawer="versions"
+        id="workspace-versions-drawer" aria-labelledby="workspace-versions-title"
+        data-drawer-backdrop="true" data-drawer-keyboard="true" data-drawer-scroll="false">
+    <div class="vg-drawers-header">
+      <h5 class="vg-drawers-title" id="workspace-versions-title">版本更新</h5>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-drawer-close aria-label="关闭">
+        <i class="vg-icon icon-close" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="vg-drawers-body" id="workspace_versions_body"></div>
+    <div class="vg-drawers-footer">
+      <button class="vg-btn btn-size-sm" type="button" data-versions-action="refresh">刷新</button>
+      <button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>
+    </div>
+</dialog>
+`;
+
+export const workspace_version_list_tpl = `
+<% if (!it.versions || it.versions.length === 0) { %>
+  <div class="tpl-page-empty" style="padding:24px 0;text-align:center;color:#64748b;">
+    <p style="margin:0 0 4px;font-size:14px;">暂无版本更新记录</p>
+    <p style="margin:0;font-size:12px;">保存设计文件后会自动生成版本</p>
+  </div>
+<% } else { %>
+  <% it.versions.forEach(function(v){ %>
+    <div class="vg-drawers-module">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <% if (v.cover) { %>
+          <img src="/assets/<%= v.cover %>" alt="" style="width:56px;height:36px;object-fit:cover;border-radius:6px;flex:0 0 auto;">
+        <% } %>
+        <div style="min-width:0;flex:1;">
+          <p class="vg-drawers-module-title" style="margin:0;"><%= v.design_name || '设计文件' %> · <%= v.name || '版本' %></p>
+          <p style="margin:2px 0 0;font-size:12px;color:#64748b;">更新时间：<%= v.created_at || '' %></p>
+        </div>
+      </div>
+      <% if (v.logs) { %><p style="margin:0;font-size:12px;color:#475569;"><%= v.logs %></p><% } %>
+      <% if (v.fuid) { %><p style="margin:0;font-size:12px;color:#94a3b8;word-break:break-all;">ostfil：<%= v.fuid %></p><% } %>
+    </div>
+  <% }) %>
+<% } %>
 `;
 
 // ---- 由 src/view/create.ts 迁入 ----
@@ -181,7 +250,7 @@ export const project_card_tpl = `
     <%~ include("tpl_project_card", {
       uuid: rowitem.uuid || '',
       name: rowitem.name || '未命名',
-      cover: rowitem.cover || '/assets/imgs/default-cover.png',
+      cover: rowitem.cover || '${DEFAULT_COVER}',
       icon: 'https://book.funxdata.com/public/img/webmanage/AI.png',
       updated_at: rowitem.updated_at ? new Date(rowitem.updated_at).toLocaleString() : ''
     }) %>
@@ -202,7 +271,7 @@ export const workspace_setting_tpl = `
       key: "setup_avator",
       title: "项目封面",
       description: "支持 2M 以内的 JPG PNG 图片格式",
-      avatar: it.projectinfo.cover || "",
+      avatar: it.projectinfo.cover || "${DEFAULT_COVER}",
       accept: ".jpeg,.jpg,.png",
       button: { key: "avator_edit", id: "avator_edit", title: "上传封面", size: "md" }
     },

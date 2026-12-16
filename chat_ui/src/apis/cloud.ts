@@ -9,6 +9,15 @@ export interface ChatReply {
   content_html: string;
 }
 
+export interface OutgoingFile {
+  uuid: string;
+  name: string;
+  size: number;
+  extra: string;
+  /** 本地原始路径：供本地插件处理，云端不使用 */
+  path: string;
+}
+
 interface DetailMessage {
   role: string;
   content: string;
@@ -28,12 +37,13 @@ interface DialogueDetail {
 export async function sendMessage(
   sessionId: string,
   userContent: string,
-  options?: { title?: string; pluginUuid?: string },
+  options?: { title?: string; pluginUuid?: string; files?: OutgoingFile[] },
 ): Promise<ChatReply> {
   const payload: Record<string, unknown> = { prompt: userContent };
   if (sessionId) payload.uuid = sessionId;
   if (options?.title) payload.title = options.title;
   if (options?.pluginUuid) payload.plugin_uuid = options.pluginUuid;
+  if (options?.files?.length) payload.files = options.files;
 
   const sent = await callChatllm<{ uuid: string; created: boolean }>("chat", payload);
 

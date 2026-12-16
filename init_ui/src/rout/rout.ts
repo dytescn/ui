@@ -5,7 +5,8 @@ import { get_router_info } from "../apis/route.ts";
 // 子包的路由脚本需要配套样式；基础样式由 defaults.ts 统一加载。
 // pages 的 Route.loadLinks 会在进入路由前插入，离开路由时移除。
 const ROUTE_LINKS: Array<[string, string[]]> = [
-  ["/chat_ui/", ["/stylesheet/funxchat.css"]],
+  // 对话页：funxchat 负责聊天布局，funxmark 提供 AI 回复的 Markdown 排版（.markdown-body）
+  ["/chat_ui/", ["/stylesheet/funxchat.css", "/stylesheet/funxmark.css"]],
 ];
 
 export const rout_init = async () => {

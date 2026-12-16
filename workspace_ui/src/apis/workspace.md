@@ -81,6 +81,7 @@ name	TEXT		文件名称
 description	TEXT		文件描述
 create_by	TEXT	INDEX	创建人
 cover	TEXT		封面图地址
+fuid	TEXT		主文件 ostfil 存储编号
 created_at	DATETIME	NOT NULL	创建时间
 updated_at	DATETIME	NOT NULL	更新时间
 7. 设计文件类型表 design_types

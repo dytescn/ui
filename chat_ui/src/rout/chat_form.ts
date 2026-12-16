@@ -1,8 +1,8 @@
 // rout/chat_form.ts
 import { chat_form_tpl } from "../templates.ts";
-import { pickAndStoreFile, type Attachment } from "../apis/attachments.ts";
+import { deleteStoredFile, pickAndStoreFile, storeFile, type Attachment } from "../apis/attachments.ts";
 import { sendMessage } from "../apis/cloud.ts";
-import { appendMessage } from "./render_msg.ts";
+import { appendMessage, removeMessage } from "./render_msg.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { init_slidebar } from "./slidebar.ts";
 import { tpl_alert } from "@funxdata/template/uicomps";
@@ -30,7 +30,9 @@ export const chat_form_init = (uid: string = "") => {
   const addAttachmentBtn = footer.querySelector(
     "[data-chat-action=\"attach\"]",
   ) as HTMLButtonElement | null;
+  const composer = footer.querySelector(".tpl-chat-composer") as HTMLElement | null;
   let pickingAttachment = false;
+  let inputController: { refresh: () => void } | null = null;
 
   const formatSize = (size: number): string => {
     if (size < 1024) return `${size} B`;
@@ -39,9 +41,9 @@ export const chat_form_init = (uid: string = "") => {
   };
 
   const renderAttachments = () => {
-    if (!attachmentsNode) return;
-    attachmentsNode.innerHTML = "";
-    attachments.forEach((item, index) => {
+    if (attachmentsNode) {
+      attachmentsNode.innerHTML = "";
+      attachments.forEach((item, index) => {
       const card = document.createElement("div");
       card.className =
         "tpl-chat-attachment flex items-center gap-2 p-2 border rounded-lg";
@@ -65,13 +67,21 @@ export const chat_form_init = (uid: string = "") => {
       remove.setAttribute("aria-label", "移除附件");
       remove.innerHTML = '<i class="vg-icon icon-close" aria-hidden="true"></i>';
       remove.addEventListener("click", () => {
-        attachments.splice(index, 1);
+        const [removed] = attachments.splice(index, 1);
         renderAttachments();
+        // 移除卡片时同步清理 ostfil 存储，避免 storage/<uuid>/ 残留。
+        if (removed?.uuid) {
+          void deleteStoredFile(removed.uuid).catch((err) => {
+            console.warn("[chat_form] 清理附件存储失败:", err);
+          });
+        }
       });
 
-      card.append(icon, name, size, remove);
-      attachmentsNode.appendChild(card);
-    });
+        card.append(icon, name, size, remove);
+        attachmentsNode.appendChild(card);
+      });
+    }
+    inputController?.refresh();
   };
 
   if (addAttachmentBtn) {
@@ -95,6 +105,69 @@ export const chat_form_init = (uid: string = "") => {
       }
     });
   }
+
+  // ---------- 拖拽上传附件 ----------
+  /** 高亮输入区：拖动文件进入 / 离开 / 释放时调用。 */
+  const setDragging = (active: boolean) => {
+    composer?.classList.toggle("is-dragover", active);
+  };
+
+  /** 把本地文件路径逐个交给 ostfil 存储，与点击附件按钮走同一条链路。 */
+  const addStoredPaths = async (paths: string[]) => {
+    if (paths.length === 0) return;
+    for (const path of paths) {
+      try {
+        const item = await storeFile(path);
+        attachments.push(item);
+        renderAttachments();
+      } catch (err) {
+        console.error("[chat_form] 拖拽上传附件失败:", err);
+        const msg = err instanceof Error ? err.message : String(err);
+        await showAlert("上传附件失败", `${path}\n${msg || "未知错误"}`);
+      }
+    }
+  };
+
+  // Piksel 桌面端接管系统文件拖放后派发的事件：携带真实本地路径。
+  window.addEventListener("piksel:drag-drop", (event) => {
+    const detail = (event as CustomEvent<{ kind?: string; paths?: string[] }>).detail;
+    if (!detail) return;
+    if (detail.kind === "enter") {
+      setDragging(true);
+    } else if (detail.kind === "leave") {
+      setDragging(false);
+    } else if (detail.kind === "drop") {
+      setDragging(false);
+      void addStoredPaths(detail.paths ?? []);
+    }
+  });
+
+  // 浏览器预览等非 Piksel 环境的兜底：标准 HTML5 拖放（File 对象带 path 时可用）。
+  const hasFiles = (event: DragEvent) =>
+    Array.from(event.dataTransfer?.types ?? []).includes("Files");
+  footer.addEventListener("dragover", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    setDragging(true);
+  });
+  footer.addEventListener("dragleave", (event) => {
+    if (!hasFiles(event)) return;
+    setDragging(false);
+  });
+  footer.addEventListener("drop", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    setDragging(false);
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    const paths = files
+      .map((file) => (file as File & { path?: string }).path)
+      .filter((path): path is string => typeof path === "string" && path.length > 0);
+    if (paths.length > 0) {
+      void addStoredPaths(paths);
+    } else if (files.length > 0) {
+      void showAlert("上传附件失败", "当前环境无法读取文件路径，请使用附件按钮选择文件");
+    }
+  });
 
   // 对话框不再提供模型选择：模型属于插件调用 cloud_api 的一种选择，统一在设置中配置。
   const isFirstSend = !uid;
@@ -131,55 +204,120 @@ export const chat_form_init = (uid: string = "") => {
     document.getElementById("chat-send-error")?.remove();
   };
 
+  /** 当前附件 → 随消息发送的 ostfil 元数据（不发送本机路径）。 */
+  const outgoingFiles = () =>
+    attachments.map(({ uuid, name, size, extra, path }) => ({
+      uuid,
+      name,
+      size,
+      extra,
+      path,
+    }));
+
+  const clearAttachments = () => {
+    attachments.splice(0, attachments.length);
+    renderAttachments();
+  };
+
   const handleSend = async (text: string) => {
     clearInlineError();
+    const files = outgoingFiles();
+
     // 首次发送：chatllm 自动新建对话，成功后跳转到该对话。
     if (!uid) {
-      const reply = await sendMessage("", text, {
-        title: text.slice(0, 30),
+      const title = text.slice(0, 30) || files[0]?.name || "新对话";
+      appendMessage({
+        role: "user",
+        content: text,
+        html: undefined,
+        files,
+        messageId: `local-user-${Date.now()}`,
       });
-      navigate(`/chat?uid=${reply.uuid}`);
+      const loadingId = `local-loading-${Date.now()}`;
+      appendMessage({
+        role: "assistant",
+        content: "正在思考…",
+        messageId: loadingId,
+      });
+      try {
+        const reply = await sendMessage("", text, { title, files });
+        removeMessage(loadingId);
+        navigate(`/chat?uid=${reply.uuid}`);
+      } catch (err) {
+        removeMessage(loadingId);
+        throw err;
+      }
       return;
     }
 
-    // 续聊：先把用户消息放进 DOM，再等 chatllm 返回 assistant 回复。
+    // 续聊：先把用户消息（含附件）放进 DOM，再显示思考占位并等 chatllm 返回。
     appendMessage({
       role: "user",
       content: text,
       html: undefined,
+      files,
       messageId: `local-user-${Date.now()}`,
     });
 
-    const reply = await sendMessage(uid, text);
-
+    const loadingId = `local-loading-${Date.now()}`;
     appendMessage({
       role: "assistant",
-      content: reply.content,
-      html: reply.content_html || undefined,
-      messageId: `local-assistant-${Date.now()}`,
+      content: "正在思考…",
+      messageId: loadingId,
     });
 
-    init_slidebar(uid);
+    try {
+      const reply = await sendMessage(uid, text, { files });
+      removeMessage(loadingId);
+      appendMessage({
+        role: "assistant",
+        content: reply.content,
+        html: reply.content_html || undefined,
+        messageId: `local-assistant-${Date.now()}`,
+      });
+      clearAttachments();
+      init_slidebar(uid);
+    } catch (err) {
+      removeMessage(loadingId);
+      throw err;
+    }
   };
 
-  initChatInput(footer, {
-    onSend: async (text) => {
-      try {
-        await handleSend(text);
-      } catch (err) {
-        console.error("[chat_form] 发送失败，详细错误:", err);
-        const errorMsg = describeSendError(err);
-        if (isFirstSend) {
-          showInlineError(errorMsg);
-        } else {
-          appendMessage({
-            role: "assistant",
-            content: errorMsg,
-            messageId: "error-" + Date.now(),
-          });
-        }
-        throw err;
+  const sendWithErrorHandling = async (text: string) => {
+    try {
+      await handleSend(text);
+    } catch (err) {
+      console.error("[chat_form] 发送失败，详细错误:", err);
+      const errorMsg = describeSendError(err);
+      if (isFirstSend) {
+        showInlineError(errorMsg);
+      } else {
+        appendMessage({
+          role: "assistant",
+          content: errorMsg,
+          messageId: "error-" + Date.now(),
+        });
       }
+      throw err;
+    }
+  };
+
+  inputController = initChatInput(footer, {
+    canSend: () => attachments.length > 0,
+    onSend: async (text) => {
+      await sendWithErrorHandling(text);
     },
   });
+
+  // workspace 点击文件跳转过来：自动创建新对话并发送一条消息（只执行一次）
+  const params = new URLSearchParams(globalThis.location.search);
+  const autoSendText = params.get("autoSend");
+  if (!uid && autoSendText && autoSendText.trim()) {
+    const prompt = autoSendText.trim();
+    params.delete("autoSend");
+    const query = params.toString();
+    const nextUrl = `${globalThis.location.pathname}${query ? `?${query}` : ""}${globalThis.location.hash}`;
+    globalThis.history.replaceState(globalThis.history.state, "", nextUrl);
+    void sendWithErrorHandling(prompt).catch(() => {});
+  }
 };

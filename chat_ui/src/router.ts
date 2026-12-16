@@ -34,7 +34,7 @@ const GlobalPagesRoute =(globalThis as any)["GlobalPagesRouter"] as PagesRouterI
       if (child.url && rout) {
         rout.loadjs = child.url;
         // chat 专属样式随路由加载；funxui.css / ic.css 作为基础样式留在 index.html。
-        rout.loadLinks = ["/stylesheet/funxchat.css"];
+        rout.loadLinks = ["/stylesheet/funxchat.css", "/stylesheet/funxmark.css"];
       }
     }
  }

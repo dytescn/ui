@@ -1,7 +1,21 @@
 // src/route/workspace_list.ts
-import { workspace_design_card_tpl } from "../templates.ts";
-import { getDesignFilesByProject } from "../apis/designFiles.ts";
+import {
+  workspace_design_card_tpl,
+  workspace_version_list_tpl,
+  workspace_versions_drawer_tpl,
+} from "../templates.ts";
+import {
+  deleteDesignFileByUuid,
+  getDesignFilesByProject,
+  openDesignFile,
+} from "../apis/designFiles.ts";
+import {
+  deleteDesignVersion,
+  getDesignVersionHistory,
+  getDesignVersionsByDesign,
+} from "../apis/designVersions.ts";
 import { getDesignIconByExtension } from "../templates.ts"; // 改为扩展名匹配
+import { navigate } from "../utils/nav.ts";
 import {
   getCurrentDesignInfo,
   saveCurrentDesignToWorkspace,
@@ -56,6 +70,72 @@ async function renderDesignFiles(container: HTMLElement, projectUid: string) {
   }
 }
 
+// ---------- 版本抽屉 ----------
+interface VersionDrawerState {
+  projectUid: string;
+  designUid?: string;
+}
+
+let versionDrawerState: VersionDrawerState | null = null;
+
+function isVersionsDrawerOpen(): boolean {
+  return !!document.querySelector('[data-workspace-drawer="versions"]');
+}
+
+async function loadVersionHistory() {
+  const body = document.getElementById("workspace_versions_body");
+  if (!body || !versionDrawerState) return;
+  const { projectUid, designUid } = versionDrawerState;
+  body.innerHTML = `<p style="color:#64748b;font-size:13px;">版本加载中…</p>`;
+  try {
+    const versions = await getDesignVersionHistory(projectUid, designUid);
+    body.innerHTML = await TplToHtml.renderString(workspace_version_list_tpl, {
+      versions,
+    });
+  } catch (error) {
+    console.error("加载版本历史失败:", error);
+    body.innerHTML = `<p style="color:#dc2626;font-size:13px;">版本加载失败，请重试</p>`;
+  }
+}
+
+async function openVersionsDrawer(projectUid: string, designUid?: string) {
+  versionDrawerState = { projectUid, designUid };
+  const root = document.getElementById("workspace_versions_root") ??
+    document.body;
+  if (!isVersionsDrawerOpen()) {
+    root.innerHTML = await TplToHtml.renderString(workspace_versions_drawer_tpl, {});
+    const dialog = root.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
+    dialog?.addEventListener("click", (event) => {
+      if (event.target === dialog) closeVersionsDrawer();
+    });
+    dialog?.addEventListener("close", () => {
+      versionDrawerState = null;
+      if (root.querySelector("dialog.vg-drawers") === dialog) root.innerHTML = "";
+    });
+    root.querySelectorAll("[data-drawer-close]").forEach((node) => {
+      node.addEventListener("click", () => closeVersionsDrawer());
+    });
+    root.querySelector('[data-versions-action="refresh"]')?.addEventListener(
+      "click",
+      () => loadVersionHistory(),
+    );
+    if (dialog) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+  }
+  await loadVersionHistory();
+}
+
+function closeVersionsDrawer() {
+  versionDrawerState = null;
+  const root = document.getElementById("workspace_versions_root");
+  const dialog = root?.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
+  if (dialog?.open) dialog.close();
+  if (root) root.innerHTML = "";
+  else document.querySelector('[data-workspace-drawer="versions"]')?.remove();
+}
+
 // ---------- 主入口 ----------
 export const workspace_list = async (projectUid: string) => {
   const container = document.getElementById("design-files");
@@ -63,11 +143,105 @@ export const workspace_list = async (projectUid: string) => {
 
   const addBtn = document.querySelector(
     '[data-action="design_file_add"]',
-  ) as HTMLElement;
-  addBtn.addEventListener("click", () => designfile_add(projectUid));
+  ) as HTMLElement | null;
+  addBtn?.addEventListener("click", () => designfile_add(projectUid));
+
+  // 卡片操作：查看版本 / 展开操作菜单 / 删除文件
+  container.onclick = async (event) => {
+    const target = event.target as HTMLElement | null;
+    const actionEl = target?.closest("[data-action]") as HTMLElement | null;
+    if (!actionEl) return;
+    const action = actionEl.getAttribute("data-action") || "";
+    const card = actionEl.closest(".tpl-card") as HTMLElement | null;
+    const designUid = card?.getAttribute("data-uuid") || undefined;
+
+    if (action === "openFile") {
+      // 卡片内操作栏（版本 / 更多菜单）不触发打开文件
+      if (target?.closest(".tpl-card-tools")) return;
+      const designName = card?.getAttribute("data-name") ||
+        card?.querySelector(".tpl-card-name")?.textContent?.trim() ||
+        "文件";
+      if (designUid) await openDesignFileAndChat(designUid, designName);
+      return;
+    }
+
+    if (action === "cardMenu") {
+      event.stopPropagation();
+      const menu = card?.querySelector('[data-role="card-menu"]') as HTMLElement | null;
+      const willOpen = !!menu && menu.hidden;
+      closeCardMenus();
+      if (menu && willOpen) {
+        menu.hidden = false;
+        actionEl.setAttribute("aria-expanded", "true");
+      }
+      return;
+    }
+
+    if (action === "viewSteps") {
+      closeCardMenus();
+      openVersionsDrawer(projectUid, designUid);
+      return;
+    }
+
+    if (action === "deleteFile") {
+      closeCardMenus();
+      if (!designUid) return;
+      const confirmed = await showConfirm(
+        "确定要删除该文件吗？删除后文件与版本记录将不可恢复。",
+        "删除文件",
+      );
+      if (!confirmed) return;
+      try {
+        const versions = await getDesignVersionsByDesign(designUid);
+        await Promise.all(versions.map((v: any) => deleteDesignVersion(v.id)));
+        await deleteDesignFileByUuid(designUid);
+        await renderDesignFiles(container, projectUid);
+      } catch (error: any) {
+        console.error("删除设计文件失败:", error);
+        await showConfirm(`删除失败: ${error?.message || error}`, "错误");
+      }
+    }
+  };
+
+  // 点击页面其他区域时收起卡片操作菜单
+  if (!cardMenuCloseBound) {
+    cardMenuCloseBound = true;
+    document.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-action="cardMenu"]')) closeCardMenus();
+    });
+  }
 
   await renderDesignFiles(container, projectUid);
 };
+
+let cardMenuCloseBound = false;
+let openingDesign = false;
+
+/** 点击文件卡片：打开对应软件 → 新建对话并自动发送「开始编辑 xx 文件了。」 */
+async function openDesignFileAndChat(designUid: string, designName: string) {
+  if (openingDesign) return;
+  openingDesign = true;
+  try {
+    await openDesignFile(designUid);
+  } catch (error: any) {
+    console.error("打开设计文件失败:", error);
+    await showConfirm(`打开文件失败: ${error?.message || error}`, "错误");
+  } finally {
+    openingDesign = false;
+  }
+  const message = `开始编辑 ${designName} 文件了。`;
+  navigate(`/chat?autoSend=${encodeURIComponent(message)}`);
+}
+
+function closeCardMenus() {
+  document.querySelectorAll('[data-role="card-menu"]').forEach((node) => {
+    (node as HTMLElement).hidden = true;
+  });
+  document.querySelectorAll('[data-action="cardMenu"]').forEach((node) => {
+    node.setAttribute("aria-expanded", "false");
+  });
+}
 
 // ---------- 点击“添加设计文件” ----------
 const designfile_add = async (projectUid: string) => {

@@ -85,8 +85,86 @@ export const patchPlugin = (
     status?: string;
     cover?: string;
     mask?: number;
+    name?: string;
+    desc?: string;
   },
 ) => callPluginLib<{ updated: boolean }>("patch_plugins", { uuid, ...data });
+
+/** 扫描本地已安装的软件 / 库并登记到 plugins 表（libary sys / plugins / apps）。 */
+export const syncInstalledPlugins = () =>
+  callPluginLib<{
+    added: number;
+    updated: number;
+    skipped: number;
+    items: { uuid: string; name: string; status: string }[];
+  }>("sync_installed_plugins", {});
+
+// 2.1 技能（designdb skills 集合）
+export interface SkillSummary {
+  id: string;
+  plugin_uuid?: string;
+  name?: string;
+  description?: string;
+  category?: string;
+  trigger?: string;
+  is_system?: number;
+  is_enabled?: number;
+  sort?: number;
+  version?: number;
+  [key: string]: unknown;
+}
+
+export interface SkillDetail extends SkillSummary {
+  content?: string;
+  params_schema?: Record<string, unknown>;
+}
+
+export interface SkillListResult {
+  list: SkillSummary[];
+  total: number;
+  page: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export const getSkills = (params: { plugin_uuid?: string; page?: number; page_size?: number } = {}) =>
+  callPluginLib<SkillListResult>("get_skills", params);
+
+export const getSkill = (id: string) =>
+  callPluginLib<SkillDetail>("get_skill", { id });
+
+export const postSkill = (data: {
+  id: string;
+  plugin_uuid: string;
+  name: string;
+  category: string;
+  description?: string;
+  content?: string;
+  trigger?: string;
+  params_schema?: Record<string, unknown>;
+  is_enabled?: boolean | number;
+  is_system?: boolean | number;
+  sort?: number;
+}) => callPluginLib<SkillDetail>("post_skills", data);
+
+export const updateSkill = (
+  id: string,
+  data: {
+    name?: string;
+    description?: string;
+    category?: string;
+    content?: string;
+    trigger?: string;
+    params_schema?: Record<string, unknown>;
+    is_enabled?: boolean | number;
+    is_system?: boolean | number;
+    sort?: number;
+  },
+) => callPluginLib<SkillDetail>("update_skills", { id, ...data });
+
+export const deleteSkill = (id: string) =>
+  callPluginLib<{ id: string; deleted: boolean }>("delete_skills", { id });
 
 export const removePlugin = (uuid: string) =>
   callPluginLib<{ plugin_uuid: string; deleted: boolean }>("delete_plugins", {

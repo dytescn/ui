@@ -100,6 +100,19 @@ export async function storeFile(path: string): Promise<Attachment> {
   };
 }
 
+/** 删除 ostfil 中已存储的对象（storage/<uuid>/）。 */
+export async function deleteStoredFile(uuid: string): Promise<void> {
+  await callSse<unknown>(
+    {
+      lib: "libostfil",
+      symbol: "post_delete_file",
+      args: { uuid },
+      once: 1,
+    },
+    { timeoutMs: 15000 },
+  );
+}
+
 /**
  * 弹出系统文件选择框，选择后通过 ostfil.storage 存储。
  * 返回 null 表示用户取消。

@@ -11,13 +11,13 @@
   },
   "description": "init for piksel",
   "exports": {
-    "./assets/init_app_1_0_36.js": {
+    "./assets/init_app_1_0_37.js": {
       "file": "init.js",
-      "sha256": "32deec1bb70befeda0ef54e4bd90c456f47e2f1494b7bfa5279f62019a205f59"
+      "sha256": "267faf10c12ba44c9fecf7de0c7604013aaf2d4270bf563c57598188b42251fe"
     },
     "./src/setup.json": {
       "file": "setup.json",
-      "sha256": "b28bdc907ea5e6496e2e897e3e957ec973a8c912d32d1798ac9c18b778389eaf"
+      "sha256": "42e96054561d141735e3ac1a6c37ff5a9e175b76de924fb732ecbd40c1b8ea40"
     }
   },
   "init": [
@@ -36,5 +36,5 @@
   },
   "type": "web",
   "uuid": "85a9acdd-8e73-460f-ad19-16160df22116",
-  "version": "1.0.36"
+  "version": "1.0.37"
 }

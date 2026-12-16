@@ -49,6 +49,8 @@ export const workspace_init = async (puid: string, active: string = "list") => {
       description: "请稍后重试",
     });
   }
-  await workspace_list(puid);
-  
+  // 仅文件页渲染设计文件列表与绑定操作，设置页由 setting_init 接管内容区。
+  if (active === "list") {
+    await workspace_list(puid);
+  }
 };

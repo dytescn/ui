@@ -10,6 +10,9 @@ export const updateDesignFile = async (id: number, data: any) =>
 export const deleteDesignFile = async (id: number) =>
   await callLib("design_file_delete", { id, hard: true });
 
+export const deleteDesignFileByUuid = async (uuid: string) =>
+  await callLib("design_file_delete", { uuid, hard: true });
+
 export const getDesignFileById = async (id: number) =>
   await getLib("design_file_get", { id });
 
@@ -21,3 +24,9 @@ export const getDesignFilesByType = async (typeUid: string) =>
 
 export const getDesignFileByUuid = async (uuid: string) =>
   await getLib("design_file_get", { uuid });
+
+/** 点击文件：将 ostfil 中的设计文件取到本地临时路径并交给对应软件打开。 */
+export const openDesignFile = async (uuid: string) => {
+  const data = await callLib("open_design", { uuid });
+  return data?.data ?? null;
+};

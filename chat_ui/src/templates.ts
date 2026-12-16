@@ -47,6 +47,42 @@ export const chat_message_tpl = `
 
 // ---- 由 src/view/chat_form.ts 迁入 ----
 export const chat_form_tpl = `
+<style>
+.tpl-chat-composer.is-dragover > div{border-color:var(--theme-brand);border-style:dashed;background-color:color-mix(in srgb,var(--theme-brand) 4%,var(--bg-white))}
+.tpl-chat-message-files{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.tpl-chat-message-files:first-child{margin-top:0}
+/* AI 回复 Markdown：复用 funxmark 的 .markdown-body，按聊天气泡收紧排版 */
+.tpl-chat-bubble.markdown-body{font-family:inherit;font-size:.875rem;line-height:1.7;color:var(--color-gray-800);word-wrap:anywhere;-webkit-text-size-adjust:auto}
+.tpl-chat-bubble.markdown-body > :first-child{margin-top:0}
+.tpl-chat-bubble.markdown-body > :last-child{margin-bottom:0}
+.tpl-chat-bubble.markdown-body p{font-size:inherit;line-height:inherit;margin:0 0 .625rem}
+.tpl-chat-bubble.markdown-body h1,
+.tpl-chat-bubble.markdown-body h2,
+.tpl-chat-bubble.markdown-body h3,
+.tpl-chat-bubble.markdown-body h4,
+.tpl-chat-bubble.markdown-body h5,
+.tpl-chat-bubble.markdown-body h6{font-weight:600;line-height:1.4;color:var(--color-gray-900);margin:1rem 0 .5rem;padding:0;border:0;letter-spacing:normal}
+.tpl-chat-bubble.markdown-body h1{font-size:1.25rem}
+.tpl-chat-bubble.markdown-body h2{font-size:1.0625rem}
+.tpl-chat-bubble.markdown-body h3,.tpl-chat-bubble.markdown-body h4{font-size:.9375rem}
+.tpl-chat-bubble.markdown-body h5,.tpl-chat-bubble.markdown-body h6{font-size:.875rem}
+.tpl-chat-bubble.markdown-body ul,
+.tpl-chat-bubble.markdown-body ol{margin:0 0 .625rem;padding-left:1.375rem}
+.tpl-chat-bubble.markdown-body ul ul,.tpl-chat-bubble.markdown-body ul ol,.tpl-chat-bubble.markdown-body ol ul,.tpl-chat-bubble.markdown-body ol ol{margin-top:.25rem;margin-bottom:.25rem}
+.tpl-chat-bubble.markdown-body li + li{margin-top:.1875rem}
+.tpl-chat-bubble.markdown-body blockquote{margin:.625rem 0;padding:.375rem .75rem;border-left:3px solid var(--theme-brand);background-color:var(--bg-gray-50);border-radius:0 .375rem .375rem 0;color:var(--color-gray-600)}
+.tpl-chat-bubble.markdown-body pre,
+.tpl-chat-bubble.markdown-body .tpl-chat-code{margin:.625rem 0;padding:.75rem .875rem;font-size:.8125rem;line-height:1.6;color:var(--fm-code-fg,#e5e7eb);background-color:var(--fm-code-bg,#0f172a);border:1px solid var(--fm-code-border,#1e293b);border-radius:.5rem}
+.tpl-chat-bubble.markdown-body code{font-size:.8125em;padding:.1rem .35rem;white-space:break-spaces}
+.tpl-chat-bubble.markdown-body pre code{padding:0;font-size:inherit;color:inherit;background-color:transparent;border:0;white-space:pre}
+.tpl-chat-bubble.markdown-body table{display:block;max-width:100%;margin:.625rem 0;overflow-x:auto;font-size:.8125rem;border-collapse:collapse}
+.tpl-chat-bubble.markdown-body th,.tpl-chat-bubble.markdown-body td{padding:.375rem .5rem;border:1px solid var(--border-color-100)}
+.tpl-chat-bubble.markdown-body th{font-weight:600;background-color:var(--bg-gray-50)}
+.tpl-chat-bubble.markdown-body hr{margin:.875rem 0}
+.tpl-chat-bubble.markdown-body a{color:var(--theme-brand);text-decoration:none}
+.tpl-chat-bubble.markdown-body a:hover{text-decoration:underline}
+.tpl-chat-bubble.markdown-body img{border-radius:.5rem}
+</style>
 <div class="tpl-chat-composer p-3 border">
   <div class="flex flex-col gap-2 p-3 border rounded-xl bg-background">
     <div class="flex flex-wrap gap-2" data-chat-attachments></div>
@@ -72,17 +108,18 @@ export const chat_form_tpl = `
 
 // ---- 由 src/view/chat_msg.ts 迁入 ----
 export const user_msg_tpl = `
-<div class="flex justify-end" data-role="user" data-message-id="<%= it.messageId %>">
-  <article class="tpl-chat-message flex flex-col gap-2">
+<div class="flex justify-end" data-role="user" data-message-id="<%= it.messageId %>" data-chat-files="<%= it.filesJson || '[]' %>">
+  <article class="tpl-chat-message flex flex-col gap-2" data-role="user">
     <div class="flex items-center justify-end gap-2">
       <span class="text-sm font-medium">你</span>
       <span class="vg-avatar avatar-size-sm"><span class="vg-avatar-bg">U</span></span>
     </div>
-    <div class="tpl-chat-bubble p-3 rounded-xl bg-gray-50" data-chat-bubble>
-      <%~ it.content %>
+    <div class="tpl-chat-bubble" data-chat-bubble>
+      <% if (it.content) { %><div data-chat-text><%~ it.content %></div><% } %>
+      <% if (it.files) { %><div class="tpl-chat-message-files"><%~ it.files %></div><% } %>
     </div>
     <div class="tpl-chat-action-bar flex items-center justify-end gap-2">
-      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制" title="复制">
         <i class="vg-icon icon-copy" aria-hidden="true"></i>
       </button>
     </div>
@@ -92,7 +129,7 @@ export const user_msg_tpl = `
 
 export const assistant_msg_tpl = `
 <div class="flex justify-start" data-role="assistant" data-message-id="<%= it.messageId %>">
-  <article class="tpl-chat-message flex flex-col gap-2">
+  <article class="tpl-chat-message flex flex-col gap-2" data-role="assistant">
     <div class="flex items-center gap-2">
       <span class="vg-avatar avatar-size-sm"><span class="vg-avatar-bg">AI</span></span>
       <span class="text-sm font-medium">助手</span>
@@ -100,21 +137,15 @@ export const assistant_msg_tpl = `
         <span class="font-size-12 text-muted-foreground"><%= it.duration %></span>
       <% } %>
     </div>
-    <div class="tpl-chat-bubble p-3 rounded-xl bg-background border" data-chat-bubble>
+    <div class="tpl-chat-bubble markdown-body" data-chat-bubble>
       <%~ it.content %>
     </div>
     <div class="tpl-chat-action-bar flex items-center gap-2">
-      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="copy" aria-label="复制" title="复制">
         <i class="vg-icon icon-copy" aria-hidden="true"></i>
       </button>
-      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="regenerate" aria-label="重新生成">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="regenerate" aria-label="重新生成" title="重新生成">
         <i class="vg-icon icon-anew" aria-hidden="true"></i>
-      </button>
-      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="like" aria-label="有帮助">
-        <i class="vg-icon icon-thumb-up" aria-hidden="true"></i>
-      </button>
-      <button class="vg-btn btn-icons btn-size-sm" type="button" data-chat-action="dislike" aria-label="没帮助">
-        <i class="vg-icon icon-thumb-down" aria-hidden="true"></i>
       </button>
     </div>
   </article>

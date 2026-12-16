@@ -33,6 +33,8 @@ export const app_tpl = `
 .tpl-card.is-installed{border-color:var(--theme-brand);box-shadow:0 0 0 1px var(--theme-brand)}
 .tpl-card.is-installed .tpl-card-name{font-weight:600}
 .tpl-card-installed-badge{display:inline-block;margin-left:.375rem;padding:.125rem .375rem;border-radius:.25rem;background:var(--theme-brand);color:#fff;font-size:.6875rem;font-weight:500;line-height:1.2;vertical-align:middle}
+.tpl-card.menu-open{z-index:50}
+.tpl-card-tools .vg-dropdowns-content:not(.hide){overflow-y:auto;overflow-x:hidden}
 </style>
 <div class="tpl-page" data-page="plugins">
   <%~ include("tpl_page_header", it) %>

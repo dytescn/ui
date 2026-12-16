@@ -1,7 +1,7 @@
 // single-request.ts
 // 运行：deno run --allow-net single-request.ts
 
-const res = await fetch("http://127.0.0.1:44944/ostfil", {
+const res = await fetch("http://127.0.0.1:44944/libostfil", {
   method: "POST",
   headers: {
     "Content-Type": "application/libary",

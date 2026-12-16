@@ -1,6 +1,6 @@
 // src/apis/save_file.ts
 // 设计保存：编排已收口到 workspace_lib 的 save_design（内部调用
-// sysinfo / cdrimex / ostfil / database），页面只负责传参。
+// sysinfo / coreldraw 插件 / ostfil / database），页面只负责传参。
 import { callLib } from "./lib.ts";
 
 export interface DesignInfo {
@@ -10,22 +10,27 @@ export interface DesignInfo {
 }
 
 /** 读取当前 CorelDRAW 文档路径（仅用于页面展示与参数推断）。 */
-export async function getCurrentDesignInfo(ver: string = "26"): Promise<DesignInfo> {
-  const res = await fetch("/cdrimex", {
+export async function getCurrentDesignInfo(_ver: string = "26"): Promise<DesignInfo> {
+  const res = await fetch("/coreldraw", {
     method: "POST",
     headers: {
       "Content-Type": "application/libary",
-      "FFI-Symbol": "current_file_path",
+      "FFI-Symbol": "doc_info",
     },
-    body: JSON.stringify({ ver }),
+    body: JSON.stringify({}),
   });
   if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
   const json = await res.json();
+  if (json?.ok === false) {
+    throw new Error(json?.message ?? json?.error ?? "获取当前 CorelDRAW 文档失败");
+  }
 
-  const filePath: string | null =
-    json?.code === 200 && json?.data?.file_path !== undefined
-      ? json.data.file_path
-      : json?.data?.path ?? json?.file_path ?? json?.path ?? null;
+  const data = json?.data ?? {};
+  const full = typeof data.full_file_name === "string" ? data.full_file_name.trim() : "";
+  const dir = typeof data.file_path === "string" ? data.file_path.trim() : "";
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  const filePath: string = full ||
+    (dir && name ? `${dir.replace(/[\/]+$/, "")}/${name}` : name);
 
   if (!filePath) return { filePath: "", puid: null, uuid: null };
   if (filePath.includes("workspace\\versions") || filePath.includes("workspace/versions")) {
