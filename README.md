@@ -1,6 +1,6 @@
 # ui
 
-Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自是可独立安装、更新的
+Piksel 的 Web 界面包集合。7 个子项目统一在本仓库维护，各自是可独立安装、更新的
 `web` 类型包（`dytes.json`），发布后位于 Piksel 的 `web/<name>/`。
 
 ## 子项目
@@ -8,6 +8,7 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 | 目录 | 包名 | 版本 | 作用 | 主要依赖 |
 | --- | --- | --- | --- | --- |
 | [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.35 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
+| [device_ui](device_ui/README.md) | `device` | 1.0.0 | 设备管理：设备列表、绑定、删除、查找、分类与管理对话 | `device_lib`、`info_lib`、`chatllm` |
 | [init_ui](init_ui/README.md) | `init` | 1.0.36 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
 | [material_ui](material_ui/README.md) | `material` | 1.0.18 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
 | [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.23 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
@@ -25,6 +26,7 @@ Piksel 的 Web 界面包集合。6 个子项目统一在本仓库维护，各自
 ```text
 ui/
 ├── chat_ui/          # 对话界面
+├── device_ui/        # 设备管理
 ├── init_ui/          # 初始化与路由
 ├── material_ui/      # 素材库
 ├── plugins_ui/       # 插件管理
@@ -50,7 +52,7 @@ ui/
 └── test/ tests/      # 前端测试
 ```
 
-> 2026-12-10 起，6 个子项目都已把原 `src/view/` 中的业务模板并入 `src/templates.ts`，
+> 2026-12-10 起，7 个子项目都已把原 `src/view/` 中的业务模板并入 `src/templates.ts`，
 > 不再保留 `view/` 目录。chat_ui 的页面入口使用 `@funxdata/template` 的 `chattpl`，
 > 消息、composer、header、sidebar 通过 template slots 注入。
 

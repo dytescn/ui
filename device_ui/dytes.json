@@ -1,0 +1,38 @@
+{
+  "author": "funxdata",
+  "dependencies-sys": {
+    "chatllm": "0.2.13",
+    "device_lib": "0.1.0",
+    "info_lib": "0.1.9"
+  },
+  "dependencies-web": {
+    "icons": "0.1.3",
+    "stylesheet": "1.2.15"
+  },
+  "description": "device for piksel",
+  "exports": {
+    "./assets/device_app_1_0_0.js": {
+      "file": "device.js",
+      "sha256": "8b492cc9c51fccbb5fafdebddba69e4cc551d7de186a1acd3153ddf8cdab8cda"
+    },
+    "./src/setup.json": {
+      "file": "setup.json",
+      "sha256": "7998ec464c2896554cd9d8a4ebb370a38dfbba39e0161c9e381e6327d2f4d919"
+    }
+  },
+  "init": [
+    "./setup.json"
+  ],
+  "keywords": [
+    "device"
+  ],
+  "name": "device",
+  "test-dependency": {
+    "core": {
+      "cyctron": "1.0.24"
+    }
+  },
+  "type": "web",
+  "uuid": "0e5c4e7a-8b6f-4f3e-9f5a-2d6c1b7a9e40",
+  "version": "1.0.0"
+}

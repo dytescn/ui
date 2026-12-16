@@ -14,6 +14,7 @@ on:
         options:
           - all
           - chat_ui
+          - device_ui
           - init_ui
           - material_ui
           - plugins_ui
@@ -48,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          all='["chat_ui","init_ui","material_ui","plugins_ui","setting_ui","workspace_ui"]'
+          all='["chat_ui","device_ui","init_ui","material_ui","plugins_ui","setting_ui","workspace_ui"]'
           # 项目分支：仓库根目录就是该项目
           if [ -f dytes.json ]; then
             dirs='["."]'
@@ -59,7 +60,7 @@ jobs:
                   dirs="$all"
                 else
                   case "$INPUT_PROJECT" in
-                    chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
+                    chat_ui|device_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
                     *)
                       echo "不支持的项目目录: $INPUT_PROJECT" >&2
                       exit 1
@@ -73,7 +74,7 @@ jobs:
                 # （如 setting_ui，而不是包名 setting）
                 dir="${REF_NAME%%-v*}"
                 case "$dir" in
-                  chat_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
+                  chat_ui|device_ui|init_ui|material_ui|plugins_ui|setting_ui|workspace_ui) ;;
                   *)
                     echo "不支持的项目目录: $dir" >&2
                     exit 1

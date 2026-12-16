@@ -1,0 +1,29 @@
+{
+  "name": "device",
+  "version": "1.0.0",
+  "tasks": {
+    "view": "deno run --min-dep-age 0 --allow-net --allow-read --allow-run --allow-env --allow-ffi --allow-sys jsr:@funxdata/toolkit/view",
+    "pack": "deno run --min-dep-age 0 --allow-net --allow-read --allow-write --allow-run --allow-env --allow-ffi --allow-sys jsr:@funxdata/toolkit/pack src/app.ts"
+  },
+  "imports": {
+    "@funxdata/pages": "jsr:@funxdata/pages@^1.1.0",
+    "@funxdata/pages/tplstype": "jsr:@funxdata/pages@^1.1.0/tplstype",
+    "@funxdata/pages/routetype": "jsr:@funxdata/pages@^1.1.0/routetype",
+    "@funxdata/toolkit": "jsr:@funxdata/toolkit@^0.2.22",
+    "@funxdata/template": "jsr:@funxdata/template@^0.2.0",
+    "@funxdata/template/uicomps": "jsr:@funxdata/template@^0.2.0/uicomps",
+    "@funxdata/template/uitpl": "jsr:@funxdata/template@^0.2.0/uitpl",
+    "@funxdata/template/uiele": "jsr:@funxdata/template@^0.2.0/uiele",
+    "@funxdata/template/templates": "jsr:@funxdata/template@^0.2.0/templates",
+    "@funxdata/webdx/dxsoket": "jsr:@funxdata/webdx@^1.1.11/dxsoket"
+  },
+  "compilerOptions": {
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext",
+      "deno.ns"
+    ]
+  },
+  "nodeModulesDir": "auto"
+}
