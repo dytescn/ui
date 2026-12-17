@@ -80,7 +80,8 @@ FFI-Symbol: device_list | device_get | device_create | device_update | device_de
 
 ## 设备对话
 
-- 通过 chatllm `post_dialogue_list`（socket `/soket`）按标题查找设备对话；
-- 标题格式：`设备 <uuid前8位>·<设备名>`（截断到 30 字）；
-- 已存在：`/chat?uid=<对话id>` 直接打开；
-- 不存在：`/chat?autoSend=<设备管理消息>`，由 chat_ui 发送首条消息并创建对话。
+- 设备与对话的绑定保存在 `info_lib` setting：`device_chat_<设备uuid>`（`-` 替换为 `_`）→ 对话 uuid；
+- 点击「管理」优先使用绑定（校验对话仍存在），其次按标题 `设备 <uuid前8位>·<设备名>`（截断 30 字）匹配，最后扫描最近对话首条消息中的设备 uuid（兼容标题被改过的旧对话）；
+- 找到已有对话：跳转 `/chat?uid=<对话id>&device=<设备uuid>&title=<设备标题>`；
+- 未找到：跳转 `/chat?device=<设备uuid>&title=<设备标题>&autoSend=<设备管理消息>`，由 chat_ui 创建对话并写入绑定；
+- chat_ui 在设备对话中通过 `device_ops` 插件的 `ssh_exec` 在真实设备上执行命令，高风险命令执行前需要用户确认。

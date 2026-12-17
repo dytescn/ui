@@ -12,5 +12,7 @@ const uid = new URLSearchParams(globalThis.location.search).get('uid') || '';
 app_init(uid);
 init_slidebar(uid);
 header_init(uid);
-chat_msg_init(uid);
-chat_form_init(uid);
+// 加载完会话消息后再初始化输入区，保证 autoSend 在历史消息渲染后发送。
+void chat_msg_init(uid)
+  .catch((err) => console.error("[chat] 消息初始化失败:", err))
+  .finally(() => chat_form_init(uid));

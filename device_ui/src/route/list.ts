@@ -18,6 +18,7 @@ import {
 } from "../apis/device.ts";
 import {
   deviceChatMessage,
+  deviceChatTitle,
   resolveDeviceDialogueId,
 } from "../apis/chat.ts";
 import { navigate } from "../utils/nav.ts";
@@ -300,7 +301,7 @@ export const device_list = async () => {
   await resetAndLoad();
 };
 
-/** 点击「管理」：已有设备对话直接打开，否则带 autoSend 新建对话。 */
+/** 点击「管理」：复用已有设备对话；没有才带 autoSend 新建对话。 */
 let openingChat = false;
 async function openDeviceChat(uuid: string) {
   if (openingChat) return;
@@ -310,17 +311,30 @@ async function openDeviceChat(uuid: string) {
     if (!device) {
       device = await getDevice({ uuid });
     }
+    const deviceUuid = encodeURIComponent(device.uuid || uuid);
+    const title = encodeURIComponent(deviceChatTitle(device));
     const dialogueId = await resolveDeviceDialogueId(device);
     if (dialogueId) {
-      navigate(`/chat?uid=${encodeURIComponent(dialogueId)}`);
+      // 带 device 参数，chat_ui 据此启用设备管理上下文与 bash_exec 执行链。
+      navigate(
+        `/chat?uid=${encodeURIComponent(dialogueId)}&device=${deviceUuid}&title=${title}`,
+      );
     } else {
-      navigate(`/chat?autoSend=${encodeURIComponent(deviceChatMessage(device))}`);
+      navigate(
+        `/chat?device=${deviceUuid}&title=${title}&autoSend=${
+          encodeURIComponent(deviceChatMessage(device))
+        }`,
+      );
     }
   } catch (error) {
     console.warn("查找设备对话失败，改为新建对话:", error);
     const fallback: DeviceRecord = device ??
       ({ uuid, name: uuid } as DeviceRecord);
-    navigate(`/chat?autoSend=${encodeURIComponent(deviceChatMessage(fallback))}`);
+    navigate(
+      `/chat?device=${encodeURIComponent(fallback.uuid || uuid)}&title=${
+        encodeURIComponent(deviceChatTitle(fallback))
+      }&autoSend=${encodeURIComponent(deviceChatMessage(fallback))}`,
+    );
   } finally {
     openingChat = false;
   }

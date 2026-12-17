@@ -1,6 +1,6 @@
 # device_ui
 
-Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.0**。
+Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.1**。
 
 ## 作用
 
@@ -9,7 +9,8 @@ Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.
 - 设备删除（默认软删除，`device_delete`）
 - 按关键词查找设备（名称 / IP / 型号 / 品牌 / 序列号等）
 - 按 `device_type` 分类筛选（打印机 / 电脑 / 服务器 / 网络设备 / 其他）
-- 点击「管理」跳转 AI 对话页：已存在设备对话直接打开，否则带 `autoSend` 新建设备对话
+- 点击「管理」跳转 AI 对话页：已存在设备对话直接复用（`info_lib` 持久化绑定，标题被改也能匹配），否则带 `autoSend` 新建设备对话
+- 设备对话携带 `device=<设备uuid>`，由 chat_ui 通过 `device_ops` 的 `ssh_exec` 在真实设备上执行命令
 
 ## 产物
 
@@ -17,7 +18,7 @@ Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.
 
 | 文件 | 说明 |
 | --- | --- |
-| `device.js` | 页面脚本（`assets/device_app_1_0_0.js`） |
+| `device.js` | 页面脚本（`assets/device_app_1_0_1.js`） |
 | `setup.json` | 安装 / 更新时执行的路由与建表初始化请求 |
 
 依赖：`device_lib 0.1.0`、`info_lib 0.1.9`、`chatllm 0.2.13`；
