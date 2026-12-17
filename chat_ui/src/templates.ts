@@ -16,7 +16,7 @@ export const chat_sidebar_shell_tpl = `
 <aside id="chat-slidebar" class="tpl-chat-thread-list flex flex-col gap-2 p-3 bg-background border" aria-label="会话列表">
   <div class="flex items-center justify-between">
     <span class="font-medium">对话</span>
-    <a class="vg-btn btn-icons btn-size-sm" id="new_chat_btn" href="/chat" aria-label="新建对话">
+    <a class="vg-btn btn-icons btn-size-sm" id="new_chat_btn" href="/chat" rel="external" aria-label="新建对话">
       <i class="vg-icon icon-plus" aria-hidden="true"></i>
     </a>
   </div>
@@ -173,7 +173,7 @@ export const slidebar_tpl = `
   <% group.sessions.forEach(function(session){ %>
   <div class="relative group" data-thread-id="<%= session.id %>">
     <a class="tpl-chat-thread-item flex items-center justify-between p-2 rounded-lg text-left w-100% <%= session.id === it.currentUid ? 'is-active' : '' %>"
-       href="/chat?uid=<%= session.id %>"
+       href="/chat?uid=<%= session.id %>" rel="external"
        <%= session.id === it.currentUid ? 'aria-current="page"' : '' %>>
       <span class="text-sm text-overflow"><%= session.title %></span>
       <% if (session.time) { %><span class="font-size-12 text-muted-foreground"><%= session.time %></span><% } %>
