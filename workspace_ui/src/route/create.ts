@@ -57,7 +57,8 @@ export const create_project = () => {
       }
 
       try {
-        // 生成 UUID 并插入项目
+        // 生成 UUID 并插入项目。创建项目只写 projects，不生成任何版本 / 映射 / 日志；
+        // 文件升级发生在保存设计文件（save_design）时。
         const uuid = generateUUID();
         const result = await insertProject({ uuid, name });
 
@@ -78,7 +79,6 @@ export const create_project = () => {
         // 无论成功失败，都恢复按钮状态（如果页面已刷新，这一步可能无效但无害）
         (submitBtn as HTMLButtonElement).disabled = false;
       }
-    },
-    { once: true } // 只绑定一次，防止多次点击重复触发
+    }
   );
 };

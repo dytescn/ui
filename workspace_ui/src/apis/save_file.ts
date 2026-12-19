@@ -55,6 +55,8 @@ export interface SaveToWorkspaceOptions {
   puid?: string;
   uuid?: string;
   ver?: string;
+  /** 可选：版本对象的 designdb 对象信息（由调用方提供时覆盖默认元信息）。 */
+  objectInfo?: unknown;
 }
 
 /** 保存当前设计到工作区：导出主文件、封面、版本，并经 ostfil 归档。 */
@@ -67,6 +69,7 @@ export async function saveCurrentDesignToWorkspace(
     puid: options.puid,
     uuid: options.uuid,
     ver: options.ver ?? "26",
+    object_info: options.objectInfo,
   });
   return data.data;
 }

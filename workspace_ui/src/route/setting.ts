@@ -191,7 +191,7 @@ async function openInputDialog(options: {
       errorTip.classList.add("error");
       confirmBtn.disabled = false;
     }
-  }, { once: true });
+  });
 }
 
 async function openConfirmDialog(options: { message: string; onConfirm: () => Promise<void>;}) {
@@ -227,7 +227,7 @@ async function openConfirmDialog(options: { message: string; onConfirm: () => Pr
       await showAlert("操作失败", "请重试");
       confirmBtn.disabled = false;
     }
-  }, { once: true });
+  });
 }
 
 /** 页面内错误对话框，替代阻塞式 alert()。 */

@@ -416,7 +416,12 @@ export const chat_form_init = (uid: string = "") => {
     });
 
     try {
-      const reply = await sendMessage(uid, sendText, { files });
+      const reply = await sendMessage(uid, sendText, {
+        files,
+        // 对话不存在时按指定 uid（如资料文件 fuid）新建可见对话，供文件↔对话一对一。
+        showStatus: 1,
+        title: text.slice(0, 30) || files[0]?.name || "新对话",
+      });
       removeMessage(loadingId);
       if (device) {
         await runDeviceExecutionLoop(uid, device.uuid || "", reply);

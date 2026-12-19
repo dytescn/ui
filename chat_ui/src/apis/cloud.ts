@@ -37,12 +37,19 @@ interface DialogueDetail {
 export async function sendMessage(
   sessionId: string,
   userContent: string,
-  options?: { title?: string; pluginUuid?: string; files?: OutgoingFile[] },
+  options?: {
+    title?: string;
+    pluginUuid?: string;
+    files?: OutgoingFile[];
+    /** 指定 uuid 新建对话时的显示状态（1 显示，2 隐藏） */
+    showStatus?: number;
+  },
 ): Promise<ChatReply> {
   const payload: Record<string, unknown> = { prompt: userContent };
   if (sessionId) payload.uuid = sessionId;
   if (options?.title) payload.title = options.title;
   if (options?.pluginUuid) payload.plugin_uuid = options.pluginUuid;
+  if (options?.showStatus !== undefined) payload.show_status = options.showStatus;
   if (options?.files?.length) payload.files = options.files;
 
   const sent = await callChatllm<{ uuid: string; created: boolean }>("chat", payload);

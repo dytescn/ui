@@ -94,6 +94,7 @@ export const workspace_tpl = `
     ] }) %>
 
     <div class="tpl-toolbar-right">
+      <%~ include("tpl_action", { key: "screen_file_add", icon: "icon-digitalscreen", title: "添加大屏文件", size: "md" }) %>
       <%~ include("tpl_action", { key: "design_file_add", icon: "icon-plus", title: "添加文件", size: "md" }) %>
     </div>
   </div>
@@ -111,13 +112,14 @@ export const workspace_tpl = `
 export const workspace_design_card_tpl = `
 <% it.designfiles.forEach(function(rowitem){ %>
   <% var cover = rowitem.cover ? ('/assets/' + rowitem.cover) : '${DEFAULT_COVER}'; %>
-  <div class="tpl-card workspace-design-card" data-uuid="<%= rowitem.uuid %>" data-name="<%= rowitem.name %>" data-action="openFile">
+  <div class="tpl-card workspace-design-card" data-uuid="<%= rowitem.uuid %>" data-name="<%= rowitem.name %>" data-type-name="<%= rowitem.design_type_name || '' %>" data-action="openFile">
     <div class="tpl-card-cover" style="background-image:url('<%= cover %>')">
       <span class="tpl-card-fileicon"><%~ rowitem.icon_svg %></span>
     </div>
     <div class="tpl-card-body">
       <div class="tpl-card-main">
         <p class="tpl-card-name" title="<%= rowitem.name %>"><%= rowitem.name %></p>
+        <p class="tpl-card-meta">最新版本：<span><%= rowitem.latest_version_name || '—' %></span></p>
         <p class="tpl-card-meta">更新于：<span><%= rowitem.updated_at_display || '' %></span></p>
       </div>
     </div>
@@ -175,9 +177,111 @@ export const workspace_version_list_tpl = `
       </div>
       <% if (v.logs) { %><p style="margin:0;font-size:12px;color:#475569;"><%= v.logs %></p><% } %>
       <% if (v.fuid) { %><p style="margin:0;font-size:12px;color:#94a3b8;word-break:break-all;">ostfil：<%= v.fuid %></p><% } %>
+      <% if (v.version_object) { %><p style="margin:0;font-size:12px;color:#94a3b8;word-break:break-all;">designdb：<%= v.version_object.db_name %> / <%= v.version_object.collection %> / <%= v.version_object.object_uid %></p><% } %>
     </div>
   <% }) %>
 <% } %>
+`;
+
+/** 添加大屏文件：右侧抽屉列出 .screen 工作目录，可将未注册的工作目录登记为设计文件。 */
+export const workspace_screen_picker_tpl = `
+<dialog class="vg-drawers vg-drawers--end" data-workspace-drawer="screen-picker"
+        id="workspace-screen-picker" aria-labelledby="workspace-screen-picker-title"
+        data-drawer-backdrop="true" data-drawer-keyboard="true" data-drawer-scroll="false">
+    <div class="vg-drawers-header">
+      <h5 class="vg-drawers-title" id="workspace-screen-picker-title">添加大屏文件</h5>
+      <button class="vg-btn btn-icons btn-size-sm" type="button" data-drawer-close aria-label="关闭">
+        <i class="vg-icon icon-close" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="vg-drawers-body" id="workspace_screen_picker_body"></div>
+    <div class="vg-drawers-footer">
+      <button class="vg-btn btn-size-sm" type="button" data-screen-picker-action="refresh">刷新</button>
+      <button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>
+    </div>
+</dialog>
+`;
+
+export const workspace_screen_picker_list_tpl = `
+<% if (!it.screens || it.screens.length === 0) { %>
+  <div class="tpl-page-empty" style="padding:24px 0;text-align:center;color:#64748b;">
+    <p style="margin:0 0 4px;font-size:14px;">未找到大屏工作目录</p>
+    <p style="margin:0;font-size:12px;">请先在 screen 中创建 .screen 工作目录</p>
+  </div>
+<% } else { %>
+  <% it.screens.forEach(function(s){ %>
+    <div class="vg-drawers-module">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="min-width:0;flex:1;">
+          <p class="vg-drawers-module-title" style="margin:0;"><%= s.design_name || s.file_name || s.project || s.stem %></p>
+          <p style="margin:2px 0 0;font-size:12px;color:#64748b;">工作目录：<%= s.name %><% if (s.project) { %> · 项目：<%= s.project %><% } %><% if (s.port) { %> · 端口：<%= s.port %><% } %></p>
+          <% if (s.latest_version_name) { %><p style="margin:0;font-size:12px;color:#94a3b8;">最新版本：<%= s.latest_version_name %></p><% } %>
+        </div>
+        <div style="flex:0 0 auto;">
+          <% if (s.registered) { %>
+            <span style="font-size:12px;color:#16a34a;">已添加</span>
+          <% } else { %>
+            <button class="vg-btn btn-size-sm" type="button" data-screen-picker-action="register" data-screen-index="<%= s.index %>">添加</button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+<% } %>
+`;
+
+/** 添加文件来源选择：本机文件 / 本机文件夹。 */
+export const workspace_add_source_tpl = `
+<div class="vg-dialog-box" data-dialog="add-source">
+  <div class="vg-dialog" role="dialog" aria-modal="true">
+    <div class="vg-dialog-header">添加文件</div>
+    <div class="vg-dialog-body">
+      <p style="margin:0;font-size:13px;color:#475569;">从本机选择文件或文件夹添加到当前项目：可编辑的设计文件会迁移进本系统；选择的目录会按规则匹配设计类型。</p>
+    </div>
+    <div class="vg-dialog-footer">
+      <button class="vg-btn btn-type-brand" type="button" data-add-source-action="file">选择文件</button>
+      <button class="vg-btn" type="button" data-add-source-action="dir">选择文件夹</button>
+      <button class="vg-btn" type="button" data-add-source-action="cancel">取消</button>
+    </div>
+  </div>
+</div>
+`;
+
+/** 目录未匹配到设计类型时，设置并保存目录匹配规则。 */
+export const workspace_dir_rule_tpl = `
+<div class="vg-dialog-box" data-dialog="dir-rule">
+  <div class="vg-dialog" role="dialog" aria-modal="true">
+    <div class="vg-dialog-header">设置目录匹配规则</div>
+    <div class="vg-dialog-body">
+      <p style="margin:0 0 8px;font-size:12px;color:#64748b;word-break:break-all;">目录：<%= it.path %></p>
+      <p style="margin:0 0 12px;font-size:12px;color:#64748b;">未匹配到设计类型，请选择对应的设计类型并设置匹配规则（规则保存后，同类目录会自动匹配）。</p>
+      <div class="vg-input-group mb-16">
+        <label class="font-size-13 color-gray-700">设计类型</label>
+        <select class="vg-input" data-rule-field="type">
+          <% it.types.forEach(function(t){ %>
+            <option value="<%= t.uuid %>" data-type-name="<%= t.type_name %>"><%= t.type_name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="vg-input-group mb-16">
+        <label class="font-size-13 color-gray-700">匹配方式</label>
+        <select class="vg-input" data-rule-field="rule_type">
+          <option value="path"<%= it.ruleType === 'path' ? ' selected' : '' %>>此目录路径</option>
+          <option value="suffix"<%= it.ruleType === 'suffix' ? ' selected' : '' %>>目录名后缀</option>
+          <option value="has_file"<%= it.ruleType === 'has_file' ? ' selected' : '' %>>目录包含文件</option>
+        </select>
+      </div>
+      <div class="vg-input-group mb-16">
+        <label class="font-size-13 color-gray-700">规则值</label>
+        <input class="vg-input" data-rule-field="pattern" value="<%= it.pattern %>" placeholder="目录路径 / .screen / screen.json" />
+      </div>
+    </div>
+    <div class="vg-dialog-footer">
+      <button class="vg-btn btn-type-brand" type="button" data-dir-rule-action="confirm">保存规则并添加</button>
+      <button class="vg-btn" type="button" data-dir-rule-action="cancel">取消</button>
+    </div>
+  </div>
+</div>
 `;
 
 // ---- 由 src/view/create.ts 迁入 ----
@@ -212,6 +316,15 @@ export const icon_illustrator = `
 `
 
 
+/** 大屏 / digitalscreen 图标（来自 funxdata/ui/icons ic.svg 的 digitalscreen glyph）。 */
+export const icon_digitalscreen = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <g transform="translate(0 850) scale(1 -1)" fill="#334155">
+    <path d="M1000 529.1666666666667V70.8333333333334C1000 -32.5416666666667 915.875 -116.6666666666666 812.5 -116.6666666666666H604.1666666666666C592.6666666666666 -116.6666666666666 583.3333333333333 -107.3333333333333 583.3333333333333 -95.8333333333333S592.6666666666666 -75 604.1666666666666 -75H812.5C892.9166666666666 -75 958.3333333333331 -9.5833333333333 958.3333333333331 70.8333333333334V529.1666666666667C958.3333333333331 609.5833333333334 892.9166666666666 675 812.5 675H187.5C107.0833333333333 675 41.6666666666667 609.5833333333334 41.6666666666667 529.1666666666667V487.5C41.6666666666667 476 32.3333333333333 466.6666666666667 20.8333333333333 466.6666666666667S0 476 0 487.5V529.1666666666667C0 632.5416666666666 84.125 716.6666666666666 187.5 716.6666666666666H812.5C915.875 716.6666666666666 1000 632.5416666666666 1000 529.1666666666667zM41.6666666666667 -33.3333333333333C18.6666666666667 -33.3333333333333 0 -52 0 -75S18.6666666666667 -116.6666666666666 41.6666666666667 -116.6666666666666S83.3333333333333 -97.9999999999999 83.3333333333333 -75S64.6666666666667 -33.3333333333333 41.6666666666667 -33.3333333333333zM20.8333333333333 175C9.3333333333333 175 0 165.6666666666668 0 154.1666666666668S9.3333333333333 133.3333333333334 20.8333333333333 133.3333333333334C147.2083333333333 133.3333333333334 250 30.5416666666667 250 -95.8333333333333C250 -107.3333333333333 259.3333333333333 -116.6666666666666 270.8333333333333 -116.6666666666666S291.6666666666667 -107.3333333333333 291.6666666666667 -95.8333333333333C291.6666666666667 53.5 170.1666666666666 175 20.8333333333333 175zM22.7916666666667 383.3333333333334C11.2916666666667 383.3333333333334 1.9583333333333 374 1.9583333333333 362.5S11.2916666666667 341.6666666666667 22.7916666666667 341.6666666666667C262.9583333333333 341.6666666666667 458.3333333333333 145.4166666666666 458.3333333333333 -95.8333333333333C458.3333333333333 -107.3333333333333 467.6666666666666 -116.6666666666666 479.1666666666666 -116.6666666666666S500 -107.3333333333333 500 -95.8333333333333C500 168.3750000000001 285.9166666666667 383.3333333333334 22.7916666666667 383.3333333333334z"/>
+  </g>
+</svg>
+`;
+
 export const icon_default = `
 <svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
   <path fill="#000000" fill-rule="evenodd" d="M 39 9 L 38 10 L 32 11 L 24 15 L 15 24 L 11 32 L 10 38 L 9 39 L 9 50 L 10 51 L 11 57 L 15 65 L 24 74 L 32 78 L 38 79 L 39 80 L 50 80 L 51 79 L 57 78 L 65 74 L 74 65 L 78 57 L 79 51 L 80 50 L 80 39 L 79 38 L 78 32 L 74 24 L 65 15 L 57 11 L 51 10 L 50 9 Z M 40 14 L 49 14 L 50 15 L 53 15 L 63 20 L 71 29 L 73 33 L 73 35 L 74 36 L 74 39 L 75 40 L 75 49 L 74 50 L 74 53 L 69 63 L 60 71 L 56 73 L 54 73 L 53 74 L 50 74 L 49 75 L 40 75 L 39 74 L 36 74 L 26 69 L 18 60 L 16 56 L 16 54 L 15 53 L 15 50 L 14 49 L 14 40 L 15 39 L 15 36 L 20 26 L 29 18 L 33 16 L 35 16 L 36 15 L 39 15 Z M 43 66 L 42 67 L 42 70 L 43 71 L 46 71 L 47 70 L 47 67 L 46 66 Z M 64 54 L 63 55 L 63 58 L 64 59 L 66 59 L 68 57 L 68 56 L 66 54 Z M 43 54 L 42 55 L 42 58 L 43 59 L 46 59 L 47 58 L 47 55 L 46 54 Z M 23 54 L 21 56 L 21 57 L 23 59 L 25 59 L 26 58 L 26 55 L 25 54 Z M 54 48 L 52 50 L 52 51 L 54 53 L 56 53 L 57 52 L 57 49 L 56 48 Z M 33 48 L 32 49 L 32 52 L 33 53 L 35 53 L 37 51 L 37 50 L 35 48 Z M 43 42 L 42 43 L 42 46 L 43 47 L 46 47 L 47 46 L 47 43 L 46 42 Z M 54 36 L 52 38 L 52 39 L 54 41 L 56 41 L 57 40 L 57 37 L 56 36 Z M 33 36 L 32 37 L 32 40 L 33 41 L 35 41 L 37 39 L 37 38 L 35 36 Z M 64 30 L 63 31 L 63 34 L 64 35 L 66 35 L 68 33 L 68 32 L 66 30 Z M 43 30 L 42 31 L 42 34 L 43 35 L 46 35 L 47 34 L 47 31 L 46 30 Z M 23 30 L 21 32 L 21 33 L 23 35 L 25 35 L 26 34 L 26 31 L 25 30 Z M 43 18 L 42 19 L 42 22 L 43 23 L 46 23 L 47 22 L 47 19 L 46 18 Z"/>
@@ -242,6 +355,29 @@ export const getDesignIconByExtension = (filename: string): string => {
     case 'ai': return icon_illustrator;
     default: return icon_default;
   }
+};
+
+/** ArtCraft 系设计软件通用角标图标（软件名首字母/缩写 + 品牌色底）。 */
+const craftBadgeIcon = (label: string, bg: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="3" y="3" width="42" height="42" rx="9" fill="${bg}"/><text x="24" y="29" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff">${label}</text></svg>`;
+
+const craftIcons: Record<string, string> = {
+  cadcraft: craftBadgeIcon("CAD", "#2563eb"),
+  deckcraft: craftBadgeIcon("DECK", "#ea580c"),
+  designcraft: craftBadgeIcon("DSGN", "#16a34a"),
+  effectcraft: craftBadgeIcon("FX", "#db2777"),
+  filmcraft: craftBadgeIcon("FILM", "#7c3aed"),
+  pdfcraft: craftBadgeIcon("PDF", "#dc2626"),
+  photocraft: craftBadgeIcon("PHOTO", "#0891b2"),
+  vectorcraft: craftBadgeIcon("VEC", "#b45309"),
+};
+
+/** 优先按设计类型的 icon 字段（如 digitalscreen / cadcraft 等）选择图标，否则回退扩展名匹配。 */
+export const getDesignIconByType = (iconName: string, filename: string): string => {
+  const icon = (iconName || '').trim().toLowerCase();
+  if (icon === 'digitalscreen') return icon_digitalscreen;
+  if (craftIcons[icon]) return craftIcons[icon];
+  return getDesignIconByExtension(filename);
 };
 
 // ---- 由 src/view/project.ts 迁入 ----

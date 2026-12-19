@@ -390,7 +390,7 @@ async function openEditDrawer(uuid: string) {
       if (errorEl) errorEl.textContent = "保存失败，请重试";
       saveBtn.disabled = false;
     }
-  }, { once: true });
+  });
 
   nameInput?.focus();
 }
@@ -428,7 +428,7 @@ async function openDeleteDialog(uuid: string) {
       await showAlert("删除失败", "请重试");
       confirmBtn.disabled = false;
     }
-  }, { once: true });
+  });
 }
 
 /** 页面内错误对话框，替代阻塞式 alert()。 */
