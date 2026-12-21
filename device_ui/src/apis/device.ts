@@ -134,6 +134,7 @@ export const getDevice = (params: {
   id?: number;
   uuid?: string;
   include_deleted?: boolean;
+  reveal_password?: boolean;
 }) => callLib<DeviceRecord>("device_get", params);
 
 export const createDevice = (data: DeviceCreateInput) =>

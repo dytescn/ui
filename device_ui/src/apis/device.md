@@ -1,5 +1,5 @@
 // src/apis/device.md
-// device_ui 设备接口说明（对应 device_lib 0.1.0）。
+// device_ui 设备接口说明（对应 device_lib 0.1.1）。
 
 ## 调用方式
 
@@ -17,7 +17,7 @@ FFI-Symbol: device_list | device_get | device_create | device_update | device_de
 | 方法 | FFI-Symbol | 底层符号 | 作用 |
 | --- | --- | --- | --- |
 | `listDevices` | `device_list` | `post_device_list` | 分页列表（关键词 / 分类 / 精确字段过滤 / 排序） |
-| `getDevice` | `device_get` | `post_device_get` | 获取单个设备 |
+| `getDevice` | `device_get` | `post_device_get` | 获取单个设备（可传 `reveal_password: true` 取明文密码） |
 | `createDevice` | `device_create` | `post_device_create` | 新增设备（绑定） |
 | `updateDevice` | `device_update` | `post_device_update` | 修改设备 |
 | `deleteDevice` | `device_delete` | `post_device_delete` | 删除设备（默认软删除，`hard: true` 物理删除） |
@@ -37,7 +37,7 @@ FFI-Symbol: device_list | device_get | device_create | device_update | device_de
 | `port` | integer | 端口 `0–65535`，`0` 表示未设置 |
 | `protocol` | string | 协议（`tcp` / `http` / `https` / `snmp` 等） |
 | `account` | string | 登录账号 |
-| `password` | string | 登录密码；读取时非空统一返回 `"****"` |
+| `password` | string | 登录密码；读取时默认非空返回 `"****"`，`device_get` 传 `reveal_password: true` 返回明文 |
 | `location` | string | 位置 |
 | `description` | string | 描述 |
 | `status` | integer | `1` 启用 / `0` 停用 |

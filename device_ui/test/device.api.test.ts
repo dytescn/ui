@@ -8,6 +8,7 @@ import {
   deleteDevice,
   DeviceLibError,
   deviceTypeLabel,
+  getDevice,
   listDevices,
   updateDevice,
 } from "../src/apis/device.ts";
@@ -214,6 +215,39 @@ Deno.test("updateDevice / deleteDevice 调用对应符号", async () => {
 
     await deleteDevice({ id: 2, hard: true });
     assertEquals(fetchCalls[2].body, { id: 2, hard: true });
+  } finally {
+    resetFetch();
+  }
+});
+
+Deno.test("getDevice 支持 reveal_password 获取明文密码", async () => {
+  installFetchMock(() => ({
+    json: {
+      code: 200,
+      data: { id: 1, uuid: "dev-1", name: "前台打印机", password: "secret" },
+      msg: "success",
+    },
+  }));
+  try {
+    const revealed = await getDevice({ uuid: "dev-1", reveal_password: true });
+    assertEquals(fetchCalls[0].headers["ffi-symbol"], "device_get");
+    assertEquals(fetchCalls[0].body, {
+      uuid: "dev-1",
+      reveal_password: true,
+    });
+    assertEquals(revealed.password, "secret");
+
+    // 默认不传 reveal_password，密码仍是脱敏值
+    installFetchMock(() => ({
+      json: {
+        code: 200,
+        data: { id: 1, uuid: "dev-1", name: "前台打印机", password: "****" },
+        msg: "success",
+      },
+    }));
+    const masked = await getDevice({ uuid: "dev-1" });
+    assertEquals(fetchCalls[0].body, { uuid: "dev-1" });
+    assertEquals(masked.password, "****");
   } finally {
     resetFetch();
   }

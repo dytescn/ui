@@ -1,7 +1,6 @@
 // src/route/list.ts
 import {
   card_tpl,
-  device_drawer_tpl,
   device_form_tpl,
 } from "../templates.ts";
 import {
@@ -24,8 +23,8 @@ import {
 import { navigate } from "../utils/nav.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
-  tpl_dialog_alert,
-  tpl_dialog_confirm,
+  openDialog,
+  tpl_drawer,
   tpl_page_empty,
 } from "@funxdata/template/uicomps";
 
@@ -355,17 +354,24 @@ async function openDeviceDrawer(uuid: string | null) {
     document.body) as HTMLElement;
 
   let device: DeviceRecord | null = null;
+  let originalPassword = "";
+  let hasSavedPassword = false;
   if (uuid) {
-    device = deviceMap.get(uuid) ?? null;
-    if (!device) {
-      try {
-        device = await getDevice({ uuid });
-      } catch (error) {
+    try {
+      // reveal_password: true：编辑时取回明文密码回填表单（device_get 默认仍脱敏）。
+      device = await getDevice({ uuid, reveal_password: true });
+    } catch (error) {
+      device = deviceMap.get(uuid) ?? null;
+      if (!device) {
         console.error("获取设备详情失败:", error);
         await showAlert("设备不存在", "请刷新后重试");
         return;
       }
     }
+    const saved = typeof device.password === "string" ? device.password : "";
+    // 旧版 device_lib 返回 `****` 脱敏值时不当作明文回填，只提示已设置密码。
+    hasSavedPassword = saved !== "";
+    originalPassword = saved !== "****" ? saved : "";
   }
 
   const isEdit = !!device;
@@ -381,7 +387,12 @@ async function openDeviceDrawer(uuid: string | null) {
     protocol: device?.protocol ?? "",
     port: device?.port ? String(device.port) : "",
     account: device?.account ?? "",
-    password_placeholder: isEdit ? "留空表示不修改密码" : "可选",
+    password: originalPassword,
+    password_placeholder: isEdit
+      ? hasSavedPassword
+        ? "点击右侧按钮显示或修改密码"
+        : "未设置密码，可在此填写"
+      : "可选",
     status: String(device?.status ?? 1),
     description: device?.description ?? "",
     remark: device?.remark ?? "",
@@ -391,8 +402,10 @@ async function openDeviceDrawer(uuid: string | null) {
     `<button class="vg-btn btn-type-brand btn-size-sm" type="button" data-drawer-action="save">` +
     `${isEdit ? "保存" : "添加设备"}</button>`;
 
-  root.innerHTML = await TplToHtml.renderString(device_drawer_tpl, {
+  root.innerHTML = await TplToHtml.renderString(tpl_drawer, {
+    id: "device-edit-drawer",
     title: isEdit ? "编辑设备" : "添加设备",
+    placement: "end",
     body,
     footer,
   });
@@ -430,6 +443,25 @@ async function openDeviceDrawer(uuid: string | null) {
       | HTMLSelectElement
       | null;
   const fieldValue = (field: string) => (fieldEl(field)?.value ?? "").trim();
+
+  // 密码显示 / 隐藏按钮：切换 input type 与眼睛图标，默认保持密文。
+  const passwordInput = fieldEl("password") as HTMLInputElement | null;
+  const passwordToggle = root.querySelector(
+    '[data-role="password-toggle"]',
+  ) as HTMLButtonElement | null;
+  const setPasswordVisible = (visible: boolean) => {
+    if (passwordInput) passwordInput.type = visible ? "text" : "password";
+    if (!passwordToggle) return;
+    const label = visible ? "隐藏密码" : "显示密码";
+    passwordToggle.setAttribute("aria-label", label);
+    passwordToggle.setAttribute("title", label);
+    passwordToggle.setAttribute("aria-pressed", visible ? "true" : "false");
+    const icon = passwordToggle.querySelector("i.vg-icon");
+    if (icon) icon.className = `vg-icon ${visible ? "icon-eye-off" : "icon-eye"}`;
+  };
+  passwordToggle?.addEventListener("click", () => {
+    setPasswordVisible(passwordInput?.type === "password");
+  });
 
   saveBtn?.addEventListener("click", async () => {
     if (saveBtn.disabled) return;
@@ -481,8 +513,8 @@ async function openDeviceDrawer(uuid: string | null) {
       description: fieldValue("description"),
       remark: fieldValue("remark"),
     };
-    // 编辑时留空密码表示不修改；新建时非空才提交。
-    if (password) payload.password = password;
+    // 密码未修改（留空或与回填值相同）不提交；新建或输入了新密码才提交。
+    if (password && password !== originalPassword) payload.password = password;
 
     saveBtn.disabled = true;
     setError("");
@@ -513,56 +545,32 @@ async function openDeleteDialog(uuid: string) {
   const device = deviceMap.get(uuid);
   const label = device?.name ? `「${device.name}」` : "该设备";
 
-  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_confirm, {
+  const result = await openDialog(popup, {
+    kind: "confirm",
     title: "删除设备",
     message: `确定删除设备${label}吗？删除后列表中将不再显示。`,
     danger: true,
   });
+  if (!result.confirmed) return;
 
-  const confirmBtn = popup.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = popup.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-
-  cancelBtn?.addEventListener("click", () => {
-    popup.innerHTML = "";
-  });
-
-  confirmBtn?.addEventListener("click", async () => {
-    if (confirmBtn.disabled) return;
-    confirmBtn.disabled = true;
-
-    try {
-      await deleteDevice({ uuid });
-      popup.innerHTML = "";
-      await resetAndLoad();
-    } catch (error) {
-      console.error("删除设备失败:", error);
-      await showAlert("删除失败", "请重试");
-      confirmBtn.disabled = false;
-    }
-  });
+  try {
+    await deleteDevice({ uuid });
+    await resetAndLoad();
+  } catch (error) {
+    console.error("删除设备失败:", error);
+    await showAlert("删除失败", "请重试");
+  }
 }
 
 /** 页面内错误对话框，替代阻塞式 alert()。 */
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
-  if (!dialogBox) return;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement | null;
-    const close = () => {
-      dialogBox.remove();
-      resolve();
-    };
-    if (btn) btn.addEventListener("click", close);
-    else close();
-  });
+  const popup = document.getElementById("popup");
+  if (popup) {
+    await openDialog(popup, { kind: "alert", title, message });
+    return;
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  await openDialog(host, { kind: "alert", title, message });
+  host.remove();
 }

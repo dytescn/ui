@@ -2,7 +2,7 @@
   "author": "funxdata",
   "dependencies-sys": {
     "chatllm": "0.2.13",
-    "device_lib": "0.1.0",
+    "device_lib": "0.1.1",
     "info_lib": "0.1.9"
   },
   "dependencies-web": {
@@ -11,9 +11,9 @@
   },
   "description": "device for piksel",
   "exports": {
-    "./assets/device_app_1_0_1.js": {
+    "./assets/device_app_1_0_2.js": {
       "file": "device.js",
-      "sha256": "d5cb911b6b4c025331a00df7f722b8610d2bf5d46df6f90d8457e16e5cdbbc30"
+      "sha256": "39eec80a6dce65e0eb7847a3298a2a6409255393368bad82bf6cf06d2e905621"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -34,5 +34,5 @@
   },
   "type": "web",
   "uuid": "0e5c4e7a-8b6f-4f3e-9f5a-2d6c1b7a9e40",
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
