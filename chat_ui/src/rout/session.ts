@@ -30,6 +30,15 @@ const is_plain_left_click = (event: MouseEvent): boolean =>
   !event.shiftKey &&
   !event.altKey;
 
+/**
+ * 当前是否处于已挂载的 chat 页面。
+ * pages 路由切走时只移除脚本、不会移除 chat_ui 注册在 document 上的监听，
+ * 残留监听若继续拦截 /chat 链接，会让其他页面点击侧栏「AI 对话」时无法加载路由。
+ */
+const is_chat_view_mounted = (): boolean =>
+  is_chat_path(globalThis.location.pathname) &&
+  document.querySelector("[data-chat-messages]") !== null;
+
 const find_chat_anchor = (target: EventTarget | null): HTMLAnchorElement | null => {
   if (!(target instanceof Element)) return null;
   const anchor = target.closest("a");
@@ -115,9 +124,11 @@ export const init_session_navigation = (): void => {
     globalThis.removeEventListener("popstate", g.__chatSessionPopHandler);
   }
 
-  // 捕获阶段拦截 /chat 链接，先于 pages 路由的点击处理。
+  // 捕获阶段拦截 /chat 链接，先于 pages 路由的点击处理；
+  // 只在 chat 页面内接管，其他页面（残留监听）放行给 pages 路由做页面加载。
   const onClick = (event: MouseEvent) => {
     if (event.defaultPrevented || !is_plain_left_click(event)) return;
+    if (!is_chat_view_mounted()) return;
     const anchor = find_chat_anchor(event.target);
     if (!anchor) return;
     let url: URL;
@@ -138,7 +149,7 @@ export const init_session_navigation = (): void => {
   document.addEventListener("click", onClick, true);
 
   const onPopState = () => {
-    if (!is_chat_path(globalThis.location.pathname)) return;
+    if (!is_chat_view_mounted()) return;
     sync_from_location();
   };
   g.__chatSessionPopHandler = onPopState;
