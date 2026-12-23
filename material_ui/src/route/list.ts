@@ -1,20 +1,22 @@
 // src/route/list.ts
 import {
-  card_tpl,
-  material_drawer_tpl,
-  material_edit_form_tpl,
-} from "../templates.ts";
+  tpl_material_card as material_card_tpl,
+  tpl_material_preview as material_preview_tpl,
+} from "@funxdata/template/uicomps";
 import {
   getMaterialFileByUuid,
   getMaterialFilePage,
+  getMaterialFilePreview,
   softDeleteMaterialFileByUuid,
   updateMaterialFileByUuid,
+  type MaterialPreviewInfo,
 } from "../apis/material.ts";
 import { getMaterialTypeList } from "../apis/type.ts";
+import { buildPreviewModel } from "../utils/preview.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import {
-  tpl_dialog_alert,
-  tpl_dialog_confirm,
+  openDialog,
+  tpl_drawer,
   tpl_page_empty,
 } from "@funxdata/template/uicomps";
 
@@ -198,9 +200,11 @@ async function loadMaterials() {
       };
     });
 
-    // 渲染并追加卡片
-    const html = await TplToHtml.renderString(card_tpl, { lists: processed });
-    container.insertAdjacentHTML("beforeend", html);
+    // 渲染并追加卡片：仅保留删除图标按钮（无文字），点击卡片主体打开预览与编辑抽屉
+    const cardsHtml = await TplToHtml.renderString(material_card_tpl, {
+      lists: processed,
+    });
+    container.insertAdjacentHTML("beforeend", cardsHtml);
 
     loadedCount += materials.length;
     if (materials.length < PAGE_SIZE) {
@@ -269,22 +273,22 @@ export const material_list = async () => {
   const container = getMaterialContainer();
   if (!container) return;
 
-  // 卡片操作：事件委托（左上角叉删除，右上角提示按钮打开编辑抽屉）
+  // 卡片操作：仅删除按钮走删除确认；点击卡片主体打开预览与编辑抽屉
   container.onclick = async (event) => {
     const target = event.target as HTMLElement | null;
     const actionEl = target?.closest("[data-action]") as HTMLElement | null;
-    if (!actionEl) return;
-    const action = actionEl.getAttribute("data-action") || "";
-    const card = actionEl.closest(".material-card") as HTMLElement | null;
+    const action = actionEl?.getAttribute("data-action") || "";
+    const card = (actionEl ?? target?.closest(".tpl-card")) as HTMLElement | null;
     const uuid = card?.getAttribute("data-uuid") || "";
     if (!uuid) return;
     if (action === "delete") {
       event.stopPropagation();
       await openDeleteDialog(uuid);
-    } else if (action === "edit") {
-      event.stopPropagation();
-      await openEditDrawer(uuid);
+      return;
     }
+    if (action) return;
+    event.stopPropagation();
+    await openPreviewDrawer(uuid);
   };
 
   // 底部「加载更多」提示点击
@@ -311,27 +315,51 @@ export const material_list = async () => {
   await resetAndLoad();
 };
 
-async function openEditDrawer(uuid: string) {
-  const root = document.querySelector(
+/** 打开素材预览与编辑抽屉：预览图片 / SVG / 字体 / 视频 / 音频，并可编辑名称与介绍。 */
+let previewFontSeq = 0;
+
+async function openPreviewDrawer(uuid: string) {
+  const root = (document.querySelector(
     '[data-page="material"] #material-drawer-root',
-  ) as HTMLElement | null || document.getElementById("material-drawer-root") ||
-    document.body;
-  const material = materialMap.get(uuid) || await getMaterialFileByUuid(uuid);
-  if (!material) {
+  ) as HTMLElement | null ||
+    document.getElementById("material-drawer-root") ||
+    document.body) as HTMLElement;
+
+  let info: MaterialPreviewInfo | null = null;
+  try {
+    info = await getMaterialFilePreview(uuid);
+  } catch (error) {
+    console.warn("获取素材预览信息失败，仅加载编辑信息:", error);
+  }
+  let fallback = materialMap.get(uuid) ?? null;
+  if (!info && !fallback) {
+    fallback = await getMaterialFileByUuid(uuid).catch(() => null);
+  }
+  if (!info && !fallback) {
     await showAlert("素材不存在", "请刷新后重试");
     return;
   }
 
-  const body = await TplToHtml.renderString(material_edit_form_tpl, {
-    name: material.name || "",
-    description: material.description || "",
+  // 预览信息优先，缺失时用列表记录兜底；两者都合并进模板以便同时编辑名称与介绍。
+  const merged: MaterialPreviewInfo = {
+    ...(fallback ?? {}),
+    ...(info ?? {}),
+  };
+  const model = buildPreviewModel(merged);
+  const body = await TplToHtml.renderString(material_preview_tpl, {
+    ...model,
+    name: merged.name || "",
+    description: merged.description || "",
+    type_name: merged.type_name || "",
   });
   const footer =
-    `<button class="vg-btn btn-size-sm" type="button" data-drawer-action="cancel">取消</button>` +
+    `<button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>` +
     `<button class="vg-btn btn-type-brand btn-size-sm" type="button" data-drawer-action="save">保存</button>`;
 
-  root.innerHTML = await TplToHtml.renderString(material_drawer_tpl, {
-    title: "编辑素材",
+  root.innerHTML = await TplToHtml.renderString(tpl_drawer, {
+    id: "material-preview-drawer",
+    title: "预览与编辑",
+    placement: "end",
     body,
     footer,
   });
@@ -341,9 +369,13 @@ async function openEditDrawer(uuid: string) {
   const descInput = root.querySelector('[data-field="description"]') as HTMLTextAreaElement | null;
   const errorEl = root.querySelector('[data-role="error"]') as HTMLElement | null;
   const saveBtn = root.querySelector('[data-drawer-action="save"]') as HTMLButtonElement | null;
-  const cancelBtn = root.querySelector('[data-drawer-action="cancel"]') as HTMLButtonElement | null;
-
+  let cleanupFont: (() => void) | null = null;
+  const cleanup = () => {
+    cleanupFont?.();
+    cleanupFont = null;
+  };
   const close = () => {
+    cleanup();
     if (dialog?.open) dialog.close();
     else root.innerHTML = "";
   };
@@ -352,17 +384,16 @@ async function openEditDrawer(uuid: string) {
     if (event.target === dialog) close();
   });
   dialog?.addEventListener("close", () => {
+    cleanup();
     root.innerHTML = "";
   });
   if (dialog) {
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   }
-
   root.querySelectorAll("[data-drawer-close]").forEach((node) => {
     node.addEventListener("click", close);
   });
-  cancelBtn?.addEventListener("click", close, { once: true });
 
   saveBtn?.addEventListener("click", async () => {
     const newName = nameInput?.value.trim() || "";
@@ -375,15 +406,14 @@ async function openEditDrawer(uuid: string) {
     if (saveBtn.disabled) return;
     saveBtn.disabled = true;
     if (errorEl) errorEl.textContent = "";
-
     try {
       await updateMaterialFileByUuid(uuid, {
         name: newName,
         description: newDescription,
       });
-      close();
       // 修改后清空搜索缓存，并按当前搜索条件重新加载，确保能搜索到新名称/介绍
       invalidateSearchCache();
+      close();
       await resetAndLoad();
     } catch (error) {
       console.error("保存素材信息失败:", error);
@@ -392,62 +422,87 @@ async function openEditDrawer(uuid: string) {
     }
   });
 
-  nameInput?.focus();
+  if (model.mode === "font" && model.url) {
+    cleanupFont = await bindFontPreview(root, model.url);
+  }
+}
+
+/** 加载字体文件并绑定预览文字 / 字号控件；返回清理函数。 */
+async function bindFontPreview(
+  root: HTMLElement,
+  url: string,
+): Promise<(() => void) | null> {
+  const sample = root.querySelector('[data-role="font-sample"]') as HTMLElement | null;
+  const errorEl = root.querySelector('[data-role="font-error"]') as HTMLElement | null;
+  if (!sample) return null;
+
+  const family = `material-font-${++previewFontSeq}`;
+  let face: FontFace | null = null;
+  try {
+    // 用 fetch 取二进制再交给 FontFace，避免静态服务未给字体设置
+    // font/woff2 之类的 MIME 时浏览器拒绝加载。
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const buffer = await response.arrayBuffer();
+    const font = new FontFace(family, buffer);
+    const loaded = await font.load();
+    document.fonts.add(loaded);
+    face = loaded;
+    sample.style.fontFamily = `"${family}", sans-serif`;
+  } catch (error) {
+    console.warn("加载字体预览失败:", error);
+    if (errorEl) errorEl.textContent = "字体加载失败，字体文件可能不可用或格式不受支持";
+    return null;
+  }
+
+  const sizeInput = root.querySelector('[data-role="font-size"]') as HTMLInputElement | null;
+  const applySize = () => {
+    sample.style.fontSize = `${Number(sizeInput?.value) || 40}px`;
+  };
+  applySize();
+  sizeInput?.addEventListener("input", applySize);
+
+  const textInput = root.querySelector('[data-role="font-text"]') as HTMLInputElement | null;
+  textInput?.addEventListener("input", () => {
+    sample.textContent = textInput.value || "Aa";
+  });
+
+  return () => {
+    if (face) document.fonts.delete(face);
+  };
 }
 
 async function openDeleteDialog(uuid: string) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_confirm, {
+  const result = await openDialog(popup, {
+    kind: "confirm",
     title: "删除确认",
     message: "确定删除素材吗？删除后将无法恢复。",
     danger: true,
   });
+  if (!result.confirmed) return;
 
-  const confirmBtn = popup.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = popup.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-
-  cancelBtn?.addEventListener("click", () => { popup.innerHTML = ""; }, { once: true });
-
-  confirmBtn?.addEventListener("click", async () => {
-    if (confirmBtn.disabled) return;
-    confirmBtn.disabled = true;
-
-    try {
-      await softDeleteMaterialFileByUuid(uuid);
-      popup.innerHTML = "";
-      invalidateSearchCache();
-      await resetAndLoad(); // 刷新列表
-    } catch (error) {
-      console.error("删除失败:", error);
-      await showAlert("删除失败", "请重试");
-      confirmBtn.disabled = false;
-    }
-  });
+  try {
+    await softDeleteMaterialFileByUuid(uuid);
+    invalidateSearchCache();
+    await resetAndLoad(); // 刷新列表
+  } catch (error) {
+    console.error("删除失败:", error);
+    await showAlert("删除失败", "请重试");
+  }
 }
 
 /** 页面内错误对话框，替代阻塞式 alert()。 */
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
-  if (!dialogBox) return;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement | null;
-    const close = () => {
-      dialogBox.remove();
-      resolve();
-    };
-    if (btn) btn.addEventListener("click", close);
-    else close();
-  });
+  const popup = document.getElementById("popup");
+  if (popup) {
+    await openDialog(popup, { kind: "alert", title, message });
+    return;
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  await openDialog(host, { kind: "alert", title, message });
+  host.remove();
 }

@@ -4,26 +4,94 @@ import {
   prependMessage,
   renderInitMessage,
   scrollChatToBottom,
+  showChatWelcome,
 } from "./render_msg.ts";
 import { getMessagesBySessionWithLimit } from "../apis/messages.ts";
 
-export const chat_msg_init = async (uid: string) => {
-  if (!uid) return null;
+const PAGE_LIMIT = 10;
 
-  const viewport = document.querySelector("[data-chat-messages]") as HTMLElement | null;
+let currentUid = "";
+let isLoadingMore = false;
+let oldestId: number | undefined = undefined;
+let hasMoreBefore = false;
+let loadSeq = 0;
+let scrollBound = false;
+
+const viewportEl = (): HTMLElement | null =>
+  document.querySelector("[data-chat-messages]") as HTMLElement | null;
+
+const onViewportScroll = async (viewport: HTMLElement) => {
+  if (
+    !currentUid ||
+    isLoadingMore ||
+    !hasMoreBefore ||
+    oldestId === undefined ||
+    viewport.scrollTop > 50
+  ) {
+    return;
+  }
+  const uid = currentUid;
+  const seq = loadSeq;
+  const before = oldestId;
+  isLoadingMore = true;
+  try {
+    const more = await getMessagesBySessionWithLimit(uid, PAGE_LIMIT, before);
+    if (seq !== loadSeq || uid !== currentUid) return;
+    if ((more.list ?? []).length > 0) {
+      // 返回为升序（旧→新），插入到顶部时需要反转
+      const rowsDesc = [...more.list].reverse();
+      for (const row of rowsDesc) {
+        prependMessage(messageFromRow(row));
+      }
+      oldestId = more.first_id ?? undefined;
+      hasMoreBefore = more.has_more_before;
+    } else {
+      hasMoreBefore = false;
+    }
+  } catch (err) {
+    if (seq === loadSeq) {
+      console.error("[chat_msg_init] 加载更早消息失败:", err);
+    }
+  } finally {
+    if (seq === loadSeq) isLoadingMore = false;
+  }
+};
+
+const bindScrollOnce = (viewport: HTMLElement) => {
+  if (scrollBound) return;
+  scrollBound = true;
+  viewport.addEventListener("scroll", () => {
+    void onViewportScroll(viewport);
+  });
+};
+
+/** 打开/切换会话：清空旧消息并加载最新一页（空 uid 显示欢迎页）。 */
+export const chat_msg_open = async (uid: string): Promise<void> => {
+  const nextUid = uid.trim();
+  const seq = ++loadSeq;
+  currentUid = nextUid;
+  oldestId = undefined;
+  hasMoreBefore = false;
+  isLoadingMore = false;
+
+  const viewport = viewportEl();
   if (!viewport) {
     console.warn("[chat_msg_init] [data-chat-messages] 不存在（可能为新对话）");
-    return null;
+    return;
+  }
+  bindScrollOnce(viewport);
+
+  if (!nextUid) {
+    showChatWelcome();
+    return;
   }
 
-  let isLoadingMore = false;
-  let oldestId: number | undefined = undefined;
-  let hasMoreBefore = false;
-  const limit = 10;
+  // 切换时先清空当前消息，避免加载期间看到上一个对话的内容。
+  renderInitMessage([]);
 
-  // ---------- 初始加载（chatllm chat_detail） ----------
   try {
-    const data = await getMessagesBySessionWithLimit(uid, limit);
+    const data = await getMessagesBySessionWithLimit(nextUid, PAGE_LIMIT);
+    if (seq !== loadSeq || nextUid !== currentUid) return;
     renderInitMessage(data.list ?? []);
     if ((data.list ?? []).length > 0) {
       oldestId = data.first_id ?? undefined;
@@ -31,36 +99,17 @@ export const chat_msg_init = async (uid: string) => {
       scrollChatToBottom();
     }
   } catch (err) {
+    if (seq !== loadSeq) return;
     console.error("[chat_msg_init] 初始加载失败:", err);
   }
+};
 
-  // ---------- 滚动加载更早消息（before_id 游标） ----------
-  viewport.addEventListener("scroll", async () => {
-    if (
-      viewport.scrollTop <= 50 &&
-      !isLoadingMore &&
-      hasMoreBefore &&
-      oldestId !== undefined
-    ) {
-      isLoadingMore = true;
-      try {
-        const more = await getMessagesBySessionWithLimit(uid, limit, oldestId);
-        if ((more.list ?? []).length > 0) {
-          // 返回为升序（旧→新），插入到顶部时需要反转
-          const rowsDesc = [...more.list].reverse();
-          for (const row of rowsDesc) {
-            prependMessage(messageFromRow(row));
-          }
-          oldestId = more.first_id ?? undefined;
-          hasMoreBefore = more.has_more_before;
-        } else {
-          hasMoreBefore = false;
-        }
-      } catch (err) {
-        console.error("[chat_msg_init] 加载更早消息失败:", err);
-      } finally {
-        isLoadingMore = false;
-      }
-    }
-  });
+/** 首次进入页面时初始化消息区。 */
+export const chat_msg_init = async (uid: string): Promise<void> => {
+  if (!uid) {
+    const viewport = viewportEl();
+    if (viewport) bindScrollOnce(viewport);
+    return;
+  }
+  await chat_msg_open(uid);
 };

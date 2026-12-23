@@ -1,5 +1,4 @@
 // src/route/info.ts
-import { info_tpl } from "../templates.ts";
 import {
   getCategories,
   getSettingsByCategory,
@@ -20,8 +19,8 @@ import {
   showChatModelSelectionDialog,
 } from "./chat_model_selection.ts";
 import {
-  tpl_dialog_alert,
-  tpl_dialog_form,
+  openDialog,
+  tpl_setting_list,
 } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
@@ -31,23 +30,15 @@ const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 // ============ 通用对话框 ============
 
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, {
-    title,
-    message,
-  });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement;
-    btn.addEventListener("click", () => {
-      dialogBox.remove();
-      resolve();
-    });
-  });
+  const popup = document.getElementById("popup");
+  if (popup) {
+    await openDialog(popup, { kind: "alert", title, message });
+    return;
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  await openDialog(host, { kind: "alert", title, message });
+  host.remove();
 }
 
 async function showInputDialog(params: {
@@ -60,7 +51,13 @@ async function showInputDialog(params: {
     placeholder?: string;
   }>;
 }): Promise<Record<string, string> | null> {
-  const html = await TplToHtml.renderString(tpl_dialog_form, {
+  const popup = document.getElementById("popup") ?? (() => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    return el;
+  })();
+  const result = await openDialog(popup, {
+    kind: "form",
     title: params.title,
     fields: params.inputs.map((input) => ({
       name: input.id,
@@ -70,45 +67,7 @@ async function showInputDialog(params: {
       value: input.value,
     })),
   });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement;
-  document.body.appendChild(dialogBox);
-
-  const inputs = params.inputs.map((input) => {
-    const el = dialogBox.querySelector(
-      `[data-field="${input.id}"] input`,
-    ) as HTMLInputElement;
-    if (el) {
-      el.removeAttribute("disabled");
-      el.removeAttribute("readonly");
-      el.style.pointerEvents = "auto";
-    }
-    return { id: input.id, element: el };
-  });
-
-  const confirmBtn = dialogBox.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = dialogBox.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-
-  return new Promise((resolve) => {
-    const close = (result: Record<string, string> | null) => {
-      dialogBox.remove();
-      resolve(result);
-    };
-
-    confirmBtn.addEventListener("click", () => {
-      const values: Record<string, string> = {};
-      inputs.forEach(({ id, element }) => {
-        values[id] = element ? element.value : "";
-      });
-      close(values);
-    });
-    cancelBtn.addEventListener("click", () => close(null));
-  });
+  return result.confirmed ? result.values : null;
 }
 
 // ============ 下拉选择对话框 ============
@@ -524,7 +483,7 @@ async function renderCategoryContent(category: string) {
     });
   }
 
-  container.innerHTML = await TplToHtml.renderString(info_tpl, {
+  container.innerHTML = await TplToHtml.renderString(tpl_setting_list, {
     items: items
       .filter((item) => !HIDDEN_KEYS.has(item.key))
       .map((item) => ({

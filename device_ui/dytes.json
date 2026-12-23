@@ -7,13 +7,13 @@
   },
   "dependencies-web": {
     "icons": "0.1.3",
-    "stylesheet": "1.2.15"
+    "stylesheet": "1.2.18"
   },
   "description": "device for piksel",
   "exports": {
-    "./assets/device_app_1_0_2.js": {
+    "./assets/device_app_1_0_3.js": {
       "file": "device.js",
-      "sha256": "39eec80a6dce65e0eb7847a3298a2a6409255393368bad82bf6cf06d2e905621"
+      "sha256": "fe320789f4c62995c218cfe343a3bda4a3e6efa8830217bb35fe336d73c3f748"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -34,5 +34,5 @@
   },
   "type": "web",
   "uuid": "0e5c4e7a-8b6f-4f3e-9f5a-2d6c1b7a9e40",
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

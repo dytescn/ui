@@ -1,5 +1,8 @@
 // rout/slidebar.ts
-import { slidebar_btn_tips, slidebar_tpl } from "../templates.ts";
+import {
+  tpl_chat_slidebar as slidebar_tpl,
+  tpl_chat_slidebar_menu as slidebar_btn_tips,
+} from "@funxdata/template/uicomps";
 import { getSessions, updateSession } from "../apis/sessions.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { getDateLabel } from "../utils/time.ts";
@@ -7,218 +10,238 @@ import { getDateLabel } from "../utils/time.ts";
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-// 模块级变量，用于清理事件监听
-let slidebarClickHandler: ((e: MouseEvent) => void) | null = null;
-let searchInputHandler: ((e: Event) => void) | null = null;
+const PAGE_LIMIT = 15;
 
-export const init_slidebar = async (uid: string) => {
-  const slidebar_node = document.getElementById("chat-slidebar") as HTMLElement;
-  if (!slidebar_node) return;
+let currentUid = "";
+let allSessions: any[] = [];
+let hasMore = false;
+let offset = 0;
+let searchQuery = "";
+let eventsBound = false;
 
-  const slidebar_info_node = slidebar_node.querySelector(".chat-slidebar-info") as HTMLElement;
-  if (!slidebar_info_node) return;
+const slidebarInfoNode = (): HTMLElement | null =>
+  document.querySelector(
+    "#chat-slidebar .chat-slidebar-info",
+  ) as HTMLElement | null;
 
-  // 设置滚动容器样式
-  slidebar_info_node.style.flex = "1 1 0%";
-  slidebar_info_node.style.overflowY = "auto";
-  slidebar_info_node.style.minHeight = "0";
-  slidebar_info_node.style.position = "relative";
+const loadSessions = async (pageOffset: number): Promise<any[]> => {
+  try {
+    const result = await getSessions(false, PAGE_LIMIT, pageOffset);
+    return Array.isArray(result) ? result : [];
+  } catch (err) {
+    console.error("[slidebar] 获取会话列表失败:", err);
+    return [];
+  }
+};
 
-  const limit = 15;
-  let offset = 0;
-  let allSessions: any[] = [];
-  let hasMore = false;
-  let searchQuery = "";
+// 渲染侧边栏
+const renderSidebar = () => {
+  const node = slidebarInfoNode();
+  if (!node) return;
 
-  // 加载会话
-  const loadSessions = async (offset: number) => {
-    try {
-      const result = await getSessions(false, limit, offset);
-      return Array.isArray(result) ? result : [];
-    } catch (err) {
-      console.error("[slidebar] 获取会话列表失败:", err);
-      return [];
-    }
-  };
+  const filteredSessions = searchQuery.trim()
+    ? allSessions.filter((session) =>
+      session.title?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    : allSessions;
 
-  // 渲染侧边栏
-  const renderSidebar = () => {
-    const filteredSessions = searchQuery.trim()
-      ? allSessions.filter(session =>
-          session.title?.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      : allSessions;
+  const groupMap: Record<string, any[]> = {};
+  filteredSessions.forEach((session) => {
+    const label = getDateLabel(session.created_at || session.updated_at);
+    if (!groupMap[label]) groupMap[label] = [];
+    groupMap[label].push(session);
+  });
 
-    const groupMap: Record<string, any[]> = {};
-    filteredSessions.forEach(session => {
-      const label = getDateLabel(session.created_at || session.updated_at);
-      if (!groupMap[label]) groupMap[label] = [];
-      groupMap[label].push(session);
-    });
+  const order = ["今天", "昨天", "本周", "本月", "更早"];
+  const groups = order
+    .filter((label) => groupMap[label] && groupMap[label].length > 0)
+    .map((label) => ({ label, sessions: groupMap[label] }));
 
-    const order = ["今天", "昨天", "本周", "本月", "更早"];
-    const groups = order
-      .filter(label => groupMap[label] && groupMap[label].length > 0)
-      .map(label => ({ label, sessions: groupMap[label] }));
+  const showHasMore = searchQuery.trim() ? false : hasMore;
 
-    const showHasMore = searchQuery.trim() ? false : hasMore;
+  const html = TplToHtml.renderString(slidebar_tpl, {
+    groups,
+    currentUid,
+    hasMore: showHasMore,
+  });
+  node.innerHTML = html;
 
-    const html = TplToHtml.renderString(slidebar_tpl, {
-      groups,
-      currentUid: uid,
-      hasMore: showHasMore,
-    });
-    slidebar_info_node.innerHTML = html;
-  };
+  // 会话链接保留 href 便于复制/打开新窗口；点击由 session 模块统一转为页内切换。
+  node.querySelectorAll<HTMLElement>(".tpl-chat-thread-item").forEach((item) => {
+    item.setAttribute("role", "button");
+  });
+};
 
-  // 初始加载
+const refreshSidebarUi = () => {
+  // 菜单/会话切换后只更新高亮，不重新拉取列表。
+  set_slidebar_active(currentUid);
+};
+
+/** 重新拉取会话列表（发送消息 / 置顶 / 归档 / 标题修改后调用）。 */
+export const reload_slidebar = async (): Promise<void> => {
+  const node = slidebarInfoNode();
+  if (!node) return;
+  offset = 0;
   const initialSessions = await loadSessions(0);
   allSessions = initialSessions;
-  hasMore = initialSessions.length === limit;
+  hasMore = initialSessions.length === PAGE_LIMIT;
   renderSidebar();
+};
 
-  // 搜索框事件
-  const searchInput = document.getElementById("search_chat") as HTMLInputElement | null;
-  if (searchInput) {
-    if (searchInputHandler) {
-      searchInput.removeEventListener("input", searchInputHandler);
-    }
-    searchInputHandler = (e: Event) => {
-      const input = e.target as HTMLInputElement;
-      searchQuery = input.value;
-      renderSidebar();
-    };
-    searchInput.addEventListener("input", searchInputHandler);
+/** 只更新当前会话高亮，不重新渲染侧栏。 */
+export const set_slidebar_active = (uid: string): void => {
+  currentUid = uid.trim();
+  const root = document.getElementById("chat-slidebar");
+  if (!root) return;
+  root.querySelectorAll<HTMLElement>("[data-thread-id]").forEach((item) => {
+    const id = item.getAttribute("data-thread-id") || "";
+    const active = Boolean(currentUid) && id === currentUid;
+    const trigger = item.querySelector<HTMLElement>(".tpl-chat-thread-item");
+    if (!trigger) return;
+    trigger.classList.toggle("is-active", active);
+    if (active) trigger.setAttribute("aria-current", "page");
+    else trigger.removeAttribute("aria-current");
+  });
+};
+
+const handleLoadMore = async () => {
+  offset += PAGE_LIMIT;
+  const newSessions = await loadSessions(offset);
+  if (newSessions.length > 0) {
+    allSessions = allSessions.concat(newSessions);
+    hasMore = newSessions.length === PAGE_LIMIT;
+  } else {
+    hasMore = false;
   }
+  renderSidebar();
+};
 
-  // 加载更多
-  const handleLoadMore = async () => {
-    offset += limit;
-    const newSessions = await loadSessions(offset);
-    if (newSessions.length > 0) {
-      allSessions = allSessions.concat(newSessions);
-      hasMore = newSessions.length === limit;
-    } else {
-      hasMore = false;
-    }
-    renderSidebar();
+// 显示上下文菜单（使用 fixed 定位，挂载到 body）
+const showContextMenu = (anchor: HTMLElement, session: any) => {
+  // 移除已有菜单
+  document.querySelector(".slidebar-context-menu")?.remove();
+
+  // 使用模板渲染菜单
+  const menu = document.createElement("div");
+  menu.innerHTML = TplToHtml.renderString(slidebar_btn_tips, {
+    is_pinned: session.is_pinned,
+    is_archived: session.is_archived,
+  });
+  const menuElement = menu.firstElementChild as HTMLElement | null;
+  if (!menuElement) return;
+
+  // fixed 定位，避免被其他元素遮挡
+  menuElement.style.position = "fixed";
+  const rect = anchor.getBoundingClientRect();
+  menuElement.style.left = `${rect.left}px`;
+  menuElement.style.top = `${rect.bottom + 4}px`;
+  menuElement.style.zIndex = "9999";
+
+  document.body.appendChild(menuElement);
+
+  const cleanup = () => {
+    menuElement.remove();
+    document.removeEventListener("click", handleOutsideClick);
+    globalThis.removeEventListener("scroll", closeMenuOnScroll, true);
+    globalThis.removeEventListener("resize", closeMenuOnResize);
   };
 
-  // 事件委托：加载更多 + 菜单按钮
-  if (slidebarClickHandler) {
-    slidebar_info_node.removeEventListener("click", slidebarClickHandler);
-  }
-
-  slidebarClickHandler = (e: MouseEvent) => {
+  // 菜单项点击
+  const handleMenuClick = async (e: MouseEvent) => {
     const target = e.target as HTMLElement;
-    const loadMoreBtn = target.closest("#slidebar-load-more") as HTMLButtonElement | null;
-    const moreBtn = target.closest(".chat-thread-more") as HTMLButtonElement | null;
+    const actionBtn = target.closest("[data-action]") as HTMLElement | null;
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.action;
+    e.stopPropagation();
 
-    if (loadMoreBtn) {
-      handleLoadMore();
-      return;
+    if (action === "pin") {
+      const newPinned = !session.is_pinned;
+      session.is_pinned = newPinned ? 1 : 0;
+      try {
+        await updateSession(session.id, { is_pinned: newPinned });
+      } catch (err) {
+        console.error("[slidebar] 置顶操作失败:", err);
+      }
+    } else if (action === "archive") {
+      const newArchived = !session.is_archived;
+      session.is_archived = newArchived ? 1 : 0;
+      try {
+        await updateSession(session.id, { is_archived: newArchived });
+      } catch (err) {
+        console.error("[slidebar] 归档操作失败:", err);
+      }
     }
 
+    cleanup();
+    // 仅重新拉取列表，保留当前会话高亮与滚动位置控制。
+    await reload_slidebar();
+    refreshSidebarUi();
+  };
+
+  // 外部点击关闭
+  const handleOutsideClick = (e: MouseEvent) => {
+    if (!menuElement.contains(e.target as Node)) cleanup();
+  };
+  const closeMenuOnScroll = () => cleanup();
+  const closeMenuOnResize = () => cleanup();
+
+  menuElement.addEventListener("click", handleMenuClick);
+  // 延迟绑定外部事件，避免立即触发
+  setTimeout(() => {
+    document.addEventListener("click", handleOutsideClick);
+    globalThis.addEventListener("scroll", closeMenuOnScroll, true);
+    globalThis.addEventListener("resize", closeMenuOnResize);
+  }, 0);
+};
+
+const bindSlidebarEvents = (info: HTMLElement) => {
+  if (eventsBound) return;
+  eventsBound = true;
+
+  const searchInput = document.getElementById("search_chat") as HTMLInputElement | null;
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      renderSidebar();
+    });
+  }
+
+  info.addEventListener("click", (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    const loadMoreBtn = target.closest("#slidebar-load-more") as HTMLButtonElement | null;
+    if (loadMoreBtn) {
+      void handleLoadMore();
+      return;
+    }
+    const moreBtn = target.closest(".chat-thread-more") as HTMLButtonElement | null;
     if (moreBtn) {
       e.preventDefault();
       e.stopPropagation();
       const sessionId = moreBtn.getAttribute("data-thread-more") ||
         moreBtn.closest("[data-thread-id]")?.getAttribute("data-thread-id") || undefined;
       if (!sessionId) return;
-      const session = allSessions.find(s => s.id === sessionId);
+      const session = allSessions.find((s) => s.id === sessionId);
       if (!session) return;
       showContextMenu(moreBtn, session);
     }
-  };
-  slidebar_info_node.addEventListener("click", slidebarClickHandler);
+  });
+};
 
-  // 显示上下文菜单（使用 fixed 定位，挂载到 body）
-  const showContextMenu = (anchor: HTMLElement, session: any) => {
-    // 移除已有菜单
-    document.querySelector(".slidebar-context-menu")?.remove();
+export const init_slidebar = async (uid: string): Promise<void> => {
+  const slidebar_node = document.getElementById("chat-slidebar");
+  if (!slidebar_node) return;
 
-    // 使用模板渲染菜单
-    const menu = document.createElement("div");
-    menu.innerHTML = TplToHtml.renderString(slidebar_btn_tips, {
-      is_pinned: session.is_pinned,
-      is_archived: session.is_archived,
-    });
-    const menuElement = menu.firstElementChild as HTMLElement;
-    if (!menuElement) return;
+  const info = slidebarInfoNode();
+  if (!info) return;
 
-    // fixed 定位，避免被其他元素遮挡
-    menuElement.style.position = "fixed";
-    const rect = anchor.getBoundingClientRect();
-    menuElement.style.left = `${rect.left}px`;
-    menuElement.style.top = `${rect.bottom + 4}px`;
-    menuElement.style.zIndex = "9999";
+  currentUid = uid;
 
-    document.body.appendChild(menuElement);
+  // 设置滚动容器样式
+  info.style.flex = "1 1 0%";
+  info.style.overflowY = "auto";
+  info.style.minHeight = "0";
+  info.style.position = "relative";
 
-    // 菜单项点击
-    const handleMenuClick = async (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const actionBtn = target.closest("[data-action]") as HTMLElement | null;
-      if (!actionBtn) return;
-      const action = actionBtn.dataset.action;
-      e.stopPropagation();
-
-      if (action === "pin") {
-        const newPinned = session.is_pinned ? false : true;
-        try {
-          await updateSession(session.id, { is_pinned: newPinned });
-        } catch (err) {
-          console.error("[slidebar] 置顶操作失败:", err);
-        }
-      } else if (action === "archive") {
-        const newArchived = session.is_archived ? false : true;
-        try {
-          await updateSession(session.id, { is_archived: newArchived });
-        } catch (err) {
-          console.error("[slidebar] 归档操作失败:", err);
-        }
-      }
-
-      // 关闭菜单并清理事件
-      menuElement.remove();
-      document.removeEventListener("click", handleOutsideClick);
-      globalThis.removeEventListener("scroll", closeMenuOnScroll, true);
-      globalThis.removeEventListener("resize", closeMenuOnResize);
-
-      // 重新初始化侧边栏，让数据库结果直接反映到界面
-      await init_slidebar(uid);
-    };
-
-    // 外部点击关闭
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (!menuElement.contains(e.target as Node)) {
-        menuElement.remove();
-        document.removeEventListener("click", handleOutsideClick);
-        globalThis.removeEventListener("scroll", closeMenuOnScroll, true);
-        globalThis.removeEventListener("resize", closeMenuOnResize);
-      }
-    };
-
-    const closeMenuOnScroll = () => {
-      menuElement.remove();
-      document.removeEventListener("click", handleOutsideClick);
-      globalThis.removeEventListener("scroll", closeMenuOnScroll, true);
-      globalThis.removeEventListener("resize", closeMenuOnResize);
-    };
-
-    const closeMenuOnResize = () => {
-      menuElement.remove();
-      document.removeEventListener("click", handleOutsideClick);
-      globalThis.removeEventListener("scroll", closeMenuOnScroll, true);
-      globalThis.removeEventListener("resize", closeMenuOnResize);
-    };
-
-    menuElement.addEventListener("click", handleMenuClick);
-    // 延迟绑定外部事件，避免立即触发
-    setTimeout(() => {
-      document.addEventListener("click", handleOutsideClick);
-      globalThis.addEventListener("scroll", closeMenuOnScroll, true);
-      globalThis.addEventListener("resize", closeMenuOnResize);
-    }, 0);
-  };
+  bindSlidebarEvents(info);
+  await reload_slidebar();
 };

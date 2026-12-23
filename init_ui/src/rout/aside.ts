@@ -1,7 +1,21 @@
-import { asides_tpl } from "../templates.ts";
+import { tpl_app_aside as asides_tpl } from "@funxdata/template/uicomps";
 import { get_asides_info } from "../apis/route.ts";
+import { getAppInfo } from "../apis/setting.ts";
 import { registerTemplates } from "../templates.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
+
+const escapeHtml = (text: string): string =>
+  text.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[ch] as string,
+  );
 
 let activeObserver: MutationObserver | null = null;
 let activePopHandler: (() => void) | null = null;
@@ -26,7 +40,10 @@ export const aside_init = async () => {
   const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
   registerTemplates(TplToHtml);
 
-  const asides_info = await get_asides_info();
+  const [asides_info, app_info] = await Promise.all([
+    get_asides_info(),
+    getAppInfo(),
+  ]);
   const items = asides_info.map((row) => {
     const item = row as unknown as { path?: string; icon?: string; title?: string };
     const href = item.path || "";
@@ -38,10 +55,18 @@ export const aside_init = async () => {
     };
   });
 
+  // 左下角设计软件图标旁显示应用作者（来自当前目录 dytes.json 的 author）。
+  const author = (app_info?.author || app_info?.name || "").trim();
+  const authorHtml = author
+    ? `<span id="app-author" class="tpl-aside-item-title font-size-11 text-muted-foreground" title="${escapeHtml(author)}">${escapeHtml(author)}</span>`
+    : "";
   const extraHtml = `
-    <div id="all-setting-info" class="flex items-center justify-between gap-2"
+    <div id="all-setting-info" class="flex items-center justify-between gap-1"
          data-toggle="hide">
-      <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
+      <div class="flex items-center gap-1 min-w-0">
+        <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
+        ${authorHtml}
+      </div>
       <button id="aside-collapse" class="vg-btn btn-icons btn-size-sm aside-collapse-btn"
               type="button" title="收起侧栏" aria-label="收起侧栏">
         <i class="vg-icon icon-layout-left" aria-hidden="true"></i>
@@ -58,6 +83,15 @@ export const aside_init = async () => {
       extra: { html: extraHtml },
     },
   });
+
+  // 顶部 logo 只作展示，点击不跳转页面。
+  aside_node
+    .querySelectorAll<HTMLAnchorElement>(".tpl-aside-logo a")
+    .forEach((link) => {
+      link.removeAttribute("href");
+      link.style.cursor = "default";
+      link.addEventListener("click", (event) => event.preventDefault());
+    });
 
   const syncActive = () => {
     aside_node.querySelectorAll<HTMLAnchorElement>(".tpl-aside-item").forEach((link) => {

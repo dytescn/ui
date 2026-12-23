@@ -1,12 +1,15 @@
 // src/apis/messages.ts
 // 消息读取，通过 chatllm 的 get_dialogue 接口（对话 + 消息）完成。
 import { callChatllm } from "./chatllm.ts";
+import type { ChatFlow } from "./flow.ts";
 
 export interface ChatMessage {
   id: number;
   role: string;
   content?: string;
   content_html?: string;
+  files?: unknown;
+  flow?: ChatFlow;
   created_at: number;
 }
 

@@ -2,17 +2,17 @@
   "author": "funxdata",
   "dependencies-sys": {
     "info_lib": "0.1.8",
-    "material_lib": "1.0.9"
+    "material_lib": "1.0.11"
   },
   "dependencies-web": {
     "icons": "0.1.3",
-    "stylesheet": "1.2.15"
+    "stylesheet": "1.2.18"
   },
   "description": "material for piksel",
   "exports": {
-    "./assets/material_app_1_0_20.js": {
+    "./assets/material_app_1_0_21.js": {
       "file": "material.js",
-      "sha256": "dd9cb190966353575829fa4e4a81faaca6eb978d33eae8021e12bf2dccd06308"
+      "sha256": "6158d62e0e7137fdc17c5c09cf418ad6ca94b578023cd94f789f09c2c46d179e"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -33,5 +33,5 @@
   },
   "type": "web",
   "uuid": "21b518ef-6db8-4bbd-b05e-70e6f2f26942",
-  "version": "1.0.20"
+  "version": "1.0.21"
 }

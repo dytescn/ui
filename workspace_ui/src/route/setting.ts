@@ -1,12 +1,11 @@
 // src/route/setting.ts
-import { workspace_setting_tpl } from "../templates.ts";
+import { DEFAULT_COVER } from "@funxdata/template/uicomps";
 import { getProjectByUuid, updateProject, softDeleteProject } from "../apis/projects.ts";
 import { navigate } from "../utils/nav.ts";
 import {
-  tpl_dialog_alert,
-  tpl_dialog_confirm,
-  tpl_dialog_form,
+  openDialog,
   tpl_page_error,
+  tpl_setting_list,
 } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
@@ -26,9 +25,42 @@ export const setting_init = async (puid: string) => {
       return;
     }
 
-    // 渲染设置页面
-    container.innerHTML = await TplToHtml.renderString(workspace_setting_tpl, {
-      projectinfo: project,
+    // 渲染设置列表（复用 template 的 tpl_setting_list）
+    container.innerHTML = await TplToHtml.renderString(tpl_setting_list, {
+      items: [
+        {
+          key: "setup_name",
+          title: "项目名称",
+          value: project.name,
+          button: { key: "setup_name_edit", id: "setup_name_edit", title: "编辑名称", size: "md" },
+        },
+        {
+          key: "setup_avator",
+          title: "项目封面",
+          description: "支持 2M 以内的 JPG PNG 图片格式",
+          avatar: project.cover || DEFAULT_COVER,
+          accept: ".jpeg,.jpg,.png",
+          button: { key: "avator_edit", id: "avator_edit", title: "上传封面", size: "md" },
+        },
+        {
+          key: "setup_description",
+          title: "项目简介",
+          value: project.description || "暂无填写项目简介",
+          button: { key: "description_edit", id: "description_edit", title: "编辑信息", size: "md" },
+        },
+        {
+          key: "setup_filing",
+          title: "项目归档",
+          description: "注：项目未完成前，请不要归档！",
+          button: { key: "filing_btn", id: "filing_btn", title: "归档项目", size: "md" },
+        },
+        {
+          key: "setup_del",
+          title: "删除项目",
+          description: "删除项目后，项目文件将永久删除，所有成员将无法访问项目文件。",
+          button: { key: "del_btn", id: "del_btn", title: "删除项目", size: "md", variant: "error" },
+        },
+      ],
     });
 
     // 填充封面
@@ -144,7 +176,8 @@ async function openInputDialog(options: {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_form, {
+  const result = await openDialog(popup, {
+    kind: "form",
     title: options.title,
     fields: [{
       name: "value",
@@ -153,100 +186,48 @@ async function openInputDialog(options: {
       value: options.defaultValue ?? "",
     }],
   });
-
-  const input = popup.querySelector(
-    '[data-field="value"] input',
-  ) as HTMLInputElement;
-  const errorTip = popup.querySelector(
-    '[data-field="value"] .error-tip',
-  ) as HTMLElement;
-  const confirmBtn = popup.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = popup.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-
-  cancelBtn?.addEventListener("click", () => {
-    popup.innerHTML = "";
-  }, { once: true });
-
-  confirmBtn?.addEventListener("click", async () => {
-    const value = input?.value?.trim() || "";
-    if (!value) {
-      errorTip.textContent = "内容不能为空";
-      errorTip.classList.add("error");
-      return;
-    }
-
-    if (confirmBtn.disabled) return;
-    confirmBtn.disabled = true;
-
-    try {
-      await options.onConfirm(value);
-      popup.innerHTML = "";
-    } catch (error) {
-      console.error("操作失败:", error);
-      errorTip.textContent = "操作失败，请重试";
-      errorTip.classList.add("error");
-      confirmBtn.disabled = false;
-    }
-  });
+  if (!result.confirmed) return;
+  const value = (result.values.value ?? "").trim();
+  if (!value) {
+    await showAlert("提示", "内容不能为空");
+    return;
+  }
+  try {
+    await options.onConfirm(value);
+  } catch (error) {
+    console.error("操作失败:", error);
+    await showAlert("操作失败", "请重试");
+  }
 }
 
-async function openConfirmDialog(options: { message: string; onConfirm: () => Promise<void>;}) {
+async function openConfirmDialog(options: { message: string; onConfirm: () => Promise<void>; }) {
   const popup = document.getElementById("popup");
   if (!popup) return;
 
-  popup.innerHTML = await TplToHtml.renderString(tpl_dialog_confirm, {
+  const result = await openDialog(popup, {
+    kind: "confirm",
     title: "确认操作",
     message: options.message,
     danger: true,
   });
-
-  const confirmBtn = popup.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = popup.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-
-  cancelBtn?.addEventListener("click", () => {
-    popup.innerHTML = "";
-  }, { once: true });
-
-  confirmBtn?.addEventListener("click", async () => {
-    if (confirmBtn.disabled) return;
-    confirmBtn.disabled = true;
-
-    try {
-      await options.onConfirm();
-      popup.innerHTML = "";
-    } catch (error) {
-      console.error("操作失败:", error);
-      await showAlert("操作失败", "请重试");
-      confirmBtn.disabled = false;
-    }
-  });
+  if (!result.confirmed) return;
+  try {
+    await options.onConfirm();
+  } catch (error) {
+    console.error("操作失败:", error);
+    await showAlert("操作失败", "请重试");
+  }
 }
 
 /** 页面内错误对话框，替代阻塞式 alert()。 */
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
-  if (!dialogBox) return;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement | null;
-    const close = () => {
-      dialogBox.remove();
-      resolve();
-    };
-    if (btn) btn.addEventListener("click", close);
-    else close();
-  });
+  const popup = document.getElementById("popup");
+  if (popup) {
+    await openDialog(popup, { kind: "alert", title, message });
+    return;
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  await openDialog(host, { kind: "alert", title, message });
+  host.remove();
 }

@@ -29,8 +29,27 @@ export function initChatInput(container: HTMLElement, options: ChatInputOptions)
     input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
   };
 
+  let isSending = false;
+
+  const setSending = (sending: boolean) => {
+    isSending = sending;
+    if (sending) {
+      root.dataset.sending = "1";
+      sendBtn.setAttribute("data-state", "sending");
+      sendBtn.setAttribute("aria-label", "任务执行中，请稍候");
+      sendBtn.setAttribute("title", "任务执行中，请稍候");
+    } else {
+      delete root.dataset.sending;
+      sendBtn.removeAttribute("data-state");
+      sendBtn.setAttribute("aria-label", "发送消息");
+      sendBtn.setAttribute("title", "发送消息");
+    }
+    updateSendButton();
+  };
+
   const updateSendButton = () => {
-    sendBtn.disabled = !hasContent();
+    // 任务执行期间只允许继续输入，不允许再次发送。
+    sendBtn.disabled = isSending || !hasContent();
   };
 
   const clearInput = () => {
@@ -40,26 +59,21 @@ export function initChatInput(container: HTMLElement, options: ChatInputOptions)
     updateSendButton();
   };
 
-  let isSending = false;
-
   const send = async () => {
     if (isSending) return;
     const text = getText();
     if (!hasContent()) return;
 
-    isSending = true;
-    sendBtn.disabled = true;
-    sendBtn.setAttribute("data-state", "sending");
+    // 发送后立即清空输入框并进入执行状态：用户可以继续输入，但要等任务结束后才能再次发送。
+    setSending(true);
+    clearInput();
 
     try {
       await onSend(text);
-      clearInput();
     } catch (err) {
       console.error("[input_watch] 发送失败:", err);
     } finally {
-      isSending = false;
-      sendBtn.removeAttribute("data-state");
-      updateSendButton();
+      setSending(false);
       input.focus();
     }
   };
@@ -70,7 +84,7 @@ export function initChatInput(container: HTMLElement, options: ChatInputOptions)
 
     if (e.shiftKey) return;
     e.preventDefault();
-    send();
+    if (!isSending) void send();
   });
 
   input.addEventListener("input", () => {
@@ -79,12 +93,12 @@ export function initChatInput(container: HTMLElement, options: ChatInputOptions)
   });
 
   sendBtn.addEventListener("click", () => {
-    send();
+    if (!isSending) void send();
   });
 
   root.addEventListener("submit", (e) => {
     e.preventDefault();
-    send();
+    if (!isSending) void send();
   });
 
   autosize();

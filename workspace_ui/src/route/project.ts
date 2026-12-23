@@ -1,10 +1,11 @@
 // src/route/project.ts
-import { project_card_tpl } from "../templates.ts";
+import { DEFAULT_COVER } from "@funxdata/template/uicomps";
 import { getProjectsPage } from "../apis/projects.ts";
 import { getPageSizeForScreen } from "../utils/scroll.ts";
 import {
   tpl_page_empty,
   tpl_page_error,
+  tpl_project_card,
 } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
@@ -149,9 +150,19 @@ async function loadProjects(reset: boolean = false) {
     }
 
     if (projects && projects.length > 0) {
-      const cardsHtml = await TplToHtml.renderString(project_card_tpl, {
-        projects: projects,
-      });
+      const cardsHtml = (await Promise.all(
+        projects.map((rowitem: any) =>
+          TplToHtml.renderString(tpl_project_card, {
+            uuid: rowitem.uuid || "",
+            name: rowitem.name || "未命名",
+            cover: rowitem.cover || DEFAULT_COVER,
+            icon: "https://book.funxdata.com/public/img/webmanage/AI.png",
+            updated_at: rowitem.updated_at
+              ? new Date(rowitem.updated_at).toLocaleString()
+              : "",
+          })
+        ),
+      )).join("");
       cardsContainer!.insertAdjacentHTML('beforeend', cardsHtml);
 
       if (projects.length < pageSize) {

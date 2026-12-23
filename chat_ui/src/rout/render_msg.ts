@@ -1,8 +1,24 @@
 // rout/render_msg.ts
-import { chat_message_tpl } from "../templates.ts";
+import {
+  tpl_chat_message_dispatch as chat_message_tpl,
+  tpl_chat_welcome,
+} from "@funxdata/template/uicomps";
 import { sendMessage, type OutgoingFile } from "../apis/cloud.ts";
+import type { ChatFlow } from "../apis/flow.ts";
+import {
+  displayUserContent,
+  escapeHtml,
+  formatSize,
+  isDeviceExecutionPrompt,
+  normalizeAssistantContent,
+  parseDeviceExecution,
+  renderFlow,
+  renderMarkdown,
+} from "../utils/display.ts";
 import { showAlert } from "../utils/dialog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
+
+export { escapeHtml, renderMarkdown };
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -15,35 +31,25 @@ export interface MessageFile {
   path?: string;
 }
 
+export interface MessageTool {
+  title?: string;
+  command?: string;
+  output?: string;
+  status?: "ok" | "error" | "running";
+  meta?: string;
+}
+
 export interface Message {
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "tool";
   content: string;
   html?: string;
   messageId: string;
   duration?: string;
   files?: MessageFile[];
+  flow?: ChatFlow;
+  tool?: MessageTool;
+  pending?: boolean;
 }
-
-/** 用户输入按纯文本转义，避免把输入当 HTML 注入。 */
-export const escapeHtml = (text: string): string =>
-  text.replace(
-    /[&<>"']/g,
-    (ch) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[ch] as string,
-  );
-
-export const formatSize = (size: number): string => {
-  if (!Number.isFinite(size) || size <= 0) return "";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
-};
 
 const formatFileCards = (files?: MessageFile[]): string => {
   if (!files || files.length === 0) return "";
@@ -58,322 +64,6 @@ const formatFileCards = (files?: MessageFile[]): string => {
 </div>`;
     })
     .join("");
-};
-
-const safeLinkHref = (url: string): string => {
-  const lower = url.toLowerCase();
-  if (
-    lower.startsWith("http://") || lower.startsWith("https://") ||
-    lower.startsWith("mailto:") || lower.startsWith("/") || lower.startsWith("#")
-  ) {
-    return url;
-  }
-  return "#";
-};
-
-const inlineMarkdown = (text: string): string => {
-  let out = text
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/__([^_]+)__/g, "<strong>$1</strong>")
-    .replace(/~~([^~]+)~~/g, "<del>$1</del>")
-    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-    .replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>");
-
-  out = out.replace(
-    /!\[([^\]]*)\]\(([^)\s]+)\)/g,
-    (_match, alt: string, url: string) =>
-      `<img src="${safeLinkHref(url)}" alt="${alt}" loading="lazy">`,
-  );
-  out = out.replace(
-    /\[([^\]]+)\]\(([^)\s]+)\)/g,
-    (_match, label: string, url: string) =>
-      `<a href="${safeLinkHref(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`,
-  );
-  return out;
-};
-
-interface MarkdownListItem {
-  indent: number;
-  ordered: boolean;
-  text: string;
-  task?: boolean;
-  checked?: boolean;
-}
-
-interface MarkdownListItemNode {
-  text: string;
-  ordered: boolean;
-  task?: boolean;
-  checked?: boolean;
-  children: MarkdownListItemNode[];
-}
-
-const renderListNodes = (nodes: MarkdownListItemNode[]): string => {
-  let html = "";
-  let currentOrdered: boolean | null = null;
-  for (const node of nodes) {
-    if (currentOrdered === null || node.ordered !== currentOrdered) {
-      if (currentOrdered !== null) html += currentOrdered ? "</ol>" : "</ul>";
-      html += node.ordered ? "<ol>" : "<ul>";
-      currentOrdered = node.ordered;
-    }
-    const content = inlineMarkdown(node.text);
-    const children = node.children.length ? renderListNodes(node.children) : "";
-    if (node.task) {
-      html += `<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled${
-        node.checked ? " checked" : ""
-      }> ${content}${children}</li>`;
-    } else {
-      html += `<li>${content}${children}</li>`;
-    }
-  }
-  if (currentOrdered !== null) html += currentOrdered ? "</ol>" : "</ul>";
-  return html;
-};
-
-const parseListNodes = (
-  items: MarkdownListItem[],
-  index: number,
-  indent: number,
-): { nodes: MarkdownListItemNode[]; next: number } => {
-  const nodes: MarkdownListItemNode[] = [];
-  let i = index;
-  while (i < items.length) {
-    const item = items[i];
-    if (item.indent < indent) break;
-    if (item.indent > indent) {
-      const nested = parseListNodes(items, i, item.indent);
-      if (nodes.length) {
-        nodes[nodes.length - 1].children.push(...nested.nodes);
-      } else {
-        nodes.push(...nested.nodes);
-      }
-      i = nested.next;
-      continue;
-    }
-    const node: MarkdownListItemNode = {
-      text: item.text,
-      ordered: item.ordered,
-      task: item.task,
-      checked: item.checked,
-      children: [],
-    };
-    i++;
-    if (i < items.length && items[i].indent > indent) {
-      const nested = parseListNodes(items, i, items[i].indent);
-      node.children.push(...nested.nodes);
-      i = nested.next;
-    }
-    nodes.push(node);
-  }
-  return { nodes, next: i };
-};
-
-const renderListItems = (items: MarkdownListItem[]): string => {
-  if (items.length === 0) return "";
-  const { nodes } = parseListNodes(items, 0, items[0].indent);
-  return renderListNodes(nodes);
-};
-
-const isHorizontalRule = (line: string): boolean =>
-  /^\s*(---+|\*\*\*+|___+)\s*$/.test(line);
-
-const isTableSeparator = (line: string): boolean =>
-  /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
-
-const splitTableRow = (row: string): string[] =>
-  row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) =>
-    cell.trim()
-  );
-
-/** 轻量 Markdown → HTML：先提取代码块 / 行内代码并转义，再还原块级与行内语法。 */
-export const renderMarkdown = (source: string): string => {
-  const raw = (source || "").replace(/\r\n?/g, "\n");
-  const blocks: string[] = [];
-  const inlineCodes: string[] = [];
-
-  // 围栏代码块 ```lang ... ```
-  let work = raw.replace(
-    /```([\w+-]*)[ \t]*\n?([\s\S]*?)```/g,
-    (_match, lang: string, code: string) => {
-      const langClass = lang ? ` class="language-${escapeHtml(lang)}"` : "";
-      const index = blocks.push(
-        `<pre class="tpl-chat-code"><code${langClass}>${
-          escapeHtml(code.replace(/\n$/, ""))
-        }</code></pre>`,
-      ) - 1;
-      return `\u0000BLOCK${index}\u0000`;
-    },
-  );
-  // 未闭合代码块（流式回复中途）：剩余内容按代码块展示
-  work = work.replace(
-    /```([\w+-]*)[ \t]*\n?([\s\S]*)$/,
-    (_match, lang: string, code: string) => {
-      const langClass = lang ? ` class="language-${escapeHtml(lang)}"` : "";
-      const index = blocks.push(
-        `<pre class="tpl-chat-code"><code${langClass}>${
-          escapeHtml(code)
-        }</code></pre>`,
-      ) - 1;
-      return `\u0000BLOCK${index}\u0000`;
-    },
-  );
-
-  let escaped = escapeHtml(work);
-  escaped = escaped.replace(/`([^`\n]+)`/g, (_match, code: string) => {
-    const index = inlineCodes.push(`<code>${code}</code>`) - 1;
-    return `\u0000INLINE${index}\u0000`;
-  });
-
-  const renderBlocks = (lines: string[]): string[] => {
-    const out: string[] = [];
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      const trimmed = line.trim();
-      if (!trimmed) {
-        i++;
-        continue;
-      }
-
-      const blockMatch = trimmed.match(/^\u0000BLOCK(\d+)\u0000$/);
-      if (blockMatch) {
-        out.push(blocks[Number(blockMatch[1])] ?? "");
-        i++;
-        continue;
-      }
-
-      if (isHorizontalRule(line)) {
-        out.push("<hr>");
-        i++;
-        continue;
-      }
-
-      const heading = line.match(/^(#{1,6})\s+(.*)$/);
-      if (heading) {
-        const level = heading[1].length;
-        out.push(`<h${level}>${inlineMarkdown(heading[2].trim())}</h${level}>`);
-        i++;
-        continue;
-      }
-
-      if (
-        line.includes("|") && i + 1 < lines.length &&
-        isTableSeparator(lines[i + 1])
-      ) {
-        const headers = splitTableRow(line);
-        const aligns = splitTableRow(lines[i + 1]).map((cell) =>
-          cell.startsWith(":") && cell.endsWith(":")
-            ? "center"
-            : cell.endsWith(":")
-            ? "right"
-            : cell.startsWith(":")
-            ? "left"
-            : ""
-        );
-        i += 2;
-        const rows: string[][] = [];
-        while (
-          i < lines.length && lines[i].includes("|") && lines[i].trim() &&
-          !/^\u0000BLOCK\d+\u0000$/.test(lines[i].trim())
-        ) {
-          rows.push(splitTableRow(lines[i]));
-          i++;
-        }
-        const alignAttr = (index: number) =>
-          aligns[index] ? ` style="text-align:${aligns[index]}"` : "";
-        const thead = headers.map((cell, index) =>
-          `<th${alignAttr(index)}>${inlineMarkdown(cell)}</th>`
-        ).join("");
-        const tbody = rows.map((row) =>
-          `<tr>${
-            headers.map((_, index) =>
-              `<td${alignAttr(index)}>${inlineMarkdown(row[index] ?? "")}</td>`
-            ).join("")
-          }</tr>`
-        ).join("");
-        out.push(
-          `<table><thead><tr>${thead}</tr></thead>${
-            tbody ? `<tbody>${tbody}</tbody>` : ""
-          }</table>`,
-        );
-        continue;
-      }
-
-      if (/^\s*(?:&gt;|>)\s?/.test(line)) {
-        const quoteLines: string[] = [];
-        while (i < lines.length && /^\s*(?:&gt;|>)\s?/.test(lines[i])) {
-          quoteLines.push(lines[i].replace(/^\s*(?:&gt;|>)\s?/, ""));
-          i++;
-        }
-        const inner = renderBlocks(quoteLines).join("\n");
-        out.push(`<blockquote>${inner}</blockquote>`);
-        continue;
-      }
-
-      if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) {
-        const items: MarkdownListItem[] = [];
-        while (i < lines.length) {
-          const match = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
-          if (!match) break;
-          let text = match[3];
-          let task = false;
-          let checked = false;
-          const taskMatch = text.match(/^\[([ xX])\]\s+(.*)$/);
-          if (taskMatch) {
-            task = true;
-            checked = taskMatch[1].toLowerCase() === "x";
-            text = taskMatch[2];
-          }
-          items.push({
-            indent: Math.floor(match[1].replace(/\t/g, "  ").length / 2),
-            ordered: /\d/.test(match[2]),
-            text,
-            task,
-            checked,
-          });
-          i++;
-        }
-        out.push(renderListItems(items));
-        continue;
-      }
-
-      const paragraph: string[] = [trimmed];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i];
-        if (!next.trim()) break;
-        if (/^\u0000BLOCK\d+\u0000$/.test(next.trim())) break;
-        if (/^#{1,6}\s+/.test(next)) break;
-        if (isHorizontalRule(next)) break;
-        if (/^\s*>\s?/.test(next)) break;
-        if (/^\s*([-*+]|\d+[.)])\s+/.test(next)) break;
-        if (
-          next.includes("|") && i + 1 < lines.length &&
-          isTableSeparator(lines[i + 1])
-        ) break;
-        paragraph.push(next.trim());
-        i++;
-      }
-      out.push(
-        `<p>${
-          paragraph.map((text) => inlineMarkdown(text)).join("<br>")
-        }</p>`,
-      );
-    }
-    return out;
-  };
-
-  let html = renderBlocks(escaped.split("\n")).join("\n");
-  html = html.replace(
-    /\u0000INLINE(\d+)\u0000/g,
-    (_m, index: string) => inlineCodes[Number(index)] ?? "",
-  );
-  html = html.replace(
-    /\u0000BLOCK(\d+)\u0000/g,
-    (_m, index: string) => blocks[Number(index)] ?? "",
-  );
-  return html;
 };
 
 const copyTextToClipboard = async (text: string): Promise<boolean> => {
@@ -402,6 +92,17 @@ const copyTextToClipboard = async (text: string): Promise<boolean> => {
   } catch {
     return false;
   }
+};
+
+const flashCopyFeedback = (button: HTMLElement, ok: boolean) => {
+  button.setAttribute("aria-label", ok ? "已复制" : "复制失败");
+  button.setAttribute("title", ok ? "已复制" : "复制失败");
+  if (ok) button.dataset.copied = "1";
+  setTimeout(() => {
+    button.setAttribute("aria-label", "复制");
+    button.setAttribute("title", "复制");
+    delete button.dataset.copied;
+  }, 1200);
 };
 
 const getSessionUid = (): string =>
@@ -450,6 +151,18 @@ const readPreviousUserContent = (
   return (bubble?.innerText || bubble?.textContent || "").trim();
 };
 
+const findMessageNode = (messageId: string): HTMLElement | null => {
+  const container = document.querySelector("[data-chat-message-list]");
+  if (!container) return null;
+  let found: HTMLElement | null = null;
+  container.querySelectorAll("[data-message-id]").forEach((node) => {
+    if (node.getAttribute("data-message-id") === messageId) {
+      found = node as HTMLElement;
+    }
+  });
+  return found;
+};
+
 const bindMessageActions = (container: HTMLElement) => {
   if (container.dataset.actionsBound === "1") return;
   container.dataset.actionsBound = "1";
@@ -459,6 +172,16 @@ const bindMessageActions = (container: HTMLElement) => {
     if (!actionBtn) return;
     const action = actionBtn.getAttribute("data-chat-action");
 
+    if (action === "copy-code") {
+      const block = actionBtn.closest(".tpl-chat-codeblock");
+      const code = block?.querySelector("pre code") as HTMLElement | null;
+      const text = code?.textContent ?? "";
+      if (!text) return;
+      const ok = await copyTextToClipboard(text);
+      flashCopyFeedback(actionBtn, ok);
+      return;
+    }
+
     if (action === "copy") {
       const root = actionBtn.closest("[data-message-id]");
       const bubble = root?.querySelector("[data-chat-bubble]") as HTMLElement | null;
@@ -466,14 +189,7 @@ const bindMessageActions = (container: HTMLElement) => {
       const text = ((textNode?.innerText ?? bubble?.innerText) ?? "").trim();
       if (!text) return;
       const ok = await copyTextToClipboard(text);
-      actionBtn.setAttribute("aria-label", ok ? "已复制" : "复制失败");
-      actionBtn.setAttribute("title", ok ? "已复制" : "复制失败");
-      if (ok) actionBtn.dataset.copied = "1";
-      setTimeout(() => {
-        actionBtn.setAttribute("aria-label", "复制");
-        actionBtn.setAttribute("title", "复制");
-        delete actionBtn.dataset.copied;
-      }, 1200);
+      flashCopyFeedback(actionBtn, ok);
       return;
     }
 
@@ -481,7 +197,7 @@ const bindMessageActions = (container: HTMLElement) => {
       const button = actionBtn as HTMLButtonElement;
       if (button.dataset.busy === "1") return;
       const root = button.closest("[data-message-id]") as HTMLElement | null;
-      const bubble = root?.querySelector("[data-chat-bubble]") as HTMLElement | null;
+      const messageId = root?.getAttribute("data-message-id") || "";
       const sessionUid = getSessionUid();
       const userRoot = findPreviousUserMessage(root);
       const prompt = readPreviousUserContent(userRoot);
@@ -495,13 +211,19 @@ const bindMessageActions = (container: HTMLElement) => {
         void showAlert("无法重新生成", "未找到该回复对应的上一条用户消息。");
         return;
       }
-      if (!bubble) return;
+      if (!root) return;
 
-      const originalHtml = bubble.innerHTML;
+      const originalHtml = root.outerHTML;
       button.dataset.busy = "1";
       button.disabled = true;
       actionBtn.setAttribute("aria-busy", "true");
-      bubble.innerHTML = `<p>正在重新生成…</p>`;
+
+      root.outerHTML = renderMessage({
+        role: "assistant",
+        content: "正在重新生成…",
+        messageId,
+        pending: true,
+      });
 
       try {
         const reply = await sendMessage(sessionUid, prompt, {
@@ -510,10 +232,17 @@ const bindMessageActions = (container: HTMLElement) => {
         if (!reply.content && !reply.content_html) {
           throw new Error("未获取到新的回复内容");
         }
-        bubble.innerHTML = reply.content_html || renderMarkdown(reply.content);
+        updateMessage(messageId, {
+          role: "assistant",
+          content: reply.content,
+          html: reply.content_html || undefined,
+          flow: reply.flow,
+          messageId,
+        });
         scrollChatToBottom(true);
       } catch (error) {
-        bubble.innerHTML = originalHtml;
+        const current = findMessageNode(messageId);
+        if (current) current.outerHTML = originalHtml;
         console.error("[chat] 重新生成失败:", error);
         const message = error instanceof Error ? error.message : String(error);
         void showAlert("重新生成失败", message || "请稍后重试");
@@ -578,36 +307,45 @@ const PLUGIN_GUIDE_PREFIX = "未找到可以处理该请求的插件";
 
 // ---------- 渲染单条消息 ----------
 export const renderMessage = (msg: Message): string => {
+  if (msg.role === "tool") {
+    const tool = msg.tool ?? {};
+    return TplToHtml.renderString(chat_message_tpl, {
+      role: "tool",
+      messageId: msg.messageId,
+      toolTitle: tool.title || "工具调用",
+      toolMeta: tool.meta || "",
+      toolStatus: tool.status || "ok",
+      toolCommand: tool.command || "",
+      toolOutput: tool.output || "",
+    });
+  }
   const isUser = msg.role === "user";
+  const userText = isUser ? displayUserContent(msg.content) : "";
+  const assistantText = isUser ? "" : normalizeAssistantContent(msg.content);
   // 用户消息只做纯文本转义；助手消息优先用 chatllm 的 content_html，否则前端渲染 Markdown。
   const html = isUser
-    ? escapeHtml(msg.content)
-    : (msg.html || renderMarkdown(msg.content));
+    ? escapeHtml(userText)
+    : (msg.html || renderMarkdown(assistantText));
+  const flowHtml = !isUser && !msg.pending ? renderFlow(msg.flow) : "";
   // 没有插件可处理时给出「前往插件市场」入口（内部链接由 pages 路由接管为 SPA 跳转）
-  const guide = !isUser && msg.content.startsWith(PLUGIN_GUIDE_PREFIX)
+  const guide = !isUser && !msg.pending && assistantText.startsWith(PLUGIN_GUIDE_PREFIX)
     ? `<div class="tpl-chat-action-bar"><a class="vg-btn btn-size-sm btn-type-brand" href="/plugins" data-chat-open-plugins>前往插件市场</a></div>`
     : "";
   return TplToHtml.renderString(chat_message_tpl, {
     role: msg.role,
     messageId: msg.messageId,
-    content: html + guide,
+    content: msg.pending ? msg.content : html + guide,
+    pending: Boolean(msg.pending),
+    flowHtml,
     files: isUser ? formatFileCards(msg.files) : "",
     filesJson: isUser ? JSON.stringify(msg.files ?? []) : "[]",
     duration: msg.duration || "",
   });
 };
 
-/** 把 chat_detail 返回的行转成渲染用结构。 */
-export const messageFromRow = (row: {
-  id: number | string;
-  role: string;
-  content?: string;
-  content_html?: string;
-  files?: unknown;
-}): Message => {
-  const content = row.content ?? "";
-  const files: MessageFile[] = Array.isArray(row.files)
-    ? row.files
+const parseFiles = (raw: unknown): MessageFile[] =>
+  Array.isArray(raw)
+    ? raw
       .filter((item): item is Record<string, unknown> =>
         Boolean(item) && typeof item === "object"
       )
@@ -619,12 +357,45 @@ export const messageFromRow = (row: {
         path: typeof item.path === "string" ? item.path : undefined,
       }))
     : [];
+
+/** 把 chat_detail 返回的行转成渲染用结构。 */
+export const messageFromRow = (row: {
+  id: number | string;
+  role: string;
+  content?: string;
+  content_html?: string;
+  files?: unknown;
+  flow?: ChatFlow;
+}): Message => {
+  const content = row.content ?? "";
+  const messageId = String(row.id);
+  if (row.role === "user") {
+    if (isDeviceExecutionPrompt(content)) {
+      const tool = parseDeviceExecution(content);
+      if (tool) {
+        return {
+          role: "tool",
+          content: "",
+          messageId,
+          tool,
+          files: [],
+        };
+      }
+    }
+    return {
+      role: "user",
+      content: displayUserContent(content),
+      messageId,
+      files: parseFiles(row.files),
+    };
+  }
   return {
-    role: row.role === "user" ? "user" : "assistant",
+    role: "assistant",
     content,
-    html: row.role === "user" ? undefined : (row.content_html || undefined),
-    messageId: String(row.id),
-    files,
+    html: row.content_html || undefined,
+    flow: row.flow,
+    messageId,
+    files: [],
   };
 };
 
@@ -632,16 +403,27 @@ export const messageFromRow = (row: {
 // deno-lint-ignore no-explicit-any
 export const renderInitMessage = (rows: any[]) => {
   const container = getMessageContainer();
-  container.innerHTML = "";
-
   const messages: Message[] = rows.map((row) => messageFromRow(row));
+  // 一次写入整批 HTML，减少返回历史消息时的逐条解析与布局抖动。
+  container.innerHTML = messages.map((msg) => renderMessage(msg)).join("");
+  if (messages.length > 0) scrollChatToBottom();
+};
 
-  messages.forEach((msg) => {
-    const html = renderMessage(msg);
-    container.insertAdjacentHTML("beforeend", html);
+/** 新对话空状态：移除消息列表并展示欢迎区。 */
+export const showChatWelcome = () => {
+  const parent = document.querySelector("[data-chat-messages]") as HTMLElement | null;
+  if (!parent) return;
+  parent.querySelector("[data-chat-message-list]")?.remove();
+  parent.querySelector(".tpl-chat-welcome")?.remove();
+  const html = TplToHtml.renderString(tpl_chat_welcome, {
+    title: "开始新的设计",
+    description: "随便问点什么，或从下面的建议开始。",
+    suggestions: [
+      { title: "帮我设计一个聊天页" },
+      { title: "列出可用组件" },
+    ],
   });
-
-  scrollChatToBottom();
+  parent.insertAdjacentHTML("afterbegin", html);
 };
 
 // ---------- 追加消息（新消息） ----------
@@ -652,13 +434,21 @@ export const appendMessage = (msg: Message) => {
   scrollChatToBottom();
 };
 
+/** 按 messageId 更新消息（用于占位替换、工具执行状态更新等）。 */
+export const updateMessage = (messageId: string, msg: Message) => {
+  const node = findMessageNode(messageId);
+  if (!node) {
+    appendMessage(msg);
+    return;
+  }
+  node.outerHTML = renderMessage(msg);
+  scrollChatToBottom();
+};
+
 /** 按 messageId 移除消息（用于替换「正在思考…」占位）。 */
 export const removeMessage = (messageId: string) => {
-  const container = document.querySelector("[data-chat-message-list]");
-  if (!container) return;
-  container.querySelectorAll("[data-message-id]").forEach((node) => {
-    if (node.getAttribute("data-message-id") === messageId) node.remove();
-  });
+  const node = findMessageNode(messageId);
+  node?.remove();
 };
 
 // ---------- 向前插入（加载更早消息） ----------

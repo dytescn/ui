@@ -1,6 +1,6 @@
 # device_ui
 
-Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.2**。
+Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.3**。
 
 ## 作用
 
@@ -20,11 +20,11 @@ Piksel 的设备管理界面，`web` 包，包名 `device`，当前版本 **1.0.
 
 | 文件 | 说明 |
 | --- | --- |
-| `device.js` | 页面脚本（`assets/device_app_1_0_2.js`） |
+| `device.js` | 页面脚本（`assets/device_app_1_0_3.js`） |
 | `setup.json` | 安装 / 更新时执行的路由与建表初始化请求 |
 
 依赖：`device_lib 0.1.1`、`info_lib 0.1.9`、`chatllm 0.2.13`；
-前端样式与模板：`stylesheet 1.2.15`、`icons 0.1.3`、`@funxdata/template 0.2.2`、
+前端样式与模板：`stylesheet 1.2.18`、`icons 0.1.3`、`@funxdata/template ^0.2.3`、
 `@funxdata/webdx 1.1.11`。
 
 ## 开发

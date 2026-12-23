@@ -1,5 +1,6 @@
-import { app_tpl } from "../templates.ts";
 import { registerTemplates } from "../templates.ts";
+import { material_tpl } from "@funxdata/template/uitpl";
+import { tpl_search } from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -40,8 +41,31 @@ export const app_init = () => {
     return;
   }
   registerTemplates(TplToHtml);
-  app_node.innerHTML = TplToHtml.renderString(app_tpl, {
+  const searchHtml = TplToHtml.renderString(tpl_search, {
+    id: "plugin-search",
+    placeholder: "搜索插件 / 软件",
+  });
+  const toolbarHtml = `
+  <div class="tpl-page-toolbar">
+    <div class="row align-center w-auto gap-8" id="kind-tabs">
+      <button class="vg-btn btn-size-sm btn-type-brand" type="button" data-kind="plugins">插件</button>
+      <button class="vg-btn btn-size-sm" type="button" data-kind="software">软件</button>
+    </div>
+    <div class="flex1"></div>
+    <span id="catalog-meta" class="font-size-12 text-muted-foreground"></span>
+    ${searchHtml}
+  </div>`;
+  app_node.innerHTML = TplToHtml.renderString(material_tpl, {
     title: "设计工具",
+    slots: {
+      toolbar: { html: toolbarHtml },
+      body: {
+        html: `
+  <section class="tpl-page-section">
+    <div id="all-cards-content" class="tpl-grid overflow-y set-scrollbar"></div>
+  </section>`,
+      },
+    },
   });
   bind_toolbar();
 

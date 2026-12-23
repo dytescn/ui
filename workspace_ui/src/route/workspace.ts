@@ -1,8 +1,8 @@
 // src/route/workspace.ts
-import { workspace_tpl } from "../templates.ts";
 import { getProjectByUuid } from "../apis/projects.ts";
 import { workspace_list } from "./workspace_list.ts";
 import { registerTemplates } from "../templates.ts";
+import { workspace_tpl } from "@funxdata/template/uitpl";
 import {
   tpl_page_error,
   tpl_page_loading,
@@ -36,10 +36,48 @@ export const workspace_init = async (puid: string, active: string = "list") => {
       return;
     }
 
-    // 渲染模板，传递 active 和 project
+    // 渲染 template 的 workspace_tpl，业务区块通过 slots 注入
     const html = await TplToHtml.renderString(workspace_tpl, {
-      active,
+      title: project.name,
       project,
+      activeTab: active,
+      tabs: [
+        {
+          key: "files",
+          title: "文件",
+          href: `/workspace?puid=${puid}`,
+          active: active === "list",
+        },
+        {
+          key: "setting",
+          title: "设置",
+          href: `/workspace/setting?puid=${puid}`,
+          active: active === "setting",
+        },
+      ],
+      actions: [
+        { key: "screen_file_add", icon: "icon-digitalscreen", title: "添加大屏文件", size: "md" },
+        { key: "design_file_add", icon: "icon-plus", title: "添加文件", size: "md" },
+      ],
+      slots: {
+        body: {
+          html: `
+  <style>
+    .workspace-design-card{cursor:pointer;}
+    .workspace-design-card .tpl-card-fileicon{position:absolute;left:.5rem;top:.5rem;z-index:2;width:2rem;height:2rem;padding:.25rem;border-radius:.5rem;background:rgba(255,255,255,.94);box-shadow:0 2px 6px rgba(0,0,0,.14);}
+    .workspace-design-card .tpl-card-fileicon svg{width:100%;height:100%;display:block;}
+    .workspace-card-menu{position:absolute;right:0;top:2.1rem;min-width:7rem;padding:.25rem;background:#fff;border:1px solid #e5e7eb;border-radius:.5rem;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:3;}
+    .workspace-card-menu[hidden]{display:none;}
+    .workspace-card-menu button{display:block;width:100%;padding:.375rem .625rem;border:0;border-radius:.375rem;background:transparent;font-size:.8125rem;text-align:left;cursor:pointer;}
+    .workspace-card-menu button:hover{background:#f3f4f6;}
+    .workspace-card-menu button[data-action="deleteFile"]{color:#dc2626;}
+  </style>
+  <section class="tpl-page-section" id="project_content">
+    <div id="design-files" class="tpl-grid overflow-y set-scrollbar"></div>
+  </section>
+  <div id="workspace_versions_root"></div>`,
+        },
+      },
     });
     workspace_node.innerHTML = html;
   } catch (error) {

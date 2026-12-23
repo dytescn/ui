@@ -18,9 +18,11 @@
 ## 消息发送与执行闭环
 
 1. 发送前通过 `buildDevicePrompt` 附加设备信息与规则（命令按目标设备 shell 语法书写，放在 ` ```bash ` 代码块）；
-2. 从模型回复提取 `bash` / `sh` / `shell` 代码块；
-3. 调用 `/device_ops` `ssh_exec` 执行，最多 3 轮把执行结果回传模型；
-4. 高风险命令（关机 / 重启 / 删除 / 停服务等，`isDangerousCommand`）执行前通过确认对话框让用户确认。
+2. 通过 `display_prompt` 保存用户原始输入作为展示文本，历史消息只显示用户需求，不暴露设备上下文；
+3. 从模型回复提取 `bash` / `sh` / `shell` / `powershell` / `cmd` 代码块；
+4. 调用 `/device_ops` `ssh_exec` 执行，最多 3 轮把执行结果回传模型；执行过程以工具卡片展示，历史中的 `[device_ops ssh_exec 执行结果]` 也折叠为同一工具卡片；
+5. 助手消息附带 chatllm 的 `flow`（`think → plugins → reply`）时，以可折叠「处理流程」面板展示阶段状态、耗时与插件调用；
+6. 高风险命令（关机 / 重启 / 删除 / 停服务等，`isDangerousCommand`）执行前通过确认对话框让用户确认。
 
 ## 绑定键
 

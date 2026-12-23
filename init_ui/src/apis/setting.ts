@@ -37,6 +37,27 @@ export interface SettingItem {
   description?: string;
 }
 
+export interface AppInfo {
+  author?: string;
+  name?: string;
+  version?: string;
+  description?: string;
+  license?: string;
+  type?: string;
+  uuid?: string;
+  keywords?: string[];
+}
+
+/** 读取当前目录 dytes.json 的应用元信息（info_lib app_info）。 */
+export const getAppInfo = async (): Promise<AppInfo | null> => {
+  try {
+    return await infoCall<AppInfo>("app_info", {});
+  } catch (error) {
+    console.warn("[init] 读取应用元信息失败:", error);
+    return null;
+  }
+};
+
 export const ensureSettingTable = async () => {
   // 由 info_lib 首次调用惰性建表
 };

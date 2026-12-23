@@ -1,4 +1,4 @@
-import { card_tpl } from "../templates.ts";
+import { tpl_plugin_card as card_tpl } from "@funxdata/template/uicomps";
 import {
   deleteSkill,
   getSkill,
@@ -15,8 +15,12 @@ import {
   type MergedPlugin,
 } from "../apis/plugin_catalog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
-import { tpl_page_empty } from "@funxdata/template/uicomps";
-import { tpl_dialog_alert } from "@funxdata/template/uicomps";
+import {
+  openDialog,
+  tpl_drawer,
+  tpl_page_empty,
+  tpl_vg_tabs,
+} from "@funxdata/template/uicomps";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -46,60 +50,83 @@ const errorMessage = (error: unknown): string =>
 
 // ---------- 设置抽屉 ----------
 
-const drawerHtml = (plugin: MergedPlugin): string => `
-  <dialog class="vg-drawers vg-drawers--end" id="plugin-settings-drawer"
-          data-plugin-drawer="settings"
-          aria-labelledby="plugin-settings-title"
-          data-drawer-backdrop="true" data-drawer-keyboard="true" data-drawer-scroll="false">
-      <div class="vg-drawers-header">
-        <h5 class="vg-drawers-title" id="plugin-settings-title">插件设置</h5>
-        <button class="vg-btn btn-icons btn-size-sm" type="button" data-drawer-close aria-label="关闭">
-          <i class="vg-icon icon-close" aria-hidden="true"></i>
-        </button>
-      </div>
-      <div class="vg-drawers-body" id="plugin_settings_body">
-        <div class="vg-drawers-module">
-          <p class="vg-drawers-module-title" style="margin:0 0 10px;">基本信息</p>
-          <div class="vg-input-group mb-12" data-field="name">
-            <label class="vg-input-group-label">名称</label>
-            <input class="vg-input" id="plugin-setting-name" maxlength="120"
-              value="${escapeHtml(String(plugin.name ?? ""))}" placeholder="插件名称">
-          </div>
-          <div class="vg-input-group mb-12" data-field="desc">
-            <label class="vg-input-group-label">介绍</label>
-            <textarea class="vg-input" id="plugin-setting-desc" rows="4"
-              style="width:100%;height:auto;min-height:84px;"
-              placeholder="插件介绍（保存后同步搜索索引）">${escapeHtml(String(plugin.desc ?? ""))}</textarea>
-          </div>
-          <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
-            类型：${escapeHtml(plugin.type_label)} · 状态：${escapeHtml(plugin.status_text)}
-          </p>
-          <p style="margin:0 0 6px;font-size:12px;color:#64748b;word-break:break-all;">
-            标识：${escapeHtml(String(plugin.uuid ?? "-"))}
-          </p>
-          <p style="margin:0 0 12px;font-size:12px;color:#64748b;word-break:break-all;">
-            安装路径：${escapeHtml(String(plugin.install_path ?? "-"))}
-          </p>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <button class="vg-btn btn-size-sm btn-type-brand" type="button" id="plugin-setting-save">保存</button>
-            <span id="plugin-setting-msg" style="font-size:12px;color:#64748b;"></span>
-          </div>
+const settingsTabsHtml = (): string =>
+  TplToHtml.renderString(tpl_vg_tabs, {
+    id: "plugin-settings-tabs",
+    className: "mb-12",
+    items: [
+      { key: "basic", title: "基础设置", active: true },
+      { key: "skills", title: "Skills" },
+    ],
+  });
+
+const drawerBodyHtml = (plugin: MergedPlugin): string => `
+  <div id="plugin_settings_body">
+    <div id="plugin-settings-tabs-wrap">${settingsTabsHtml()}</div>
+    <div data-settings-pane="basic">
+      <div class="vg-drawers-module">
+        <div class="vg-input-group mb-12" data-field="name">
+          <label class="vg-input-group-label">名称</label>
+          <input class="vg-input" id="plugin-setting-name" maxlength="120"
+            value="${escapeHtml(String(plugin.name ?? ""))}" placeholder="插件名称">
         </div>
-        <div class="vg-drawers-module">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-            <p class="vg-drawers-module-title" style="margin:0;">技能（Skills）</p>
-            <button class="vg-btn btn-size-sm" type="button" id="plugin-skill-add">新增技能</button>
-          </div>
-          <div id="plugin-skill-list">
-            <p style="margin:0;font-size:12px;color:#64748b;">技能加载中…</p>
-          </div>
-          <div id="plugin-skill-editor" style="margin-top:10px;"></div>
+        <div class="vg-input-group mb-12" data-field="desc">
+          <label class="vg-input-group-label">介绍</label>
+          <textarea class="vg-input" id="plugin-setting-desc" rows="4"
+            style="width:100%;height:auto;min-height:84px;"
+            placeholder="插件介绍（保存后同步搜索索引）">${escapeHtml(String(plugin.desc ?? ""))}</textarea>
+        </div>
+        <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
+          类型：${escapeHtml(plugin.type_label)} · 状态：${escapeHtml(plugin.status_text)}
+        </p>
+        <p style="margin:0 0 6px;font-size:12px;color:#64748b;word-break:break-all;">
+          标识：${escapeHtml(String(plugin.uuid ?? "-"))}
+        </p>
+        <p style="margin:0 0 12px;font-size:12px;color:#64748b;word-break:break-all;">
+          安装路径：${escapeHtml(String(plugin.install_path ?? "-"))}
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="vg-btn btn-size-sm btn-type-brand" type="button" id="plugin-setting-save">保存</button>
+          <span id="plugin-setting-msg" style="font-size:12px;color:#64748b;"></span>
         </div>
       </div>
-      <div class="vg-drawers-footer">
-        <button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>
+    </div>
+    <div data-settings-pane="skills" style="display:none;">
+      <div class="vg-drawers-module">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <p class="vg-drawers-module-title" style="margin:0;">技能（Skills）</p>
+          <button class="vg-btn btn-size-sm" type="button" id="plugin-skill-add">新增技能</button>
+        </div>
+        <div id="plugin-skill-list">
+          <p style="margin:0;font-size:12px;color:#64748b;">技能加载中…</p>
+        </div>
+        <div id="plugin-skill-editor" style="margin-top:10px;"></div>
       </div>
-  </dialog>`;
+    </div>
+  </div>`;
+
+const bindSettingsTabs = () => {
+  const tabs = document.getElementById("plugin-settings-tabs");
+  if (!tabs) return;
+  const activate = (key: string) => {
+    tabs.querySelectorAll<HTMLElement>("li[data-tab]").forEach((li) => {
+      const active = li.dataset.tab === key;
+      li.classList.toggle("select", active);
+      li.querySelector("button")?.setAttribute("aria-selected", String(active));
+    });
+    document
+      .querySelectorAll<HTMLElement>("#plugin_settings_body [data-settings-pane]")
+      .forEach((pane) => {
+        pane.style.display = pane.dataset.settingsPane === key ? "" : "none";
+      });
+  };
+  tabs.addEventListener("click", (event) => {
+    const li = (event.target as HTMLElement).closest<HTMLElement>("li[data-tab]");
+    if (!li) return;
+    activate(li.dataset.tab ?? "basic");
+  });
+  activate("basic");
+};
 
 const closeSettingsDrawer = () => {
   const popup = document.getElementById("popup");
@@ -108,6 +135,30 @@ const closeSettingsDrawer = () => {
   drawerPlugin = null;
   if (popup) popup.innerHTML = "";
 };
+
+let currentSkills: Array<Record<string, unknown>> = [];
+
+const findSkill = (id: string): Record<string, unknown> | undefined =>
+  currentSkills.find((item) => String(item.id ?? "") === id);
+
+const skillDocHtml = (id: string, content: string): string => {
+  const text = content.trim();
+  const preview = text
+    ? escapeHtml(content)
+    : `<span style="color:#94a3b8;">暂无文档内容，点击编辑</span>`;
+  return `<div class="plugin-skill-doc" data-skill-doc="${escapeHtml(id)}" title="点击编辑文档内容" style="margin-top:8px;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:6px;background:#fff;font-size:12px;line-height:1.6;color:#334155;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;cursor:pointer;">${preview}</div>`;
+};
+
+const skillDocEditorHtml = (id: string, content: string): string => `
+  <div class="plugin-skill-doc-editor" data-skill-doc-editor="${escapeHtml(id)}" style="margin-top:8px;">
+    <textarea class="vg-input" data-skill-doc-input="${escapeHtml(id)}" rows="8"
+      style="width:100%;height:auto;min-height:160px;">${escapeHtml(content)}</textarea>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+      <button class="vg-btn btn-size-sm btn-type-brand" type="button" data-skill-doc-save="${escapeHtml(id)}">保存文档</button>
+      <button class="vg-btn btn-size-sm" type="button" data-skill-doc-cancel="${escapeHtml(id)}">取消</button>
+      <span data-skill-doc-msg="${escapeHtml(id)}" style="font-size:12px;color:#64748b;"></span>
+    </div>
+  </div>`;
 
 const skillListHtml = (
   skills: Array<Record<string, unknown>>,
@@ -121,6 +172,7 @@ const skillListHtml = (
     const category = String(skill.category ?? "");
     const enabled = Number(skill.is_enabled ?? 1) ? "启用" : "停用";
     const desc = String(skill.description ?? "");
+    const content = String(skill.content ?? "");
     return `
       <div class="vg-drawers-module" style="padding:8px 10px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:8px;">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -135,6 +187,7 @@ const skillListHtml = (
           <button class="vg-btn btn-size-sm" type="button" data-skill-edit="${escapeHtml(id)}">编辑</button>
           <button class="vg-btn btn-size-sm color-error" type="button" data-skill-delete="${escapeHtml(id)}">删除</button>
         </div>
+        ${skillDocHtml(id, content)}
       </div>`;
   }).join("");
 };
@@ -195,8 +248,24 @@ const loadSkills = async (plugin: MergedPlugin) => {
   if (!list) return;
   try {
     const result = await getSkills({ plugin_uuid: plugin.uuid, page_size: 100 });
-    const skills = Array.isArray(result?.list) ? result.list : [];
-    list.innerHTML = skillListHtml(skills as Array<Record<string, unknown>>);
+    const summaries = (Array.isArray(result?.list) ? result.list : []) as Array<
+      Record<string, unknown>
+    >;
+    // get_skills 只返回摘要，逐条读取详情以展示并编辑文档内容。
+    const skills = await Promise.all(
+      summaries.map(async (skill) => {
+        const id = String(skill.id ?? "");
+        if (!id) return skill;
+        try {
+          const detail = await getSkill(id);
+          return { ...skill, ...(detail as Record<string, unknown>) };
+        } catch {
+          return skill;
+        }
+      }),
+    );
+    currentSkills = skills;
+    list.innerHTML = skillListHtml(skills);
     bindSkillListActions(plugin);
   } catch (error) {
     list.innerHTML = `<p style="margin:0;font-size:12px;color:#dc2626;">技能加载失败：${
@@ -284,29 +353,85 @@ const openSkillEditor = async (plugin: MergedPlugin, skillId?: string) => {
   }
 };
 
+const openSkillDocEditor = (id: string) => {
+  const docEl = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-skill-doc]"),
+  ).find((el) => el.dataset.skillDoc === id);
+  if (!docEl) return;
+  const skill = findSkill(id);
+  docEl.outerHTML = skillDocEditorHtml(id, String(skill?.content ?? ""));
+};
+
+const closeSkillDocEditor = (id: string) => {
+  const editorEl = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-skill-doc-editor]"),
+  ).find((el) => el.dataset.skillDocEditor === id);
+  if (!editorEl) return;
+  const skill = findSkill(id);
+  editorEl.outerHTML = skillDocHtml(id, String(skill?.content ?? ""));
+};
+
+const saveSkillDoc = async (id: string, btn: HTMLElement) => {
+  const editorEl = btn.closest<HTMLElement>("[data-skill-doc-editor]");
+  if (!editorEl) return;
+  const input = editorEl.querySelector<HTMLTextAreaElement>("textarea");
+  const msg = editorEl.querySelector<HTMLElement>("[data-skill-doc-msg]");
+  if (!input) return;
+  const content = input.value;
+  btn.classList.add("disabled");
+  try {
+    await updateSkill(id, { content });
+    const skill = findSkill(id);
+    if (skill) skill.content = content;
+    editorEl.outerHTML = skillDocHtml(id, content);
+  } catch (error) {
+    if (msg) {
+      msg.textContent = `保存失败：${errorMessage(error)}`;
+      msg.style.color = "#dc2626";
+    }
+    btn.classList.remove("disabled");
+  }
+};
+
 const bindSkillListActions = (plugin: MergedPlugin) => {
   const list = document.getElementById("plugin-skill-list");
   if (!list) return;
-  list.querySelectorAll<HTMLElement>("[data-skill-edit]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.skillEdit;
-      if (id) void openSkillEditor(plugin, id);
-    });
-  });
-  list.querySelectorAll<HTMLElement>("[data-skill-delete]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.dataset.skillDelete;
-      if (!id) return;
-      btn.classList.add("disabled");
+  list.onclick = async (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    const editBtn = target.closest<HTMLElement>("[data-skill-edit]");
+    if (editBtn?.dataset.skillEdit) {
+      await openSkillEditor(plugin, editBtn.dataset.skillEdit);
+      return;
+    }
+    const deleteBtn = target.closest<HTMLElement>("[data-skill-delete]");
+    if (deleteBtn?.dataset.skillDelete) {
+      const id = deleteBtn.dataset.skillDelete;
+      deleteBtn.classList.add("disabled");
       try {
         await deleteSkill(id);
         await loadSkills(plugin);
       } catch (error) {
-        btn.classList.remove("disabled");
+        deleteBtn.classList.remove("disabled");
         await showAlert("删除失败", errorMessage(error));
       }
-    });
-  });
+      return;
+    }
+    const cancelBtn = target.closest<HTMLElement>("[data-skill-doc-cancel]");
+    if (cancelBtn?.dataset.skillDocCancel) {
+      closeSkillDocEditor(cancelBtn.dataset.skillDocCancel);
+      return;
+    }
+    const saveBtn = target.closest<HTMLElement>("[data-skill-doc-save]");
+    if (saveBtn?.dataset.skillDocSave) {
+      await saveSkillDoc(saveBtn.dataset.skillDocSave, saveBtn);
+      return;
+    }
+    const docEl = target.closest<HTMLElement>("[data-skill-doc]");
+    if (docEl?.dataset.skillDoc) {
+      openSkillDocEditor(docEl.dataset.skillDoc);
+    }
+  };
 };
 
 const openSettingsDrawer = async (
@@ -317,7 +442,13 @@ const openSettingsDrawer = async (
   if (!popup) return;
   closeSettingsDrawer();
   drawerPlugin = plugin;
-  popup.innerHTML = drawerHtml(plugin);
+  popup.innerHTML = await TplToHtml.renderString(tpl_drawer, {
+    id: "plugin-settings-drawer",
+    title: "插件设置",
+    placement: "end",
+    body: drawerBodyHtml(plugin),
+    footer: `<button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>`,
+  });
 
   const dialog = popup.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
   dialog?.addEventListener("click", (event) => {
@@ -337,6 +468,7 @@ const openSettingsDrawer = async (
   popup.querySelectorAll("[data-drawer-close]").forEach((node) => {
     node.addEventListener("click", () => closeSettingsDrawer());
   });
+  bindSettingsTabs();
 
   const save = document.getElementById("plugin-setting-save") as HTMLButtonElement | null;
   save?.addEventListener("click", async () => {
@@ -595,21 +727,13 @@ export const plugins_list = async () => {
 
 /** 页面内对话框，替代阻塞式 alert()。 */
 async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement | null;
-  if (!dialogBox) return;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement | null;
-    const close = () => {
-      dialogBox.remove();
-      resolve();
-    };
-    if (btn) btn.addEventListener("click", close);
-    else close();
-  });
+  const popup = document.getElementById("popup");
+  if (popup) {
+    await openDialog(popup, { kind: "alert", title, message });
+    return;
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  await openDialog(host, { kind: "alert", title, message });
+  host.remove();
 }

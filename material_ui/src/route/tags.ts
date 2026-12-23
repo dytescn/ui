@@ -1,7 +1,9 @@
 // src/route/tags.ts
-import { tags_tpl } from "../templates.ts";
 import { getMaterialTypeList } from "../apis/type.ts";
-import { tpl_page_error } from "@funxdata/template/uicomps";
+import {
+  tpl_dropdown,
+  tpl_page_error,
+} from "@funxdata/template/uicomps";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -20,7 +22,7 @@ export const material_tags = async () => {
       }
     }
 
-    container.innerHTML = await TplToHtml.renderString(tags_tpl, {
+    container.innerHTML = await TplToHtml.renderString(tpl_dropdown, {
       trigger: "全部类型",
       items,
     });

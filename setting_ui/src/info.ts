@@ -1,6 +1,7 @@
-import { setting_tpl } from "./templates.ts";
-import { info_init } from "./route/info.ts";
 import { registerTemplates } from "./templates.ts";
+import { setting_tpl } from "@funxdata/template/uitpl";
+import { tpl_vg_tabs } from "@funxdata/template/uicomps";
+import { info_init } from "./route/info.ts";
 import { getCategories } from "./apis/setting.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
@@ -20,14 +21,24 @@ const initialCategory = urlCat &&
   ? urlCat
   : categories[0]?.key ?? "";
 
-app_node.innerHTML = await TplToHtml.renderString(setting_tpl, {
-  title: "设置",
-  tabs: categories.map((category) => ({
+const tabsHtml = TplToHtml.renderString(tpl_vg_tabs, {
+  id: "setting_tab",
+  className: "mb-8",
+  items: categories.map((category) => ({
     key: category.key,
     title: category.title,
     href: `?categories=${category.key}`,
     active: category.key === initialCategory,
   })),
+});
+
+app_node.innerHTML = await TplToHtml.renderString(setting_tpl, {
+  title: "设置",
+  slots: {
+    body: {
+      html: `<section class="tpl-page-section">${tabsHtml}<div id="setting_content"></div></section>`,
+    },
+  },
 });
 
 await info_init(categories);

@@ -1,12 +1,15 @@
 # chat_ui
 
-Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.39**。
+Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.40**。
 
 ## 作用
 
 - 会话列表、搜索、置顶 / 归档
-- 消息分页、Markdown 渲染、附件
-- 设备管理对话：携带设备上下文，把模型输出的命令通过 `device_ops` 的 `ssh_exec` 在真实设备上执行并回传结果；关机 / 重启 / 删除 / 停服务等高风险命令执行前二次确认
+- 会话切换为页内局部刷新：只更新侧栏高亮、顶栏、消息区和输入区上下文（点击会话 / 新建对话 / 前进后退不整页重载）
+- 消息分页、Markdown 渲染（代码块语言头与复制）、附件
+- 对话流程展示：chatllm 的 `think → plugins → reply` 阶段与插件调用摘要通过 `chat_detail` 的 `flow` 字段返回，在助手消息上方折叠展示
+- 对话内容显示参数规范见 [src/apis/chat.md](src/apis/chat.md)：助手消息优先 `content_html`，否则按 Markdown 渲染 `content`；`content` 为插件/模型 JSON 信封（`data.outputs` / `outputs`）时只展示 `outputs` 文本（`normalizeAssistantContent`）；用户消息展示 `display_prompt` 文本（隐藏设备上下文）；`flow` 仅用于折叠流程面板
+- 设备管理对话：携带设备上下文，把模型输出的命令通过 `device_ops` 的 `ssh_exec` 在真实设备上执行并回传结果；执行过程与历史结果统一展示为工具卡片，设备上下文只显示用户需求；关机 / 重启 / 删除 / 停服务等高风险命令执行前二次确认
 - 通过 WebSocket `/soket` 调用 `chatllm`，不直接读写数据库
 
 页面结构使用 `@funxdata/template` 的 `chattpl`，消息、composer、header、sidebar
@@ -18,10 +21,10 @@ Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.3
 
 | 文件 | 说明 |
 | --- | --- |
-| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_39.js`） |
+| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_40.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`chatllm 0.2.12`、`info_lib 0.1.8`、`ostfil 0.1.7`、`sysinfo 0.1.5`；前端样式与模板：`stylesheet 1.2.15`、`icons 0.1.3`、`@funxdata/template 0.2.0`。设备管理对话通过 `device_ops` 插件的 `/device_ops` (`ssh_exec`) 执行远程命令。基础样式 `/stylesheet/funxui.css`、`/icons/ic.css` 由 `index.html` 引入；chat 专属 `/stylesheet/funxchat.css` 由 `/chat` 路由的 `loadLinks` 加载。
+依赖：`chatllm 0.2.12`、`info_lib 0.1.8`、`ostfil 0.1.7`、`sysinfo 0.1.5`；前端样式与模板：`stylesheet 1.2.18`、`icons 0.1.3`、`@funxdata/template ^0.2.3`。设备管理对话通过 `device_ops` 插件的 `/device_ops` (`ssh_exec`) 执行远程命令。基础样式 `/stylesheet/funxui.css`、`/icons/ic.css` 由 `index.html` 引入；chat 专属 `/stylesheet/funxchat.css` 由 `/chat` 路由的 `loadLinks` 加载。
 
 ## 开发
 

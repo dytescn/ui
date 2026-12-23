@@ -1,7 +1,15 @@
 // rout/chat_form.ts
-import { chat_form_tpl } from "../templates.ts";
-import { deleteStoredFile, pickAndStoreFile, storeFile, type Attachment } from "../apis/attachments.ts";
-import { sendMessage, type ChatReply } from "../apis/cloud.ts";
+import {
+  tpl_alert,
+  tpl_chat_form as chat_form_tpl,
+} from "@funxdata/template/uicomps";
+import {
+  deleteStoredFile,
+  pickAndStoreFile,
+  storeFile,
+  type Attachment,
+} from "../apis/attachments.ts";
+import { sendMessage, type ChatReply, type OutgoingFile } from "../apis/cloud.ts";
 import {
   buildDevicePrompt,
   extractBashCommands,
@@ -11,14 +19,15 @@ import {
   resolveDeviceUuidByDialogue,
   runDeviceSsh,
   saveDeviceDialogue,
+  type BashExecResult,
   type DeviceRecord,
 } from "../apis/device_chat.ts";
-import { appendMessage, removeMessage } from "./render_msg.ts";
+import { appendMessage, removeMessage, updateMessage } from "./render_msg.ts";
+import type { ChatFlow } from "../apis/flow.ts";
 import { initChatInput } from "../utils/input_watch.ts";
-import { init_slidebar } from "./slidebar.ts";
-import { tpl_alert } from "@funxdata/template/uicomps";
+import { reload_slidebar } from "./slidebar.ts";
 import { showAlert, showConfirm } from "../utils/dialog.ts";
-import { navigate } from "../utils/nav.ts";
+import { open_chat_session } from "./session.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -33,19 +42,25 @@ export const chat_form_init = (uid: string = "") => {
   if (!footer) return console.warn("[chat_form] #chat-footer 不存在");
   footer.innerHTML = TplToHtml.renderString(chat_form_tpl, { uid });
 
-  // 设备管理对话：device_ui 跳转时带 device=<设备uuid>&title=<标题>。
-  const initialParams = new URLSearchParams(globalThis.location.search);
-  const deviceParam = initialParams.get("device") || "";
-  const presetTitle = initialParams.get("title") || "";
+  let currentUid = uid;
+  let deviceParam = "";
+  let presetTitle = "";
   let deviceRecordPromise: Promise<DeviceRecord | null> | null = null;
+
+  const readLocationContext = () => {
+    const params = new URLSearchParams(globalThis.location.search);
+    deviceParam = params.get("device") || "";
+    presetTitle = params.get("title") || "";
+  };
+  readLocationContext();
 
   /** 解析当前对话绑定的设备；读取失败时返回仅含 uuid 的最小上下文。 */
   const resolveDevice = async (): Promise<DeviceRecord | null> => {
     if (deviceRecordPromise) return await deviceRecordPromise;
     deviceRecordPromise = (async () => {
       let uuid = deviceParam.trim();
-      if (!uuid && uid) {
-        uuid = await resolveDeviceUuidByDialogue(uid);
+      if (!uuid && currentUid) {
+        uuid = await resolveDeviceUuidByDialogue(currentUid);
       }
       if (!uuid) return null;
       try {
@@ -205,9 +220,6 @@ export const chat_form_init = (uid: string = "") => {
     }
   });
 
-  // 对话框不再提供模型选择：模型属于插件调用 cloud_api 的一种选择，统一在设置中配置。
-  const isFirstSend = !uid;
-
   /** 插件缺失类错误统一提示“插件为空”，不暴露底层 dlopen 细节。 */
   const describeSendError = (err: unknown): string => {
     const raw = err instanceof Error ? err.message : String(err);
@@ -250,8 +262,21 @@ export const chat_form_init = (uid: string = "") => {
       path,
     }));
 
-  const clearAttachments = () => {
-    attachments.splice(0, attachments.length);
+  /** 只移除本次已发送的附件，保留任务执行期间新添加的附件。 */
+  const clearAttachments = (sentFiles?: OutgoingFile[]) => {
+    if (!sentFiles) {
+      attachments.splice(0, attachments.length);
+      renderAttachments();
+      return;
+    }
+    const sentKeys = new Set(
+      sentFiles.map((file) => file.uuid || file.path || file.name).filter(Boolean),
+    );
+    for (let i = attachments.length - 1; i >= 0; i--) {
+      const item = attachments[i];
+      const key = item.uuid || item.path || item.name;
+      if (key && sentKeys.has(key)) attachments.splice(i, 1);
+    }
     renderAttachments();
   };
 
@@ -259,17 +284,34 @@ export const chat_form_init = (uid: string = "") => {
   const nextLocalId = (prefix: string) =>
     `${prefix}-${Date.now()}-${++localMessageSeq}`;
 
-  const showAssistant = (content: string, html?: string) => {
+  const showAssistant = (content: string, html?: string, flow?: ChatFlow) => {
     appendMessage({
       role: "assistant",
       content,
       html: html || undefined,
+      flow,
       messageId: nextLocalId("local-assistant"),
     });
   };
 
-  /**
-   * 设备对话执行闭环：提取模型回复里的 ```bash 代码块，交给 device_ops 的
+  /** 设备执行结果 → 工具卡片的输出文本（stdout / stderr / 截断提示）。 */
+  const formatToolOutput = (result: BashExecResult): string => {
+    const parts: string[] = [];
+    const stdout = (result.stdout || "").replace(/\s+$/, "");
+    const stderr = (result.stderr || "").replace(/\s+$/, "");
+    parts.push(stdout || "（无输出）");
+    if (stderr) parts.push(`stderr:\n${stderr}`);
+    if (result.stdout_truncated || result.stderr_truncated) {
+      parts.push(
+        `（输出被截断：stdout_truncated=${Boolean(result.stdout_truncated)}，stderr_truncated=${
+          Boolean(result.stderr_truncated)
+        }）`,
+      );
+    }
+    return parts.join("\n\n");
+  };
+
+  /** 设备对话执行闭环：提取模型回复里的 ```bash 代码块，交给 device_ops 的
    * ssh_exec 在真实设备上执行，再把结果发回模型继续判断（最多 3 轮）。
    * 高风险命令执行前需要用户确认。
    */
@@ -280,7 +322,7 @@ export const chat_form_init = (uid: string = "") => {
   ) => {
     let currentContent = firstReply.content || "";
     let currentHtml = firstReply.content_html || undefined;
-    showAssistant(currentContent, currentHtml);
+    showAssistant(currentContent, currentHtml, firstReply.flow);
 
     for (let round = 0; round < 3; round++) {
       const commands = extractBashCommands(currentContent);
@@ -305,20 +347,49 @@ export const chat_form_init = (uid: string = "") => {
             break;
           }
         }
+        const toolId = nextLocalId("local-ssh-tool");
         appendMessage({
-          role: "assistant",
-          content: `正在通过 SSH（device_ops）在设备上执行：\n\n\`\`\`bash\n${command}\n\`\`\``,
-          messageId: nextLocalId("local-ssh-run"),
+          role: "tool",
+          content: "",
+          messageId: toolId,
+          tool: {
+            title: "SSH 执行",
+            command,
+            status: "running",
+            meta: "执行中…",
+          },
         });
         try {
           const result = await runDeviceSsh(deviceUuid, command);
           const text = formatBashResult(command, result);
           resultBlocks.push(text);
-          showAssistant(`device_ops 执行结果：\n\n${text}`);
+          updateMessage(toolId, {
+            role: "tool",
+            content: "",
+            messageId: toolId,
+            tool: {
+              title: "SSH 执行",
+              command,
+              output: formatToolOutput(result),
+              status: result.exit_code === 0 ? "ok" : "error",
+              meta: `exit_code ${result.exit_code}`,
+            },
+          });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           resultBlocks.push(`[命令执行失败] ${message}`);
-          showAssistant(`device_ops 执行失败：\n\n\`\`\`text\n${message}\n\`\`\``);
+          updateMessage(toolId, {
+            role: "tool",
+            content: "",
+            messageId: toolId,
+            tool: {
+              title: "SSH 执行",
+              command,
+              output: message || "执行失败",
+              status: "error",
+              meta: "执行失败",
+            },
+          });
         }
       }
       if (cancelled) break;
@@ -329,6 +400,7 @@ export const chat_form_init = (uid: string = "") => {
         role: "assistant",
         content: "正在根据执行结果继续…",
         messageId: loadingId,
+        pending: true,
       });
       try {
         const next = await sendMessage(
@@ -341,7 +413,7 @@ export const chat_form_init = (uid: string = "") => {
         removeMessage(loadingId);
         currentContent = next.content || "";
         currentHtml = next.content_html || undefined;
-        showAssistant(currentContent, currentHtml);
+        showAssistant(currentContent, currentHtml, next.flow);
       } catch (error) {
         removeMessage(loadingId);
         const message = error instanceof Error ? error.message : String(error);
@@ -353,6 +425,7 @@ export const chat_form_init = (uid: string = "") => {
 
   const handleSend = async (text: string) => {
     clearInlineError();
+    const uid = currentUid;
     const files = outgoingFiles();
     const device = await resolveDevice().catch((error) => {
       console.warn("[chat_form] 解析设备上下文失败:", error);
@@ -361,7 +434,7 @@ export const chat_form_init = (uid: string = "") => {
     // 设备对话把设备上下文与 bash 执行规则随需求一起发给模型。
     const sendText = device ? buildDevicePrompt(device, text) : text;
 
-    // 首次发送：chatllm 自动新建对话，成功后跳转到该对话。
+    // 首次发送：chatllm 自动新建对话，成功后页内切换到该对话。
     if (!uid) {
       const title = (device ? presetTitle.trim() : "") || text.slice(0, 30) ||
         files[0]?.name || "新对话";
@@ -377,9 +450,14 @@ export const chat_form_init = (uid: string = "") => {
         role: "assistant",
         content: "正在思考…",
         messageId: loadingId,
+        pending: true,
       });
       try {
-        const reply = await sendMessage("", sendText, { title, files });
+        const reply = await sendMessage("", sendText, {
+          title,
+          files,
+          displayPrompt: device ? text : undefined,
+        });
         removeMessage(loadingId);
         if (device?.uuid) {
           await saveDeviceDialogue(device.uuid, reply.uuid);
@@ -391,7 +469,9 @@ export const chat_form_init = (uid: string = "") => {
         nextParams.set("uid", reply.uuid);
         if (device?.uuid) nextParams.set("device", device.uuid);
         if (device && presetTitle.trim()) nextParams.set("title", presetTitle.trim());
-        navigate(`/chat?${nextParams.toString()}`);
+        // 页内切换：不整页刷新，只加载新对话的消息与顶栏。
+        await open_chat_session(reply.uuid, `/chat?${nextParams.toString()}`);
+        void reload_slidebar();
       } catch (err) {
         removeMessage(loadingId);
         throw err;
@@ -413,6 +493,7 @@ export const chat_form_init = (uid: string = "") => {
       role: "assistant",
       content: "正在思考…",
       messageId: loadingId,
+      pending: true,
     });
 
     try {
@@ -421,6 +502,7 @@ export const chat_form_init = (uid: string = "") => {
         // 对话不存在时按指定 uid（如资料文件 fuid）新建可见对话，供文件↔对话一对一。
         showStatus: 1,
         title: text.slice(0, 30) || files[0]?.name || "新对话",
+        displayPrompt: device ? text : undefined,
       });
       removeMessage(loadingId);
       if (device) {
@@ -430,11 +512,12 @@ export const chat_form_init = (uid: string = "") => {
           role: "assistant",
           content: reply.content,
           html: reply.content_html || undefined,
+          flow: reply.flow,
           messageId: `local-assistant-${Date.now()}`,
         });
       }
-      clearAttachments();
-      init_slidebar(uid);
+      clearAttachments(files);
+      void reload_slidebar();
     } catch (err) {
       removeMessage(loadingId);
       throw err;
@@ -447,7 +530,7 @@ export const chat_form_init = (uid: string = "") => {
     } catch (err) {
       console.error("[chat_form] 发送失败，详细错误:", err);
       const errorMsg = describeSendError(err);
-      if (isFirstSend) {
+      if (!currentUid) {
         showInlineError(errorMsg);
       } else {
         appendMessage({
@@ -466,6 +549,32 @@ export const chat_form_init = (uid: string = "") => {
       await sendWithErrorHandling(text);
     },
   });
+
+  // 页内切换会话时同步输入区上下文，清理上一对话的输入/附件与错误提示。
+  // deno-lint-ignore no-explicit-any
+  const g = globalThis as any;
+  if (g.__chatFormSessionChangeHandler) {
+    globalThis.removeEventListener("chat-session-change", g.__chatFormSessionChangeHandler);
+  }
+  const onSessionChange = (event: Event) => {
+    const detail = (event as CustomEvent<{ uid?: string }>).detail ?? {};
+    currentUid = (detail.uid ?? "").trim();
+    readLocationContext();
+    deviceRecordPromise = null;
+    clearInlineError();
+    if (attachments.length > 0) {
+      attachments.splice(0, attachments.length);
+      renderAttachments();
+    }
+    const input = footer.querySelector<HTMLTextAreaElement>("[data-chat-input]");
+    if (input && input.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    inputController?.refresh();
+  };
+  g.__chatFormSessionChangeHandler = onSessionChange;
+  globalThis.addEventListener("chat-session-change", onSessionChange);
 
   // workspace 点击文件跳转过来：没有对话时新建对话，已有对话时续聊，并自动发送消息（只执行一次）
   const params = new URLSearchParams(globalThis.location.search);

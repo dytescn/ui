@@ -1,8 +1,8 @@
 // src/route/list.ts
 import {
-  card_tpl,
-  device_form_tpl,
-} from "../templates.ts";
+  tpl_device_card as card_tpl,
+  tpl_device_form as device_form_tpl,
+} from "@funxdata/template/uicomps";
 import {
   createDevice,
   deleteDevice,

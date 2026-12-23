@@ -204,8 +204,8 @@ export function buildDevicePrompt(
   const ip = String(device.ip ?? "").trim();
   const port = Number(device.port ?? 0);
   const address = ip ? (port > 0 ? `${ip}:${port}` : ip) : "未填写";
-  const lines = [
-    `[设备管理上下文]`,
+  const lines: string[] = [`[设备管理上下文]`];
+  lines.push(...[
     fieldLine("设备名称", device.name),
     fieldLine("设备编号", device.uuid),
     fieldLine("设备分类", deviceTypeLabel(device.device_type)),
@@ -218,6 +218,8 @@ export function buildDevicePrompt(
     fieldLine("位置", device.location),
     fieldLine("描述", device.description),
     fieldLine("备注", device.remark),
+  ].filter(Boolean));
+  lines.push(
     ``,
     `[工作方式]`,
     `你是设备管理助手。请根据以上设备信息和用户需求，把需要执行的操作转换为命令，并在真实目标设备上执行。`,
@@ -227,18 +229,14 @@ export function buildDevicePrompt(
     ``,
     `[用户需求]`,
     userText.trim(),
-  ];
-  return lines.filter((line, index, arr) => {
-    // 保留空行分隔（连续空行合并）。
-    if (line !== "") return true;
-    return index === 0 || arr[index - 1] !== "";
-  }).join("\n");
+  );
+  return lines.join("\n");
 }
 
-/** 提取回复中的 ```bash / ```sh 代码块。 */
+/** 提取回复中的 ```bash / sh / shell / powershell / cmd 代码块。 */
 export function extractBashCommands(text: string): string[] {
   const commands: string[] = [];
-  const re = /```(?:bash|sh|shell)\s*\n([\s\S]*?)```/gi;
+  const re = /```(?:bash|sh|shell|zsh|powershell|pwsh|ps1|cmd|bat|batch)\s*\n([\s\S]*?)```/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
     const command = (match[1] ?? "").trim();

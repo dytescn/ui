@@ -6,8 +6,8 @@ import { material_list } from "./route/list.ts";
 app_init();
 
 try {
-  await material_tags();
-  await material_list();
+  // 标签与素材列表互不依赖，并行加载减少首屏等待。
+  await Promise.all([material_tags(), material_list()]);
 } catch (error) {
   console.error("素材库初始化失败:", error);
 }

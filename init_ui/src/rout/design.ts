@@ -1,59 +1,34 @@
 // src/rout/design.ts
-import { designsoft_tpl } from "../templates.ts"
+import { tpl_design_soft_list as designsoft_tpl, getDesignIcon } from "@funxdata/template/uicomps"
 import { getSoftwareList, insertSoftware, updateSoftware, deleteSoftware, querySoftware } from "../apis/designdb.ts"
 import { getSoftwareInfo } from "../apis/designsoft.ts"
 import type { Tpl } from "@funxdata/pages/tplstype"
-import {
-  tpl_dialog_alert,
-  tpl_dialog_confirm,
-} from "@funxdata/template/uicomps"
-import { getDesignIcon } from "../templates.ts"
+import { openDialog } from "@funxdata/template/uicomps"
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-// ---------- 通用对话框 ----------
+function dialogHost(): HTMLElement {
+  const popup = document.getElementById("popup");
+  if (popup) return popup;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  return host;
+}
+
+// ---------- 通用对话框（使用 template 的 openDialog） ----------
 export async function showAlert(title: string, message: string): Promise<void> {
-  const html = await TplToHtml.renderString(tpl_dialog_alert, { title, message });
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement;
-  document.body.appendChild(dialogBox);
-  return new Promise((resolve) => {
-    const btn = dialogBox.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLButtonElement;
-    btn.addEventListener('click', () => {
-      dialogBox.remove();
-      resolve();
-    });
-  });
+  await openDialog(dialogHost(), { kind: "alert", title, message });
 }
 
 async function showConfirm(title: string, message: string): Promise<boolean> {
-  const html = await TplToHtml.renderString(tpl_dialog_confirm, {
+  const result = await openDialog(dialogHost(), {
+    kind: "confirm",
     title,
     message,
     danger: true,
   });
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = html;
-  const dialogBox = wrapper.firstElementChild as HTMLElement;
-  document.body.appendChild(dialogBox);
-  const confirmBtn = dialogBox.querySelector(
-    '[data-dialog-action="confirm"]',
-  ) as HTMLButtonElement;
-  const cancelBtn = dialogBox.querySelector(
-    '[data-dialog-action="cancel"]',
-  ) as HTMLButtonElement;
-  return new Promise((resolve) => {
-    const close = (result: boolean) => {
-      dialogBox.remove();
-      resolve(result);
-    };
-    confirmBtn.addEventListener('click', () => close(true));
-    cancelBtn.addEventListener('click', () => close(false));
-  });
+  return result.confirmed;
 }
 
 // ---------- 渲染及事件绑定 ----------

@@ -1,13 +1,12 @@
 // src/route/workspace_list.ts
 import {
-  workspace_add_source_tpl,
-  workspace_design_card_tpl,
-  workspace_dir_rule_tpl,
-  workspace_screen_picker_list_tpl,
-  workspace_screen_picker_tpl,
-  workspace_version_list_tpl,
-  workspace_versions_drawer_tpl,
-} from "../templates.ts";
+  tpl_workspace_add_source as workspace_add_source_tpl,
+  tpl_workspace_design_card as workspace_design_card_tpl,
+  tpl_workspace_dir_rule as workspace_dir_rule_tpl,
+  tpl_workspace_screen_picker_list as workspace_screen_picker_list_tpl,
+  tpl_workspace_version_list as workspace_version_list_tpl,
+  getDesignIconByType,
+} from "@funxdata/template/uicomps";
 import {
   createDesignDirRule,
   deleteDesignFileByUuid,
@@ -25,14 +24,13 @@ import {
   getDesignVersionsByDesign,
 } from "../apis/designVersions.ts";
 import { insertDesignFileLog } from "../apis/designFileLogs.ts";
-import { getDesignIconByType } from "../templates.ts";
 import { getAllDesignTypes } from "../apis/designTypes.ts";
 import { listScreenWorkDirs, upgradeScreenDesign } from "../apis/screenFiles.ts";
 import { navigate } from "../utils/nav.ts";
 import { pickSystemDir, pickSystemFile } from "../apis/sysinfo_dialog.ts";
 import {
-  tpl_dialog_confirm,
-  tpl_dialog_form,
+  openDialog,
+  tpl_drawer,
   tpl_page_empty,
   tpl_page_error,
 } from "@funxdata/template/uicomps";
@@ -106,7 +104,7 @@ interface VersionDrawerState {
 let versionDrawerState: VersionDrawerState | null = null;
 
 function isVersionsDrawerOpen(): boolean {
-  return !!document.querySelector('[data-workspace-drawer="versions"]');
+  return !!document.getElementById("workspace-versions-drawer");
 }
 
 async function loadVersionHistory() {
@@ -140,7 +138,15 @@ async function openVersionsDrawer(projectUid: string, designUid?: string) {
   const root = document.getElementById("workspace_versions_root") ??
     document.body;
   if (!isVersionsDrawerOpen()) {
-    root.innerHTML = await TplToHtml.renderString(workspace_versions_drawer_tpl, {});
+    root.innerHTML = await TplToHtml.renderString(tpl_drawer, {
+      id: "workspace-versions-drawer",
+      title: "版本更新",
+      placement: "end",
+      body: `<div id="workspace_versions_body"></div>`,
+      footer:
+        `<button class="vg-btn btn-size-sm" type="button" data-versions-action="refresh">刷新</button>` +
+        `<button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>`,
+    });
     const dialog = root.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
     dialog?.addEventListener("click", (event) => {
       if (event.target === dialog) closeVersionsDrawer();
@@ -170,7 +176,7 @@ function closeVersionsDrawer() {
   const dialog = root?.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
   if (dialog?.open) dialog.close();
   if (root) root.innerHTML = "";
-  else document.querySelector('[data-workspace-drawer="versions"]')?.remove();
+  else document.getElementById("workspace-versions-drawer")?.remove();
 }
 
 // ---------- 添加大屏文件（screen 工作目录选择抽屉） ----------
@@ -178,7 +184,7 @@ let screenPickerProjectUid: string | null = null;
 let screenPickerItems: any[] = [];
 
 function isScreenPickerOpen(): boolean {
-  return !!document.querySelector('[data-workspace-drawer="screen-picker"]');
+  return !!document.getElementById("workspace-screen-picker");
 }
 
 async function loadScreenPicker() {
@@ -236,7 +242,15 @@ async function openScreenPicker(projectUid: string) {
     const host = document.createElement("div");
     host.id = "workspace_screen_picker_root";
     document.body.appendChild(host);
-    host.innerHTML = await TplToHtml.renderString(workspace_screen_picker_tpl, {});
+    host.innerHTML = await TplToHtml.renderString(tpl_drawer, {
+      id: "workspace-screen-picker",
+      title: "添加大屏文件",
+      placement: "end",
+      body: `<div id="workspace_screen_picker_body"></div>`,
+      footer:
+        `<button class="vg-btn btn-size-sm" type="button" data-screen-picker-action="refresh">刷新</button>` +
+        `<button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>`,
+    });
     const dialog = host.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
     dialog?.addEventListener("click", (event) => {
       if (event.target === dialog) closeScreenPicker();
@@ -609,88 +623,41 @@ const designfile_add = async (projectUid: string) => {
   }
 };
 
-// ---------- 增强的 showInputDialog（备用方案） ----------
-function showInputDialog(
+/** 页内输入对话框（备用方案），使用 template 的 openDialog。 */
+async function showInputDialog(
   message: string,
   title: string = "输入",
-  defaultValue: string = ""
+  defaultValue: string = "",
 ): Promise<string | null> {
-  return new Promise((resolve) => {
-    const container = document.getElementById("popup");
-    if (!container) {
-      console.warn("未找到 #popup，使用原生 prompt");
-      const result = prompt(`${title}: ${message}`, defaultValue);
-      resolve(result !== null ? result.trim() || null : null);
-      return;
-    }
-    container.innerHTML = TplToHtml.renderString(tpl_dialog_form, {
-      title,
-      fields: [{
-        name: "value",
-        label: title,
-        placeholder: message,
-        value: defaultValue,
-      }],
-    });
-    const input = container.querySelector(
-      '[data-field="value"] input',
-    ) as HTMLInputElement;
-    const confirmBtn = container.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLElement;
-    const cancelBtn = container.querySelector(
-      '[data-dialog-action="cancel"]',
-    ) as HTMLElement;
-
-    const cleanup = () => {
-      confirmBtn?.removeEventListener("click", onConfirm);
-      cancelBtn?.removeEventListener("click", onCancel);
-      container.innerHTML = "";
-    };
-    const onConfirm = () => {
-      const val = input ? input.value.trim() : "";
-      cleanup();
-      resolve(val || null);
-    };
-    const onCancel = () => {
-      cleanup();
-      resolve(null);
-    };
-    confirmBtn?.addEventListener("click", onConfirm);
-    cancelBtn?.addEventListener("click", onCancel);
+  const host = document.getElementById("popup") ?? (() => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    return el;
+  })();
+  const result = await openDialog(host, {
+    kind: "form",
+    title,
+    fields: [{ name: "value", label: title, placeholder: message, value: defaultValue }],
   });
+  if (!result.confirmed) return null;
+  const val = (result.values.value ?? "").trim();
+  return val || null;
 }
 
-// 同样增强 showConfirm
-function showConfirm(message: string, title: string = "提示"): Promise<boolean> {
-  return new Promise((resolve) => {
-    const container = document.getElementById("popup");
-    if (!container) {
-      console.warn("未找到 #popup,使用原生 confirm");
-      resolve(confirm(`${title}: ${message}`));
-      return;
-    }
-    container.innerHTML = TplToHtml.renderString(tpl_dialog_confirm, {
-      title,
-      message,
-      danger: true,
-    });
-    const confirmBtn = container.querySelector(
-      '[data-dialog-action="confirm"]',
-    ) as HTMLElement;
-    const cancelBtn = container.querySelector(
-      '[data-dialog-action="cancel"]',
-    ) as HTMLElement;
-    const cleanup = () => {
-      confirmBtn?.removeEventListener("click", onConfirm);
-      cancelBtn?.removeEventListener("click", onCancel);
-      container.innerHTML = "";
-    };
-    const onConfirm = () => { cleanup(); resolve(true); };
-    const onCancel = () => { cleanup(); resolve(false); };
-    confirmBtn?.addEventListener("click", onConfirm);
-    cancelBtn?.addEventListener("click", onCancel);
+/** 页内确认对话框，使用 template 的 openDialog。 */
+async function showConfirm(message: string, title: string = "提示"): Promise<boolean> {
+  const host = document.getElementById("popup") ?? (() => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    return el;
+  })();
+  const result = await openDialog(host, {
+    kind: "confirm",
+    title,
+    message,
+    danger: true,
   });
+  return result.confirmed;
 }
 
 

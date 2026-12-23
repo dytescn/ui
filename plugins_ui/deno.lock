@@ -6,7 +6,7 @@
     "jsr:@deno/graph@~0.73.1": "0.73.1",
     "jsr:@funxdata/pages@^0.0.24": "0.0.24",
     "jsr:@funxdata/pages@^1.1.0": "1.1.0",
-    "jsr:@funxdata/template@0.2": "0.2.0",
+    "jsr:@funxdata/template@~0.2.3": "0.2.3",
     "jsr:@funxdata/toolkit@*": "0.1.36",
     "jsr:@funxdata/webdx@^1.1.11": "1.1.11",
     "jsr:@std/assert@0.223": "0.223.0",
@@ -56,8 +56,8 @@
     "@funxdata/pages@1.1.0": {
       "integrity": "1664483b2e594fdc6c4ee3fd8a6738c419d9bce5cbb42222af3b5dedc9d9d0f6"
     },
-    "@funxdata/template@0.2.0": {
-      "integrity": "f3b104859587e15faea5457223ea582758c003117e072ed09da1718cd9066199",
+    "@funxdata/template@0.2.3": {
+      "integrity": "2518cafdf39d39ea138c0ef2162caaa7f21590e708ac8fb3815c22cd608cdc7e",
       "dependencies": [
         "jsr:@funxdata/pages@^0.0.24"
       ]
@@ -1049,7 +1049,7 @@
   "workspace": {
     "dependencies": [
       "jsr:@funxdata/pages@^1.1.0",
-      "jsr:@funxdata/template@0.2",
+      "jsr:@funxdata/template@~0.2.3",
       "jsr:@funxdata/toolkit@~0.2.22",
       "jsr:@funxdata/webdx@^1.1.11"
     ]

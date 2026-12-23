@@ -1,45 +1,86 @@
 // rout/header.ts
-import { header_tpl } from "../templates.ts";
+import { tpl_chat_header_bar as header_tpl } from "@funxdata/template/uicomps";
 import { getSessionById, updateSession } from "../apis/sessions.ts";
-import { init_slidebar } from "./slidebar.ts";
+import { reload_slidebar } from "./slidebar.ts";
 import { showAlert } from "../utils/dialog.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-export const header_init = async (uid: string) => {
-  const chat_header_node = document.getElementById("chat-header") as HTMLElement;
-  if (!chat_header_node) return;
+let currentUid = "";
+let eventsBound = false;
+let refreshToken = 0;
 
-  // 默认标题
-  let title = uid ? "加载中..." : "新对话";
-  let isArchived = false;
+const headerNode = (): HTMLElement | null =>
+  document.getElementById("chat-header") as HTMLElement | null;
 
-  // 初次渲染
-  chat_header_node.innerHTML = TplToHtml.renderString(header_tpl, { title });
+const archiveButton = (): HTMLButtonElement | null =>
+  document.querySelector("#chat-header-archive-btn") as HTMLButtonElement | null;
 
-  // 获取会话信息（如果有 uid）
-  if (uid) {
-    try {
-      const session = await getSessionById(uid);
-      if (session) {
-        title = session.title || "未命名会话";
-        isArchived = session.is_archived === 1;
-        // 重新渲染
-        chat_header_node.innerHTML = TplToHtml.renderString(header_tpl, { title });
-      }
-    } catch (error) {
-      console.error("[header_init] 获取会话标题失败:", error);
-      chat_header_node.innerHTML = TplToHtml.renderString(header_tpl, { title: "未命名会话" });
-    }
-  }
-
-  // 绑定事件
-  bindHeaderEvents(chat_header_node, uid, isArchived);
+const applyTitle = (title: string) => {
+  const titleSpan = document.querySelector("#chat-header-title") as HTMLElement | null;
+  if (titleSpan) titleSpan.textContent = title;
 };
 
-function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: boolean) {
+// 更新归档按钮状态
+function updateArchiveButtonUI(btn: HTMLButtonElement | null, archived: boolean) {
+  if (!btn) return;
+  btn.dataset.archived = String(archived);
+  btn.setAttribute("aria-label", archived ? "取消归档" : "归档");
+  btn.title = archived ? "取消归档" : "归档";
+}
+
+const refreshHeader = async () => {
+  const uid = currentUid;
+  const token = ++refreshToken;
+  const archiveBtn = archiveButton();
+  if (!uid) {
+    applyTitle("新对话");
+    updateArchiveButtonUI(archiveBtn, false);
+    return;
+  }
+  try {
+    const session = await getSessionById(uid);
+    if (token !== refreshToken || uid !== currentUid) return;
+    if (session) {
+      applyTitle(session.title || "未命名会话");
+      updateArchiveButtonUI(archiveBtn, session.is_archived === 1);
+    } else {
+      applyTitle("未命名会话");
+      updateArchiveButtonUI(archiveBtn, false);
+    }
+  } catch (error) {
+    if (token !== refreshToken || uid !== currentUid) return;
+    console.error("[header_init] 获取会话标题失败:", error);
+    applyTitle("未命名会话");
+  }
+};
+
+export const header_init = async (uid: string): Promise<void> => {
+  const node = headerNode();
+  if (!node) return;
+
+  currentUid = uid;
+  node.innerHTML = TplToHtml.renderString(header_tpl, {
+    title: uid ? "加载中..." : "新对话",
+  });
+  bindHeaderEvents(node);
+  await refreshHeader();
+};
+
+/** 页内切换会话时刷新标题与归档状态（不重建整个顶栏）。 */
+export const header_set_session = async (uid: string): Promise<void> => {
+  currentUid = uid.trim();
+  applyTitle(currentUid ? "加载中..." : "新对话");
+  updateArchiveButtonUI(archiveButton(), false);
+  await refreshHeader();
+};
+
+const bindHeaderEvents = (container: HTMLElement) => {
+  if (eventsBound) return;
+  eventsBound = true;
+
   // 侧边栏折叠：按钮固定在「新对话」标题前，点击切换整个会话侧栏的显示/隐藏
   const sidebar = document.getElementById("chat-slidebar");
   if (sidebar) {
@@ -70,19 +111,20 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
 
   // 标题编辑
   const titleSpan = container.querySelector("#chat-header-title") as HTMLElement | null;
-  if (titleSpan && uid) {
+  if (titleSpan) {
     titleSpan.addEventListener("click", () => {
-      startTitleEdit(titleSpan, uid);
+      if (!currentUid) return;
+      startTitleEdit(titleSpan, currentUid);
     });
   }
 
   // 归档按钮
   const archiveBtn = container.querySelector("#chat-header-archive-btn") as HTMLButtonElement | null;
   if (archiveBtn) {
-    // 设置初始状态
-    updateArchiveButtonUI(archiveBtn, initialArchived);
+    updateArchiveButtonUI(archiveBtn, false);
 
     archiveBtn.addEventListener("click", async () => {
+      const uid = currentUid;
       if (!uid) return; // 新对话不可归档
 
       // 切换归档状态
@@ -91,28 +133,16 @@ function bindHeaderEvents(container: HTMLElement, uid: string, initialArchived: 
 
       try {
         await updateSession(uid, { is_archived: newState });
-        archiveBtn.dataset.archived = String(newState);
         updateArchiveButtonUI(archiveBtn, newState);
-        
         // 刷新侧边栏列表，使归档/取消归档立即反映
-        init_slidebar(uid);
-
-        // 若归档了当前会话，可以可选跳转到新对话（按需启用）
-        // if (newState) location.href = "/chat";
+        void reload_slidebar();
       } catch (error) {
         console.error("[header_init] 归档操作失败:", error);
         await showAlert("归档失败", "请重试");
       }
     });
   }
-}
-
-// 更新归档按钮状态
-function updateArchiveButtonUI(btn: HTMLButtonElement, archived: boolean) {
-  btn.dataset.archived = String(archived);
-  btn.setAttribute("aria-label", archived ? "取消归档" : "归档");
-  btn.title = archived ? "取消归档" : "归档";
-}
+};
 
 function startTitleEdit(titleSpan: HTMLElement, uid: string) {
   // 防止重复编辑
@@ -125,15 +155,14 @@ function startTitleEdit(titleSpan: HTMLElement, uid: string) {
   const input = document.createElement("input");
   input.type = "text";
   input.value = currentTitle;
-  input.className =
-    "vg-input input-size-sm";
+  input.className = "vg-input input-size-sm";
   input.style.width = "100%";
   titleSpan.appendChild(input);
 
   // 聚焦并将光标放在末尾，而不是全选
   input.focus();
   const len = currentTitle.length;
-  input.setSelectionRange(len, len); // 光标定位到末尾
+  input.setSelectionRange(len, len);
 
   let finished = false;
 
@@ -152,7 +181,7 @@ function startTitleEdit(titleSpan: HTMLElement, uid: string) {
     try {
       await updateSession(uid, { title: newTitle });
       // 刷新侧边栏标题
-      init_slidebar(uid);
+      void reload_slidebar();
     } catch (error) {
       console.error("[header_init] 更新标题失败:", error);
       await showAlert("标题更新失败", "请重试");

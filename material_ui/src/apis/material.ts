@@ -74,3 +74,46 @@ export const getMaterialFilesByOrganUid = async (organUid: string) => {
 
 export const getMaterialFilesByTypeUid = async (typeUid: string) =>
   await listLib("file_list", { page: 1, page_size: 100, type_uid: typeUid });
+
+/** material_lib `format_list` 返回的单个素材格式规范。 */
+export interface MaterialFormatSpecItem {
+  kind: string;
+  label: string;
+  preview: string;
+  extensions: string[];
+  mimes: string[];
+}
+
+/** material_lib `file_preview` 返回的素材预览信息。 */
+export interface MaterialPreviewInfo {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  type_uid?: string;
+  type_name?: string;
+  cover?: string;
+  fuid?: string;
+  format?: string;
+  label?: string;
+  preview?: string;
+  supported?: boolean;
+  ext?: string;
+  mime?: string;
+  size?: number;
+  url?: string;
+}
+
+/** 读取素材格式规范：图片 / SVG / 字体 / 视频 / 音频。 */
+export const getMaterialFormatList = async (): Promise<MaterialFormatSpecItem[]> => {
+  const res = await callLib("format_list", {});
+  const list = res?.data?.formats;
+  return Array.isArray(list) ? list : [];
+};
+
+/** 读取单个素材的预览信息与可访问 URL。 */
+export const getMaterialFilePreview = async (
+  uuid: string,
+): Promise<MaterialPreviewInfo | null> => {
+  const res = await callLib("file_preview", { uuid });
+  return (res?.data ?? null) as MaterialPreviewInfo | null;
+};

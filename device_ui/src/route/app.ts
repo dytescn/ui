@@ -1,5 +1,6 @@
 // src/route/app.ts
-import { app_tpl, registerTemplates } from "../templates.ts";
+import { registerTemplates } from "../templates.ts";
+import { tpl_device_app as app_tpl } from "@funxdata/template/uicomps";
 import { DEVICE_TYPE_OPTIONS } from "../apis/device.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 

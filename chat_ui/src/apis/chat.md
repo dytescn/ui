@@ -63,3 +63,21 @@ text
    ↓
 9. UI 渲染新消息
 
+### chat_detail 消息显示参数规范
+
+`chat_detail` 的 `messages.list` 返回展示消息，chat_ui 按下表消费（`src/rout/render_msg.ts`）：
+
+| 字段 | 类型 | 显示规则 |
+| --- | --- | --- |
+| `id` / `seq` | number | 消息标识，渲染为 `data-message-id`，供更新 / 重新生成定位 |
+| `role` | string | `user` 纯文本转义显示；`assistant` 按 Markdown 渲染；`tool` 显示工具卡片（设备执行结果由 `parseDeviceExecution` 折叠） |
+| `content` | string | 展示正文。用户消息取 chatllm 的展示文本（`display_prompt`，`displayUserContent` 再隐藏设备上下文）；助手消息若为插件 / 模型 JSON 信封（`{"data":{"prompts":[...],"outputs":[...]}}` 或 `{"outputs":[...]}`）只展示 `outputs` 文本（`normalizeAssistantContent`），否则按 Markdown 渲染 |
+| `content_html` | string | 非空时优先于 `content`，直接作为助手富文本 |
+| `flow` | object | `think → plugins → reply` 阶段摘要，在助手消息上方折叠展示（`renderFlow`），仅助手消息非 pending 时渲染 |
+| `files` | array | 用户消息附件卡片 |
+| `created_at` | number | Unix 毫秒 |
+
+约定：
+- `content` 只放展示文本，不返回 `think` / `plugins` / `reply` 阶段 JSON；
+- `flow` 只用于展示，不进入模型上下文；
+- 展示层的 `outputs` 解包与 chatllm 的 `reply::normalize_content` 保持一致，兼容历史数据与旧版后端。
