@@ -133,7 +133,6 @@ created_at	DATETIME	NOT NULL	创建时间
 备注：创建项目（project_create）只写 projects 表，不生成版本、映射或日志；文件保存（save_design）时升版，写 design_versions、design_version_objects、design_file_logs，并把 design_files.latest_version_uuid / latest_version_name 更新为本次版本。
 11. screen 大屏设计文件
 - 设计类型 type_name=screen（icon=digitalscreen、extra=screen）；工作目录位于 `<run_dir>/screen/*.screen`，其中 `screen.json` 记录 version / port / project / file_uuid / file_name / project_dir。
-- workspace 文件管理“添加大屏文件”调用 workspace_lib `screen_work_dir_list` 列出 `.screen` 工作目录，再调用 `upgrade_screen_design`（register=true）登记为 design_files（关联 file_uuid）并生成首个版本 / 映射 / 日志。
 - screen_plugins 的 screen_edit / screen_sync / screen_publish / 首次加载优化成功后自动调用 `upgrade_screen_design`，写入 design_versions、design_version_objects（db_name=文件 uuid、collection=objects、object_uid=版本 uuid、object_info 含项目/版本/工作目录/文件摘要）、design_file_logs，并更新 design_files.latest_version_*。
 - 点击 screen 文件卡片时，workspace_lib.open_design 按 `screen.json` 的 file_uuid / file_name / project 或目录名找到 `.screen` 工作目录并启动 screen。
 12. design_soft / ArtCraft 设计软件文件

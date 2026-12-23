@@ -3,7 +3,6 @@ import {
   tpl_workspace_add_source as workspace_add_source_tpl,
   tpl_workspace_design_card as workspace_design_card_tpl,
   tpl_workspace_dir_rule as workspace_dir_rule_tpl,
-  tpl_workspace_screen_picker_list as workspace_screen_picker_list_tpl,
   tpl_workspace_version_list as workspace_version_list_tpl,
   getDesignIconByType,
 } from "@funxdata/template/uicomps";
@@ -25,7 +24,6 @@ import {
 } from "../apis/designVersions.ts";
 import { insertDesignFileLog } from "../apis/designFileLogs.ts";
 import { getAllDesignTypes } from "../apis/designTypes.ts";
-import { listScreenWorkDirs, upgradeScreenDesign } from "../apis/screenFiles.ts";
 import { navigate } from "../utils/nav.ts";
 import { pickSystemDir, pickSystemFile } from "../apis/sysinfo_dialog.ts";
 import {
@@ -179,109 +177,6 @@ function closeVersionsDrawer() {
   else document.getElementById("workspace-versions-drawer")?.remove();
 }
 
-// ---------- 添加大屏文件（screen 工作目录选择抽屉） ----------
-let screenPickerProjectUid: string | null = null;
-let screenPickerItems: any[] = [];
-
-function isScreenPickerOpen(): boolean {
-  return !!document.getElementById("workspace-screen-picker");
-}
-
-async function loadScreenPicker() {
-  const body = document.getElementById("workspace_screen_picker_body");
-  if (!body) return;
-  body.innerHTML = `<p style="color:#64748b;font-size:13px;">大屏工作目录加载中…</p>`;
-  try {
-    const list = await listScreenWorkDirs();
-    screenPickerItems = list;
-    body.innerHTML = await TplToHtml.renderString(workspace_screen_picker_list_tpl, {
-      screens: list.map((item, index) => ({ ...item, index })),
-    });
-    body.onclick = async (event) => {
-      const target = event.target as HTMLElement | null;
-      const button = target?.closest(
-        '[data-screen-picker-action="register"]',
-      ) as HTMLButtonElement | null;
-      if (!button) return;
-      const index = Number(button.getAttribute("data-screen-index") ?? "-1");
-      const item = screenPickerItems[index];
-      if (!item || !screenPickerProjectUid) return;
-      const projectUid = screenPickerProjectUid;
-      const name = item.file_name || item.design_name ||
-        (item.project ? String(item.project).replace(/_web$/, "") : item.stem);
-      button.disabled = true;
-      try {
-        await upgradeScreenDesign({
-          workDir: item.work_dir,
-          name,
-          project: item.project || undefined,
-          projectUid,
-          register: true,
-          action: "register",
-          logs: "注册 screen 设计文件",
-        });
-        closeScreenPicker();
-        const container = document.getElementById("design-files");
-        if (container) await renderDesignFiles(container, projectUid);
-      } catch (error: any) {
-        console.error("添加大屏文件失败:", error);
-        button.disabled = false;
-        await showConfirm(`添加大屏文件失败: ${error?.message || error}`, "错误");
-      }
-    };
-  } catch (error) {
-    console.error("加载大屏工作目录失败:", error);
-    body.innerHTML =
-      `<p style="color:#dc2626;font-size:13px;">加载大屏工作目录失败，请确认 workspace_lib 已更新</p>`;
-  }
-}
-
-async function openScreenPicker(projectUid: string) {
-  screenPickerProjectUid = projectUid;
-  if (!isScreenPickerOpen()) {
-    const host = document.createElement("div");
-    host.id = "workspace_screen_picker_root";
-    document.body.appendChild(host);
-    host.innerHTML = await TplToHtml.renderString(tpl_drawer, {
-      id: "workspace-screen-picker",
-      title: "添加大屏文件",
-      placement: "end",
-      body: `<div id="workspace_screen_picker_body"></div>`,
-      footer:
-        `<button class="vg-btn btn-size-sm" type="button" data-screen-picker-action="refresh">刷新</button>` +
-        `<button class="vg-btn btn-size-sm" type="button" data-drawer-close>关闭</button>`,
-    });
-    const dialog = host.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
-    dialog?.addEventListener("click", (event) => {
-      if (event.target === dialog) closeScreenPicker();
-    });
-    dialog?.addEventListener("close", () => {
-      if (document.getElementById("workspace_screen_picker_root") === host) host.remove();
-      screenPickerProjectUid = null;
-    });
-    host.querySelectorAll("[data-drawer-close]").forEach((node) => {
-      node.addEventListener("click", () => closeScreenPicker());
-    });
-    host.querySelector('[data-screen-picker-action="refresh"]')?.addEventListener(
-      "click",
-      () => loadScreenPicker(),
-    );
-    if (dialog) {
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
-    }
-  }
-  await loadScreenPicker();
-}
-
-function closeScreenPicker() {
-  screenPickerProjectUid = null;
-  const host = document.getElementById("workspace_screen_picker_root");
-  const dialog = host?.querySelector("dialog.vg-drawers") as HTMLDialogElement | null;
-  if (dialog?.open) dialog.close();
-  if (host) host.remove();
-}
-
 // ---------- 主入口 ----------
 export const workspace_list = async (projectUid: string) => {
   const container = document.getElementById("design-files");
@@ -291,11 +186,6 @@ export const workspace_list = async (projectUid: string) => {
     '[data-action="design_file_add"]',
   ) as HTMLElement | null;
   addBtn?.addEventListener("click", () => designfile_add(projectUid));
-
-  const screenAddBtn = document.querySelector(
-    '[data-action="screen_file_add"]',
-  ) as HTMLElement | null;
-  screenAddBtn?.addEventListener("click", () => openScreenPicker(projectUid));
 
   // 卡片操作：查看版本 / 展开操作菜单 / 删除文件
   container.onclick = async (event) => {

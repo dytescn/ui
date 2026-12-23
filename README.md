@@ -13,7 +13,7 @@ Piksel 的 Web 界面包集合。7 个子项目统一在本仓库维护，各自
 | [material_ui](material_ui/README.md) | `material` | 1.0.21 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
 | [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.25 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
 | [setting_ui](setting_ui/README.md) | `setting` | 1.0.26 | 系统与设计设置 | `info_lib` |
-| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.22 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
+| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.23 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
 版本以各目录下的 `dytes.json` 为准。
 

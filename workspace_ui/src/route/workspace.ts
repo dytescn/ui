@@ -4,6 +4,7 @@ import { workspace_list } from "./workspace_list.ts";
 import { registerTemplates } from "../templates.ts";
 import { workspace_tpl } from "@funxdata/template/uitpl";
 import {
+  tpl_action,
   tpl_page_error,
   tpl_page_loading,
 } from "@funxdata/template/uicomps";
@@ -36,6 +37,13 @@ export const workspace_init = async (puid: string, active: string = "list") => {
       return;
     }
 
+    const addFileActionHtml = await TplToHtml.renderString(tpl_action, {
+      key: "design_file_add",
+      icon: "icon-plus",
+      title: "添加文件",
+      size: "md",
+    });
+
     // 渲染 template 的 workspace_tpl，业务区块通过 slots 注入
     const html = await TplToHtml.renderString(workspace_tpl, {
       title: project.name,
@@ -55,11 +63,8 @@ export const workspace_init = async (puid: string, active: string = "list") => {
           active: active === "setting",
         },
       ],
-      actions: [
-        { key: "screen_file_add", icon: "icon-digitalscreen", title: "添加大屏文件", size: "md" },
-        { key: "design_file_add", icon: "icon-plus", title: "添加文件", size: "md" },
-      ],
       slots: {
+        toolbarRight: { html: addFileActionHtml },
         body: {
           html: `
   <style>

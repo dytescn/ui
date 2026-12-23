@@ -10,17 +10,17 @@
   },
   "description": "project for piksel",
   "exports": {
-    "./assets/workspace_project_1_0_22.js": {
+    "./assets/workspace_project_1_0_23.js": {
       "file": "project.js",
       "sha256": "82456f95bcf0a3abd5d7d23e00766dd49cfffe42879dced4066c1d756ce41d94"
     },
-    "./assets/workspace_setting_1_0_22.js": {
-      "file": "setting.js",
-      "sha256": "a2034a34fdb76583fbbfee065b543d029d59cb43007f3660818c676bbc7e8292"
-    },
-    "./assets/workspace_workspace_1_0_22.js": {
+    "./assets/workspace_workspace_1_0_23.js": {
       "file": "workspace.js",
-      "sha256": "e10084cabe445775e39eea6a9ee68cab9bf90b707dd36fe8c9e88e5b92074f34"
+      "sha256": "eedfafaa7752a4891b957f073c789079e82f4254834fa8a7ddf9ff48c214873f"
+    },
+    "./assets/workspace_setting_1_0_23.js": {
+      "file": "setting.js",
+      "sha256": "6eee183f633566a497cfff45ef9437120914b8e2042b76ba24a9fec647538ffb"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -41,5 +41,5 @@
   },
   "type": "web",
   "uuid": "1e4aab7c-537d-49cc-b88c-d410d494089b",
-  "version": "1.0.22"
+  "version": "1.0.23"
 }
