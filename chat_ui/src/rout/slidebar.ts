@@ -1,8 +1,5 @@
 // rout/slidebar.ts
-import {
-  tpl_chat_slidebar as slidebar_tpl,
-  tpl_chat_slidebar_menu as slidebar_btn_tips,
-} from "@funxdata/template/uicomps";
+import { tpl_chat_slidebar as slidebar_tpl } from "@funxdata/template/uicomps";
 import { getSessions, updateSession } from "../apis/sessions.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { getDateLabel } from "../utils/time.ts";
@@ -11,6 +8,18 @@ import { getDateLabel } from "../utils/time.ts";
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 const PAGE_LIMIT = 15;
+
+/** 会话条目右键菜单（置顶 / 归档）：紧凑布局，去掉前置空白并收紧内边距。 */
+const slidebar_btn_tips = `
+<div class="slidebar-context-menu tpl-chat-slidebar-menu bg-background border rounded-md py-1">
+  <button class="flex w-full items-center px-2 py-1 text-xs text-foreground gap-x-1" data-action="pin">
+    <%= it.is_pinned ? '取消置顶' : '置顶' %>
+  </button>
+  <button class="flex w-full items-center px-2 py-1 text-xs text-foreground gap-x-1" data-action="archive">
+    <%= it.is_archived ? '取消归档' : '归档' %>
+  </button>
+</div>
+`;
 
 let currentUid = "";
 let allSessions: any[] = [];
@@ -235,12 +244,6 @@ export const init_slidebar = async (uid: string): Promise<void> => {
   if (!info) return;
 
   currentUid = uid;
-
-  // 设置滚动容器样式
-  info.style.flex = "1 1 0%";
-  info.style.overflowY = "auto";
-  info.style.minHeight = "0";
-  info.style.position = "relative";
 
   bindSlidebarEvents(info);
   await reload_slidebar();

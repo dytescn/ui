@@ -250,7 +250,7 @@ export const renderMarkdown = (source: string): string => {
           i++;
         }
         const alignAttr = (index: number) =>
-          aligns[index] ? ` style="text-align:${aligns[index]}"` : "";
+          aligns[index] ? ` class="text-${aligns[index]}"` : "";
         const thead = headers.map((cell, index) =>
           `<th${alignAttr(index)}>${inlineMarkdown(cell)}</th>`
         ).join("");

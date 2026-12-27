@@ -80,10 +80,7 @@ const copyTextToClipboard = async (text: string): Promise<boolean> => {
     const textarea = document.createElement("textarea");
     textarea.value = text;
     textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.left = "-9999px";
-    textarea.style.top = "0";
-    textarea.style.opacity = "0";
+    textarea.className = "chat-copy-proxy";
     document.body.appendChild(textarea);
     textarea.select();
     const ok = document.execCommand("copy");
@@ -261,13 +258,7 @@ const getMessageContainer = (): HTMLElement => {
 
   parent.querySelector(".tpl-chat-welcome")?.remove();
 
-  if (!parent.style.flex) {
-    parent.style.flex = "1";
-    parent.style.display = "flex";
-    parent.style.flexDirection = "column";
-    parent.style.overflowY = "auto";
-    parent.style.minHeight = "0";
-  }
+  parent.classList.add("chat-messages-scroll");
 
   let container = parent.querySelector("[data-chat-message-list]") as HTMLElement;
   if (!container) {

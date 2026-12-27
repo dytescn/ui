@@ -77,7 +77,7 @@ export async function showChatModelSelectionDialog(): Promise<void> {
   const wrapper = document.createElement("div");
   wrapper.innerHTML = `
     <section class="vg-dialog-box" data-dialog="chat-model-selection">
-      <div class="vg-dialog" role="dialog" aria-modal="true" style="max-width:520px">
+      <div class="vg-dialog setting-dialog-model" role="dialog" aria-modal="true">
         <div class="vg-dialog-header">模型选择</div>
         <div class="vg-dialog-body">
           <p class="font-size-13 color-gray-700 line-height-lg mb-12">选择对话使用的模型（最多 ${CHAT_MODEL_SELECTION_MAX} 个，单选）；未配置时默认使用第一个模型。</p>

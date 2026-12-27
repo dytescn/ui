@@ -20,6 +20,8 @@ const escapeHtml = (text: string): string =>
 let activeObserver: MutationObserver | null = null;
 let activePopHandler: (() => void) | null = null;
 
+const THEME_STORAGE_KEY = "theme";
+
 /** 侧栏导航高亮：精确匹配路由，/workspace 归到“项目”下。 */
 const isAsideActive = (href: string, pathname: string): boolean => {
   const clean = (p: string) => p.replace(/\/+$/, "") || "/";
@@ -58,13 +60,20 @@ export const aside_init = async () => {
   // 左下角设计软件图标旁显示应用作者（来自当前目录 dytes.json 的 author）。
   const author = (app_info?.author || app_info?.name || "").trim();
   const authorHtml = author
-    ? `<span id="app-author" class="tpl-aside-item-title font-size-11 text-muted-foreground" title="${escapeHtml(author)}">${escapeHtml(author)}</span>`
+    ? `<span id="app-author" class="tpl-aside-item-title font-size-14 text-muted-foreground" title="${escapeHtml(author)}">${escapeHtml(author)}</span>`
     : "";
   const extraHtml = `
+    <div id="theme-mode-row" class="flex items-center justify-between gap-2 mb-24">
+      <i id="theme-mode-icon" class="vg-icon icon-sun font-size-20 tpl-aside-item-title" aria-hidden="true"></i>
+      <button id="theme-mode-switch" class="vg-switch" type="button" role="switch"
+              aria-checked="false" aria-label="暗色样式" title="切换到暗色样式">
+        <span class="vg-switch-core"></span>
+      </button>
+    </div>
     <div id="all-setting-info" class="flex items-center justify-between gap-1"
          data-toggle="hide">
       <div class="flex items-center gap-1 min-w-0">
-        <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-lg border-radius-max cursor-pointer"></buttom>
+        <buttom id="design-soft-info" class="vg-avatar-bg avatar-size-sm border-radius-max cursor-pointer"></buttom>
         ${authorHtml}
       </div>
       <button id="aside-collapse" class="vg-btn btn-icons btn-size-sm aside-collapse-btn"
@@ -89,7 +98,6 @@ export const aside_init = async () => {
     .querySelectorAll<HTMLAnchorElement>(".tpl-aside-logo a")
     .forEach((link) => {
       link.removeAttribute("href");
-      link.style.cursor = "default";
       link.addEventListener("click", (event) => event.preventDefault());
     });
 
@@ -146,4 +154,41 @@ export const aside_init = async () => {
   collapseBtn.addEventListener("click", () => {
     setCollapsed(!aside.classList.contains("is-collapsed"));
   });
+
+  // 正常样式 / 暗色样式切换：放在用户信息上方，switch 控件 + 太阳/月亮状态图标。
+  const modeSwitch = aside_node.querySelector("#theme-mode-switch") as HTMLButtonElement | null;
+  const modeIcon = aside_node.querySelector("#theme-mode-icon") as HTMLElement | null;
+  if (!modeSwitch) return;
+
+  const applyTheme = (dark: boolean) => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", dark);
+    root.classList.toggle("light", !dark);
+    document.body.classList.toggle("dark", dark);
+    document.body.classList.toggle("light", !dark);
+    modeSwitch.classList.toggle("on", dark);
+    modeSwitch.setAttribute("aria-checked", dark ? "true" : "false");
+    const actionTitle = dark ? "切换到正常样式" : "切换到暗色样式";
+    modeSwitch.title = actionTitle;
+    if (modeIcon) {
+      modeIcon.className = `vg-icon ${dark ? "icon-moon" : "icon-sun"} font-size-20 tpl-aside-item-title`;
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
+    } catch {
+      // 忽略隐私模式下的存储失败
+    }
+  };
+
+  modeSwitch.addEventListener("click", () => {
+    applyTheme(!document.documentElement.classList.contains("dark"));
+  });
+
+  let dark = false;
+  try {
+    dark = localStorage.getItem(THEME_STORAGE_KEY) === "dark";
+  } catch {
+    dark = false;
+  }
+  applyTheme(dark);
 };

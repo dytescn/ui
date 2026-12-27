@@ -109,7 +109,7 @@ async function loadVersionHistory() {
   const body = document.getElementById("workspace_versions_body");
   if (!body || !versionDrawerState) return;
   const { projectUid, designUid } = versionDrawerState;
-  body.innerHTML = `<p style="color:#64748b;font-size:13px;">版本加载中…</p>`;
+  body.innerHTML = `<p class="workspace-load-note">版本加载中…</p>`;
   try {
     const [versions, objects] = await Promise.all([
       getDesignVersionHistory(projectUid, designUid),
@@ -127,7 +127,7 @@ async function loadVersionHistory() {
     });
   } catch (error) {
     console.error("加载版本历史失败:", error);
-    body.innerHTML = `<p style="color:#dc2626;font-size:13px;">版本加载失败，请重试</p>`;
+    body.innerHTML = `<p class="workspace-load-note is-error">版本加载失败，请重试</p>`;
   }
 }
 

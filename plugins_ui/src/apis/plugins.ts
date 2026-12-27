@@ -171,6 +171,64 @@ export const removePlugin = (uuid: string) =>
     plugin_uuid: uuid,
   });
 
+/** 从插件市场安装 / 更新插件：plugin_lib 调用全局 dytes install design_plugins <name>。 */
+export const installPluginPackage = (name: string, version?: string) =>
+  callPluginLib<{ name: string; installed: boolean; result?: unknown; output?: string }>(
+    "install_package",
+    { name, ...(version ? { version } : {}) },
+    300000,
+  );
+
+export interface InstallProgress {
+  name?: string;
+  active?: boolean;
+  done?: boolean;
+  percent?: number;
+  stage?: string;
+  error?: string | null;
+}
+
+/**
+ * 订阅从插件市场安装的进度（plugin_lib.install_progress，经 cyctron SSE 轮询）。
+ * 进度 WS 调用被同连接串行占用时仍可更新；返回取消订阅函数。
+ */
+export const watchInstallProgress = (
+  name: string,
+  onProgress: (progress: InstallProgress) => void,
+): (() => void) => {
+  if (typeof EventSource === "undefined") return () => undefined;
+  const origin = globalThis.location?.origin ?? "http://127.0.0.1:44944";
+  const args = encodeURIComponent(JSON.stringify({ name }));
+  const url =
+    `${origin}/sse?lib=plugin_lib&symbol=install_progress&args=${args}&interval_ms=300`;
+  const source = new EventSource(url);
+  const listener = (event: MessageEvent) => {
+    try {
+      const payload = JSON.parse(String(event.data ?? "")) as {
+        data?: InstallProgress;
+      };
+      if (payload?.data) onProgress(payload.data);
+    } catch {
+      // 忽略无法解析的 SSE 数据
+    }
+  };
+  source.addEventListener("install_progress", listener as EventListener);
+  return () => {
+    source.removeEventListener("install_progress", listener as EventListener);
+    source.close();
+  };
+};
+
+/** 卸载插件：plugin_lib 删除本地插件目录、libary 库、dytes.lock / dytes.json 声明与数据库记录。 */
+export const uninstallPlugin = (uuid: string, name?: string) =>
+  callPluginLib<{
+    plugin_uuid: string;
+    name: string;
+    removed: boolean;
+    removed_files?: string[];
+    warnings?: string[];
+  }>("uninstall_plugin", { plugin_uuid: uuid, ...(name ? { name } : {}) }, 60000);
+
 // 3. 按目录安装 / 更新（由 dytes 安装流程调用）
 export const installPluginFromDir = (dir: string) =>
   callPluginLib<{ plugin_uuid: string; name: string; version: string }>(
@@ -183,3 +241,94 @@ export const updatePluginFromDir = (dir: string) =>
     "update_plugin",
     { dir },
   );
+
+// 4. MCP 能力 / FFI 方法（plugin_functions 表）
+export interface PluginFunction {
+  uuid: string;
+  plugin_uuid: string;
+  ffi_symbol: string;
+  title: string;
+  description: string;
+  params_schema?: Record<string, unknown> | null;
+  params_example?: unknown;
+  return_schema?: Record<string, unknown> | null;
+  return_example?: unknown;
+  use_ai?: number;
+  created_at?: number;
+  updated_at?: number;
+  [key: string]: unknown;
+}
+
+export interface FunctionListResult {
+  list: PluginFunction[];
+  total: number;
+  page: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export const getFunctions = (
+  params: {
+    uuids?: string[];
+    plugin_uuid?: string;
+    page?: number;
+    page_size?: number;
+    cursor?: string;
+  } = {},
+) => callPluginLib<FunctionListResult>("get_functions", params);
+
+// 5. 任务流（designdb taskflow 集合，全局单文档 taskflows 数组）
+export interface TaskflowRecord {
+  plugin_uuid: string;
+  plugin_name: string;
+  desc: string;
+  ffi_symbol: string;
+  [key: string]: unknown;
+}
+
+export interface TaskflowResult {
+  taskflows: TaskflowRecord[];
+}
+
+export const getTaskflow = () =>
+  callPluginLib<TaskflowResult>("get_taskflow", {});
+
+export const updateTaskflow = (taskflows: TaskflowRecord[]) =>
+  callPluginLib<TaskflowResult>("update_taskflow", { taskflows });
+
+/** 读取全部插件行（游标翻页，最多 1000 条），用于插件下拉与 MCP / Taskflow 关联展示。 */
+export const getAllPlugins = async (): Promise<PluginRecord[]> => {
+  const all: PluginRecord[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const res = await getPlugins({
+      page: 1,
+      page_size: 100,
+      ...(cursor ? { cursor } : {}),
+    });
+    const list = Array.isArray(res?.list) ? res.list : [];
+    all.push(...list);
+    if (!res?.has_more || !res.next_cursor || list.length === 0) break;
+    cursor = res.next_cursor ?? undefined;
+  }
+  return all;
+};
+
+/** 读取全部 MCP / FFI 能力（游标翻页，最多 5000 条）。 */
+export const getAllFunctions = async (): Promise<PluginFunction[]> => {
+  const all: PluginFunction[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 50; i++) {
+    const res = await getFunctions({
+      page: 1,
+      page_size: 100,
+      ...(cursor ? { cursor } : {}),
+    });
+    const list = Array.isArray(res?.list) ? res.list : [];
+    all.push(...list);
+    if (!res?.has_more || !res.next_cursor || list.length === 0) break;
+    cursor = res.next_cursor ?? undefined;
+  }
+  return all;
+};

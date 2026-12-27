@@ -117,7 +117,7 @@ export async function showSiliconModelsDialog(): Promise<void> {
   const wrapper = document.createElement("div");
   wrapper.innerHTML = `
     <section class="vg-dialog-box" data-dialog="silicon-models">
-      <div class="vg-dialog" role="dialog" aria-modal="true" style="max-width:560px">
+      <div class="vg-dialog setting-dialog-silicon" role="dialog" aria-modal="true">
         <div class="vg-dialog-header">硅基模型参数</div>
         <div class="vg-dialog-body">
           <p class="font-size-13 color-gray-700 line-height-lg mb-12">为每个模型保存一套参数；保存后会在「基础 → AI 对话供应商」的模型选择中新增一项。</p>

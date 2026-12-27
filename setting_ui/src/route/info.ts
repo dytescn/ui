@@ -245,12 +245,14 @@ const HIDDEN_KEYS = new Set(["ai_supplier_plugin_uuid"]);
 const SUPPLIER_LABELS: Record<string, string> = {
   deepseek: "DeepSeek",
   siliconflow_t2t: "硅基流动 (SiliconFlow)",
+  local_ai: "本地 AI (local_ai)",
 };
 
 /** 内置供应商插件 uuid → 供应商代码（cloud_lib）。 */
 const SUPPLIER_UUIDS: Record<string, string> = {
   "c39f6e4d-042a-4b3e-bc8d-2a7c3336736c": "deepseek",
   "c8b1acac-2b36-463b-84f7-c2170d31ab63": "siliconflow_t2t",
+  "b3a6f2d1-7c4e-4a8b-9d2f-1e6c5a0b8f34": "local_ai",
 };
 
 /** 当前分类渲染时缓存的硅基模型参数配置。 */
@@ -401,9 +403,7 @@ function formatSettingValue(item: SettingItem): string {
     if (siliconConfigsCache.length === 0) {
       return "未配置（点击编辑新增模型参数）";
     }
-    return `已保存 ${siliconConfigsCache.length} 个模型：${
-      siliconConfigsCache.map((c) => c.name || c.model).join("、")
-    }`;
+    return `已保存 ${siliconConfigsCache.length} 个模型`;
   }
   if (item.key === CHAT_MODEL_SELECTION_KEY) {
     if (chatModelSelectionCache.length === 0) {
@@ -465,8 +465,7 @@ async function renderCategoryContent(category: string) {
       value: JSON.stringify(siliconConfigsCache),
       value_type: "json",
       category: "silicon_info",
-      description:
-        "为每个模型保存一套参数；保存后可在「基础 → AI 对话供应商」的模型选择中选择",
+      description: "管理各模型参数（温度、TopP、Tokens 等）",
     });
   }
   if (

@@ -155,8 +155,7 @@ function startTitleEdit(titleSpan: HTMLElement, uid: string) {
   const input = document.createElement("input");
   input.type = "text";
   input.value = currentTitle;
-  input.className = "vg-input input-size-sm";
-  input.style.width = "100%";
+  input.className = "vg-input input-size-sm chat-title-input";
   titleSpan.appendChild(input);
 
   // 聚焦并将光标放在末尾，而不是全选

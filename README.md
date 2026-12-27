@@ -7,17 +7,17 @@ Piksel 的 Web 界面包集合。7 个子项目统一在本仓库维护，各自
 
 | 目录 | 包名 | 版本 | 作用 | 主要依赖 |
 | --- | --- | --- | --- | --- |
-| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.41 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
-| [device_ui](device_ui/README.md) | `device` | 1.0.3 | 设备管理：设备列表、绑定、删除、查找、分类与管理对话 | `device_lib`、`info_lib`、`chatllm` |
-| [init_ui](init_ui/README.md) | `init` | 1.0.38 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
-| [material_ui](material_ui/README.md) | `material` | 1.0.21 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
-| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.25 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
-| [setting_ui](setting_ui/README.md) | `setting` | 1.0.26 | 系统与设计设置 | `info_lib` |
-| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.23 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
+| [chat_ui](chat_ui/README.md) | `chat_ui` | 1.0.42 | AI 对话界面：会话、消息、附件、模型调用 | `chatllm`、`info_lib` |
+| [device_ui](device_ui/README.md) | `device` | 1.0.4 | 设备管理：设备列表、绑定、删除、查找、分类与管理对话 | `device_lib`、`info_lib`、`chatllm` |
+| [init_ui](init_ui/README.md) | `init` | 1.0.39 | 首次启动与初始化：路由、侧边栏、设计软件选择 | `info_lib`、`pages`、`stylesheet` |
+| [material_ui](material_ui/README.md) | `material` | 1.0.22 | 素材库：素材文件、类型、版本、标签 | `material_lib`、`info_lib` |
+| [plugins_ui](plugins_ui/README.md) | `plugins` | 1.0.37 | 插件管理：列表、分类、安装与更新 | `plugin_lib` |
+| [setting_ui](setting_ui/README.md) | `setting` | 1.0.27 | 系统与设计设置 | `info_lib` |
+| [workspace_ui](workspace_ui/README.md) | `workspace` | 1.0.24 | 工作区 / 项目：项目、版本、设计文件 | `workspace_lib`、`info_lib` |
 
 版本以各目录下的 `dytes.json` 为准。
 
-> 全部子项目统一新增前端样式与模板依赖：`stylesheet 1.2.18`、`icons 0.1.3~0.1.5`、
+> 全部子项目统一新增前端样式与模板依赖：`stylesheet 1.2.22`、`icons 0.1.7`、
 > `@funxdata/template ^0.2.3`。页面样式从 dytes 安装目录引用
 > `/stylesheet/funxui.css`、`/icons/ic.css`（chat 额外引入 `/stylesheet/funxchat.css`）。
 

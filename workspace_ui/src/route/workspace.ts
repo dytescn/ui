@@ -67,16 +67,6 @@ export const workspace_init = async (puid: string, active: string = "list") => {
         toolbarRight: { html: addFileActionHtml },
         body: {
           html: `
-  <style>
-    .workspace-design-card{cursor:pointer;}
-    .workspace-design-card .tpl-card-fileicon{position:absolute;left:.5rem;top:.5rem;z-index:2;width:2rem;height:2rem;padding:.25rem;border-radius:.5rem;background:rgba(255,255,255,.94);box-shadow:0 2px 6px rgba(0,0,0,.14);}
-    .workspace-design-card .tpl-card-fileicon svg{width:100%;height:100%;display:block;}
-    .workspace-card-menu{position:absolute;right:0;top:2.1rem;min-width:7rem;padding:.25rem;background:#fff;border:1px solid #e5e7eb;border-radius:.5rem;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:3;}
-    .workspace-card-menu[hidden]{display:none;}
-    .workspace-card-menu button{display:block;width:100%;padding:.375rem .625rem;border:0;border-radius:.375rem;background:transparent;font-size:.8125rem;text-align:left;cursor:pointer;}
-    .workspace-card-menu button:hover{background:#f3f4f6;}
-    .workspace-card-menu button[data-action="deleteFile"]{color:#dc2626;}
-  </style>
   <section class="tpl-page-section" id="project_content">
     <div id="design-files" class="tpl-grid overflow-y set-scrollbar"></div>
   </section>
