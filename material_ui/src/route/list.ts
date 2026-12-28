@@ -57,6 +57,43 @@ function getMaterialLoadMore(): HTMLElement | null {
   ) as HTMLElement | null;
 }
 
+function getMaterialEmpty(): HTMLElement | null {
+  return document.querySelector(
+    '[data-page="material"] #material-empty-content',
+  ) as HTMLElement | null;
+}
+
+/** 在素材网格外展示空状态，避免 `.tpl-empty` 被网格列宽压成卡片大小。 */
+async function showEmptyState(title: string, description: string) {
+  const container = getMaterialContainer();
+  const empty = getMaterialEmpty();
+  if (container) {
+    container.innerHTML = "";
+    container.hidden = true;
+    container.style.display = "none";
+  }
+  if (empty) {
+    empty.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
+      empty: { title, description },
+    });
+    empty.hidden = false;
+  }
+}
+
+/** 有卡片数据时隐藏空状态并恢复素材网格。 */
+function showMaterialGrid() {
+  const container = getMaterialContainer();
+  const empty = getMaterialEmpty();
+  if (empty) {
+    empty.innerHTML = "";
+    empty.hidden = true;
+  }
+  if (container) {
+    container.hidden = false;
+    container.style.display = "";
+  }
+}
+
 // 获取类型映射（带缓存）
 // deno-lint-ignore no-explicit-any
 async function getTypeMap(): Promise<Map<string, any>> {
@@ -180,9 +217,7 @@ async function loadMaterials() {
       if (currentPage === 1) {
         loadedCount = 0;
         materialMap = new Map();
-        container.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
-          empty: { title: "暂无素材", description: "上传素材后会显示在这里" },
-        });
+        await showEmptyState("暂无素材", "上传素材后会显示在这里");
       }
       hasMore = false;
       return;
@@ -204,6 +239,7 @@ async function loadMaterials() {
     const cardsHtml = await TplToHtml.renderString(material_card_tpl, {
       lists: processed,
     });
+    showMaterialGrid();
     container.insertAdjacentHTML("beforeend", cardsHtml);
 
     loadedCount += materials.length;
@@ -215,9 +251,7 @@ async function loadMaterials() {
   } catch (error) {
     console.error("加载素材列表失败:", error);
     if (currentPage === 1) {
-      container.innerHTML = await TplToHtml.renderString(tpl_page_empty, {
-        empty: { title: "加载失败", description: "请刷新重试" },
-      });
+      await showEmptyState("加载失败", "请刷新重试");
     }
     hasMore = false;
   } finally {

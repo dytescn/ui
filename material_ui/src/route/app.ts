@@ -27,6 +27,7 @@ export const app_init = () => {
           html: `
   <section class="tpl-page-section">
     <div id="material-cards-content" class="tpl-grid"></div>
+    <div id="material-empty-content" hidden></div>
     <div id="material-load-more" class="material-load-more"></div>
   </section>
   <div id="material-drawer-root"></div>`,

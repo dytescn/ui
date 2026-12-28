@@ -1,6 +1,6 @@
 # material_ui
 
-Piksel 的素材库界面，`web` 包，包名 `material`，当前版本 **1.0.22**。
+Piksel 的素材库界面，`web` 包，包名 `material`，当前版本 **1.0.23**。
 
 ## 作用
 
@@ -20,7 +20,7 @@ Piksel 的素材库界面，`web` 包，包名 `material`，当前版本 **1.0.2
 
 | 文件 | 说明 |
 | --- | --- |
-| `material.js` | 页面脚本（`assets/material_app_1_0_22.js`） |
+| `material.js` | 页面脚本（`assets/material_app_1_0_23.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
 依赖：`material_lib 1.0.11`、`info_lib 0.1.8`；前端样式与模板：`stylesheet 1.2.22`、`icons 0.1.7`、`@funxdata/template ^0.2.3`。
