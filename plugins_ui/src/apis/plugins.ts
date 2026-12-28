@@ -90,6 +90,18 @@ export const patchPlugin = (
   },
 ) => callPluginLib<{ updated: boolean }>("patch_plugins", { uuid, ...data });
 
+export interface CatalogRefreshResult {
+  design_plugins: number;
+  design_soft: number;
+  counts?: Record<string, number>;
+  files?: Record<string, string>;
+  updated_at?: string;
+}
+
+/** 调用 dytes update --discover 将线上 design_plugins / design_soft 包索引同步到本地 web/ 目录。 */
+export const refreshCatalog = () =>
+  callPluginLib<CatalogRefreshResult>("refresh_catalog", {}, 120000);
+
 /** 扫描本地已安装的软件 / 库并登记到 plugins 表（libary sys / plugins / apps）。 */
 export const syncInstalledPlugins = () =>
   callPluginLib<{

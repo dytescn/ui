@@ -2,6 +2,7 @@ import { tpl_plugin_card as card_tpl } from "@funxdata/template/uicomps";
 import {
   installPluginPackage,
   patchPlugin,
+  refreshCatalog,
   uninstallPlugin,
   watchInstallProgress,
   type InstallProgress,
@@ -501,6 +502,16 @@ g.__pluginFilterHandler = async (event: Event) => {
   }
   const node = document.getElementById("all-cards-content");
   try {
+    if (detail.refresh) {
+      const meta = document.getElementById("catalog-meta");
+      if (meta) meta.textContent = "正在同步线上包索引…";
+      try {
+        await refreshCatalog();
+      } catch (error) {
+        console.error("同步线上包索引失败:", error);
+        await showAlert("同步失败", errorMessage(error));
+      }
+    }
     if (node) await render(node);
   } catch (error) {
     console.error("刷新插件列表失败:", error);

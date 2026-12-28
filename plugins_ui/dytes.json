@@ -1,7 +1,7 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "plugin_lib": "1.1.5"
+    "plugin_lib": "1.1.12"
   },
   "dependencies-web": {
     "icons": "0.1.7",
@@ -13,9 +13,9 @@
       "file": "setup.json",
       "sha256": "c039e6dad79abddac42b634e6cb17c44013c3e5c9697457bf1f4e7dbb50ec2e0"
     },
-    "./assets/plugins_app_1_0_37.js": {
+    "./assets/plugins_app_1_0_38.js": {
       "file": "plugins.js",
-      "sha256": "cdbd58a6100d29134f36a67ce0bf2935997f1d5610989ebb7dc7cf8b180faa89"
+      "sha256": "de73375d5eb07a569c539750c65dcf49fdce89922389490b22d1162245601c25"
     }
   },
   "init": [
@@ -32,5 +32,5 @@
   },
   "type": "web",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.37"
+  "version": "1.0.38"
 }

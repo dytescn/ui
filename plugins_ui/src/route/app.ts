@@ -19,7 +19,7 @@ const SEARCH_PLACEHOLDERS: Record<string, string> = {
 
 let currentKind = "plugins";
 
-const emitFilterChange = (detail: { kind?: string; keyword?: string }) => {
+const emitFilterChange = (detail: { kind?: string; keyword?: string; refresh?: boolean }) => {
   globalThis.dispatchEvent(
     new CustomEvent("plugin-filter-change", { detail }),
   );
@@ -82,7 +82,7 @@ const bind_toolbar = () => {
   refreshBtn?.addEventListener("click", () => {
     if (refreshBtn.classList.contains("is-refreshing")) return;
     refreshBtn.classList.add("is-refreshing");
-    emitFilterChange({ kind: currentKind, keyword: search?.value ?? "" });
+    emitFilterChange({ kind: currentKind, keyword: search?.value ?? "", refresh: true });
   });
   globalThis.addEventListener("plugin-refresh-done", () => {
     document.getElementById("plugin-refresh-btn")?.classList.remove("is-refreshing");
