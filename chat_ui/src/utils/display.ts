@@ -354,11 +354,14 @@ const FLOW_STAGE_LABELS: Record<string, string> = {
 const statusText = (status?: string): string => {
   switch (status) {
     case "ok":
+    case "done":
       return "完成";
     case "error":
       return "失败";
     case "skipped":
       return "跳过";
+    case "running":
+      return "执行中";
     default:
       return status || "";
   }
@@ -495,7 +498,10 @@ const renderFlowStage = (stage: ChatFlowStage): string => {
 };
 
 /** 渲染 chatllm 轮次流程摘要（think → plugins → reply）。 */
-export const renderFlow = (flow?: ChatFlow | null): string => {
+export const renderFlow = (
+  flow?: ChatFlow | null,
+  options: { open?: boolean } = {},
+): string => {
   const stages = Array.isArray(flow?.stages)
     ? flow!.stages!.filter((stage) => stage && stage.key)
     : [];
@@ -507,7 +513,10 @@ export const renderFlow = (flow?: ChatFlow | null): string => {
     formatDuration(flow?.duration_ms),
     statusText(flow?.status),
   ].filter(Boolean).join(" · ");
-  const open = flow?.status === "error" ? " open" : "";
+  // 运行中 / 失败时默认展开，其余默认折叠；调用方可用 options.open 覆盖。
+  const open = (options.open ?? (flow?.status === "error" || flow?.status === "running"))
+    ? " open"
+    : "";
   return `<details class="tpl-chat-reasoning tpl-chat-flow" data-flow-status="${
     escapeHtml(flow?.status ?? "")
   }"${open}>

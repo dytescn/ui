@@ -7,8 +7,10 @@ import {
   showChatWelcome,
 } from "./render_msg.ts";
 import { getMessagesBySessionWithLimit } from "../apis/messages.ts";
-import { restore_task_for_dialogue } from "./task_monitor.ts";
-import { removeTaskCard } from "./task_view.ts";
+import {
+  finalize_task_card,
+  restore_task_for_dialogue,
+} from "./task_monitor.ts";
 
 const PAGE_LIMIT = 10;
 
@@ -137,11 +139,8 @@ export const chat_msg_open = async (uid: string): Promise<void> => {
     // 页面切换 / 重新进入：恢复该对话仍在后台运行的任务（不打断执行）。
     void restore_task_for_dialogue(nextUid, {
       onFinish: (task) => {
-        removeTaskCard(task.task_id);
         if (seq !== loadSeq || nextUid !== currentUid) return;
-        if (task.status === "done") {
-          void chat_msg_open(nextUid);
-        }
+        void finalize_task_card(task);
       },
     });
   } catch (err) {

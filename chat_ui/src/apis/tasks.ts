@@ -69,3 +69,25 @@ export const listChatTasks = async (uuid?: string): Promise<ChatTask[]> => {
   );
   return Array.isArray(data?.list) ? data.list : [];
 };
+
+/** 任务结束时读取该对话最新一条 assistant 消息行（含 content_html / flow）。 */
+export interface AssistantReplyRow {
+  id: number | string;
+  role: string;
+  content?: string;
+  content_html?: string;
+  flow?: unknown;
+}
+
+export const fetchLatestAssistantRow = async (
+  dialogueId: string,
+): Promise<AssistantReplyRow | null> => {
+  const detail = await callChatllm<{
+    messages?: { list?: AssistantReplyRow[] };
+  }>("chat_detail", { uuid: dialogueId, limit: 20 });
+  const list = detail?.messages?.list ?? [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i]?.role === "assistant") return list[i];
+  }
+  return null;
+};

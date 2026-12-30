@@ -324,23 +324,29 @@ const getMessageContainer = (): HTMLElement => {
 };
 
 // ---------- 滚动到底部（统一入口） ----------
-export const scrollChatToBottom = (smooth = false) => {
+const viewportNearBottom = (viewport: HTMLElement, threshold = 80): boolean =>
+  viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= threshold;
+
+/**
+ * 滚动到底部：默认只在用户已处于底部附近时滚动（避免上翻历史时被拉回）；
+ * `force = true` 强制滚动一次（新消息 / 初始加载）。最多两次 rAF，无定时重复滚动。
+ */
+export const scrollChatToBottom = (smooth = false, force = false) => {
   const viewport = document.querySelector("[data-chat-messages]") as HTMLElement | null;
   if (!viewport) return;
+  if (!force && !viewportNearBottom(viewport)) return;
 
   const scroll = () => {
-    viewport.scrollTo({
-      top: viewport.scrollHeight,
-      behavior: smooth ? "smooth" : "auto",
-    });
+    if (smooth) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
+    } else {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
   };
 
   requestAnimationFrame(() => {
     scroll();
-    requestAnimationFrame(() => {
-      scroll();
-      setTimeout(scroll, 100);
-    });
+    requestAnimationFrame(scroll);
   });
 };
 
@@ -603,7 +609,7 @@ export const renderInitMessage = (rows: any[]) => {
   const messages: Message[] = rows.map((row) => messageFromRow(row));
   // 一次写入整批 HTML，减少返回历史消息时的逐条解析与布局抖动。
   container.innerHTML = messages.map((msg) => renderMessage(msg)).join("");
-  if (messages.length > 0) scrollChatToBottom();
+  if (messages.length > 0) scrollChatToBottom(false, true);
   void hydrateScanConfirmCards(container);
 };
 
@@ -621,7 +627,7 @@ export const appendMessage = (msg: Message) => {
   const container = getMessageContainer();
   const html = renderMessage(msg);
   container.insertAdjacentHTML("beforeend", html);
-  scrollChatToBottom();
+  scrollChatToBottom(false, true);
   void hydrateScanConfirmCards(container);
 };
 

@@ -6,11 +6,14 @@
 // - 页面 / 会话切换后可通过 restore_task_for_dialogue 恢复运行中任务的展示。
 import {
   chatTaskTopic,
+  fetchLatestAssistantRow,
   getChatTaskStatus,
   type ChatTask,
 } from "../apis/tasks.ts";
 import { subscribeChatTopic } from "../apis/chatllm.ts";
-import { removeTaskCard, upsertTaskCard } from "./task_view.ts";
+import type { ChatFlow } from "../apis/flow.ts";
+import type { Message } from "./render_msg.ts";
+import { replaceTaskCardWithFinal, removeTaskCard, upsertTaskCard } from "./task_view.ts";
 
 export interface TaskMonitorOptions {
   /** 任务结束（done / error）时触发。 */
@@ -193,6 +196,48 @@ export const restore_task_for_dialogue = async (
 /** 移除任务监控（供测试 / 清理使用）。 */
 export const stop_task_monitor = (taskId: string): void => {
   controllers.get(taskId)?.stop();
+};
+
+/**
+ * 任务结束收尾：把过程卡片原地替换为最终助手消息（不整页重载消息列表）。
+ * 错误时替换为错误提示消息；成功时读取 chat_detail 最新 assistant 消息行渲染。
+ */
+export const finalize_task_card = async (task: ChatTask): Promise<void> => {
+  const taskId = String(task.task_id ?? "");
+  if (!taskId) return;
+  if (task.status === "error") {
+    replaceTaskCardWithFinal(taskId, {
+      role: "assistant",
+      content: `执行失败：${task.error || "请稍后重试"}`,
+      messageId: `error-${taskId}`,
+    });
+    return;
+  }
+  let msg: Message | null = null;
+  try {
+    const row = await fetchLatestAssistantRow(task.dialogue_id);
+    if (row) {
+      msg = {
+        role: "assistant",
+        content: row.content ?? "",
+        html: row.content_html || undefined,
+        flow: row.flow as ChatFlow | undefined,
+        messageId: String(row.id ?? taskId),
+        files: [],
+      };
+    }
+  } catch (error) {
+    console.warn("[task] 读取最终回复失败:", error);
+  }
+  if (!msg) {
+    msg = {
+      role: "assistant",
+      content: task.result?.content || "已完成",
+      messageId: `task-final-${taskId}`,
+      files: [],
+    };
+  }
+  replaceTaskCardWithFinal(taskId, msg);
 };
 
 if (typeof globalThis !== "undefined" && typeof document !== "undefined") {

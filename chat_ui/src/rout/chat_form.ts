@@ -23,13 +23,13 @@ import {
   type DeviceRecord,
 } from "../apis/device_chat.ts";
 import { appendMessage, removeMessage, updateMessage } from "./render_msg.ts";
-import { chat_msg_open } from "./chat_msg.ts";
 import {
   getChatTaskStatus,
   startChatTask,
   type ChatTask,
 } from "../apis/tasks.ts";
 import {
+  finalize_task_card,
   get_task_view_uid,
   monitor_task,
   set_task_view_uid,
@@ -532,40 +532,22 @@ export const chat_form_init = (uid: string = "") => {
     await new Promise<void>((resolve) => {
       monitor_task(skeleton, {
         onFinish: (finished) => {
-          removeTaskCard(finished.task_id);
           const viewing = get_task_view_uid() === dialogueId ||
             get_current_chat_uid() === dialogueId;
-          try {
-            if (finished.status === "error") {
-              if (viewing) {
-                appendMessage({
-                  role: "assistant",
-                  content: `执行失败：${finished.error || "请稍后重试"}`,
-                  messageId: `error-${Date.now()}`,
-                });
-              }
-              void reload_slidebar();
-              resolve();
-              return;
-            }
-            if (viewing) {
-              // 从 chatllm 拉取最终消息（含 flow 摘要）并刷新消息区。
-              void chat_msg_open(dialogueId)
-                .then(() => {
-                  void reload_slidebar();
-                })
-                .catch((error) => {
-                  console.error("[chat_form] 刷新消息失败:", error);
-                })
-                .finally(() => resolve());
-            } else {
-              void reload_slidebar();
-              resolve();
-            }
-          } catch (error) {
-            console.error("[chat_form] 任务完成处理失败:", error);
+          if (!viewing) {
+            removeTaskCard(finished.task_id);
+            void reload_slidebar();
             resolve();
+            return;
           }
+          void finalize_task_card(finished)
+            .catch((error) => {
+              console.error("[chat_form] 任务完成处理失败:", error);
+            })
+            .finally(() => {
+              void reload_slidebar();
+              resolve();
+            });
         },
       });
     });
