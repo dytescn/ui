@@ -65,6 +65,39 @@ const bindScrollOnce = (viewport: HTMLElement) => {
   });
 };
 
+/** 欢迎区「可用组件」点击：优先交给 chat_form 的快速发送通道创建对话。 */
+const bindSuggestionActions = (viewport: HTMLElement) => {
+  if (viewport.dataset.suggestionBound === "1") return;
+  viewport.dataset.suggestionBound = "1";
+  viewport.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLElement>('[data-chat-action="suggestion"]');
+    if (!btn) return;
+    const text = (btn.getAttribute("data-chat-suggestion") || btn.textContent || "")
+      .trim();
+    if (!text) return;
+    event.preventDefault();
+    // deno-lint-ignore no-explicit-any
+    const g = globalThis as any;
+    if (g.__chatQuickSendHandler) {
+      globalThis.dispatchEvent(
+        new CustomEvent("chat-quick-send", { detail: { text } }),
+      );
+      return;
+    }
+    // chat_form 尚未就绪时兜底：写入输入框并触发发送。
+    const input = document.querySelector<HTMLTextAreaElement>("[data-chat-input]");
+    const sendBtn = document.querySelector<HTMLButtonElement>(
+      '[data-chat-action="send"]',
+    );
+    if (input) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (sendBtn && !sendBtn.disabled) sendBtn.click();
+    }
+  });
+};
+
 /** 打开/切换会话：清空旧消息并加载最新一页（空 uid 显示欢迎页）。 */
 export const chat_msg_open = async (uid: string): Promise<void> => {
   const nextUid = uid.trim();
@@ -80,6 +113,7 @@ export const chat_msg_open = async (uid: string): Promise<void> => {
     return;
   }
   bindScrollOnce(viewport);
+  bindSuggestionActions(viewport);
 
   if (!nextUid) {
     showChatWelcome();
@@ -108,7 +142,10 @@ export const chat_msg_open = async (uid: string): Promise<void> => {
 export const chat_msg_init = async (uid: string): Promise<void> => {
   if (!uid) {
     const viewport = viewportEl();
-    if (viewport) bindScrollOnce(viewport);
+    if (viewport) {
+      bindScrollOnce(viewport);
+      bindSuggestionActions(viewport);
+    }
     return;
   }
   await chat_msg_open(uid);

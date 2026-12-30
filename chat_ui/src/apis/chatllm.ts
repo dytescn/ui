@@ -18,6 +18,12 @@ const SYMBOLS: Record<string, string> = {
   dialogue_search: "post_dialogue_search",
   dialogue_update: "post_dialogue_update",
   chat_detail: "post_chat_detail",
+  tag_list: "post_tag_list",
+  tag_create: "post_tag_create",
+  tag_update: "post_tag_update",
+  tag_delete: "post_tag_delete",
+  dialogue_tag_list: "post_dialogue_tag_list",
+  dialogue_tag_set: "post_dialogue_tag_set",
 };
 
 const socket = new DxSocket(SOCKET_URL, {

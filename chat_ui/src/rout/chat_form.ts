@@ -576,6 +576,19 @@ export const chat_form_init = (uid: string = "") => {
   g.__chatFormSessionChangeHandler = onSessionChange;
   globalThis.addEventListener("chat-session-change", onSessionChange);
 
+  // 欢迎区「可用组件」点击：快速创建对应方向的对话（直接发送提示词）。
+  if (g.__chatQuickSendHandler) {
+    globalThis.removeEventListener("chat-quick-send", g.__chatQuickSendHandler);
+  }
+  const onQuickSend = (event: Event) => {
+    const detail = (event as CustomEvent<{ text?: string }>).detail ?? {};
+    const text = String(detail.text ?? "").trim();
+    if (!text) return;
+    void sendWithErrorHandling(text).catch(() => {});
+  };
+  g.__chatQuickSendHandler = onQuickSend;
+  globalThis.addEventListener("chat-quick-send", onQuickSend);
+
   // workspace 点击文件跳转过来：没有对话时新建对话，已有对话时续聊，并自动发送消息（只执行一次）
   const params = new URLSearchParams(globalThis.location.search);
   const autoSendText = params.get("autoSend");

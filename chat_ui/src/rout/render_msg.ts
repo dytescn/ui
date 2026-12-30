@@ -1,8 +1,9 @@
 // rout/render_msg.ts
 import {
+  tpl_chat_confirm,
   tpl_chat_message_dispatch as chat_message_tpl,
-  tpl_chat_welcome,
 } from "@funxdata/template/uicomps";
+import { buildWelcomeHtml } from "./chat_components.ts";
 import { sendMessage, type OutgoingFile } from "../apis/cloud.ts";
 import type { ChatFlow } from "../apis/flow.ts";
 import {
@@ -16,6 +17,15 @@ import {
   renderMarkdown,
 } from "../utils/display.ts";
 import { showAlert } from "../utils/dialog.ts";
+import {
+  getMaterialScanTask,
+  updateMaterialScanTask,
+} from "../apis/material_scan.ts";
+import {
+  confirmWorkspaceScanTask,
+  getWorkspaceScanTask,
+  updateWorkspaceScanTask,
+} from "../apis/workspace_scan.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 export { escapeHtml, renderMarkdown };
@@ -169,6 +179,47 @@ const bindMessageActions = (container: HTMLElement) => {
     if (!actionBtn) return;
     const action = actionBtn.getAttribute("data-chat-action");
 
+    if (action === "confirm-approve" || action === "confirm-deny") {
+      const card = actionBtn.closest<HTMLElement>("[data-chat-confirm]");
+      const confirmId = card?.getAttribute("data-confirm-id") || "";
+      const info = scanConfirmInfoFromId(confirmId);
+      if (!card || !info || card.getAttribute("data-status") !== "pending") {
+        return;
+      }
+      const buttons = Array.from(
+        card.querySelectorAll<HTMLButtonElement>("[data-chat-action]"),
+      );
+      buttons.forEach((button) => {
+        button.disabled = true;
+      });
+      const approve = action === "confirm-approve";
+      const status = approve ? "approved" : "denied";
+      try {
+        if (info.kind === "material") {
+          await updateMaterialScanTask(
+            info.taskId,
+            approve ? "confirmed" : "cancelled",
+          );
+        } else if (approve) {
+          await confirmWorkspaceScanTask(info.taskId);
+        } else {
+          await updateWorkspaceScanTask(info.taskId, "cancelled");
+        }
+        card.outerHTML = renderScanConfirmCard(
+          scanConfirmInfoFromMeta(info),
+          status,
+        );
+      } catch (error) {
+        console.error("[chat] 扫描确认操作失败:", error);
+        buttons.forEach((button) => {
+          button.disabled = false;
+        });
+        const message = error instanceof Error ? error.message : String(error);
+        void showAlert("确认失败", message || "请稍后重试");
+      }
+      return;
+    }
+
     if (action === "copy-code") {
       const block = actionBtn.closest(".tpl-chat-codeblock");
       const code = block?.querySelector("pre code") as HTMLElement | null;
@@ -293,6 +344,157 @@ export const scrollChatToBottom = (smooth = false) => {
   });
 };
 
+type ScanConfirmKind = "material" | "workspace";
+
+interface ScanConfirmInfo {
+  kind: ScanConfirmKind;
+  prefix: string;
+  taskId: string;
+}
+
+interface ParsedScanConfirm extends ScanConfirmInfo {
+  title: string;
+  description: string;
+  confirmText: string;
+  approvedText: string;
+  deniedText: string;
+}
+
+const SCAN_CONFIRM_PREFIXES: Record<ScanConfirmKind, string> = {
+  material: "material-scan:",
+  workspace: "workspace-scan:",
+};
+
+const parseScanConfirm = (content: string): ParsedScanConfirm | null => {
+  const kind: ScanConfirmKind | null = content.includes("素材扫描确认")
+    ? "material"
+    : content.includes("设计文件扫描确认")
+    ? "workspace"
+    : null;
+  if (!kind) return null;
+  const match = content.match(/任务编号[：:]\s*([0-9a-fA-F-]{36})/);
+  const taskId = match?.[1]?.trim() ?? "";
+  if (!taskId) return null;
+  return kind === "material"
+    ? {
+      kind,
+      prefix: SCAN_CONFIRM_PREFIXES.material,
+      taskId,
+      title: "素材扫描确认",
+      description: "是否将扫描到的素材导入素材库？",
+      confirmText: "确认",
+      approvedText: "已确认",
+      deniedText: "已取消",
+    }
+    : {
+      kind,
+      prefix: SCAN_CONFIRM_PREFIXES.workspace,
+      taskId,
+      title: "设计文件扫描确认",
+      description: "是否将扫描到的设计文件添加到当前项目？",
+      confirmText: "确认",
+      approvedText: "已确认",
+      deniedText: "已取消",
+    };
+};
+
+const renderScanConfirmCard = (
+  info: ParsedScanConfirm,
+  status: "pending" | "approved" | "denied" = "pending",
+): string =>
+  TplToHtml.renderString(tpl_chat_confirm, {
+    id: `${info.prefix}${info.taskId}`,
+    title: info.title,
+    description: info.description,
+    icon: "icon-tip",
+    confirmText: info.confirmText,
+    cancelText: "取消",
+    approvedText: info.approvedText,
+    deniedText: info.deniedText,
+    status,
+  });
+
+const scanConfirmHtml = (content: string): string => {
+  const info = parseScanConfirm(content);
+  return info ? renderScanConfirmCard(info, "pending") : "";
+};
+
+const scanConfirmInfoFromId = (confirmId: string): ScanConfirmInfo | null => {
+  for (const kind of Object.keys(SCAN_CONFIRM_PREFIXES) as ScanConfirmKind[]) {
+    const prefix = SCAN_CONFIRM_PREFIXES[kind];
+    if (confirmId.startsWith(prefix)) {
+      return { kind, prefix, taskId: confirmId.slice(prefix.length) };
+    }
+  }
+  return null;
+};
+
+const scanConfirmInfoFromMeta = (
+  info: ScanConfirmInfo,
+): ParsedScanConfirm => {
+  return info.kind === "material"
+    ? {
+      ...info,
+      title: "素材扫描确认",
+      description: "是否将扫描到的素材导入素材库？",
+      confirmText: "确认",
+      approvedText: "已确认",
+      deniedText: "已取消",
+    }
+    : {
+      ...info,
+      title: "设计文件扫描确认",
+      description: "是否将扫描到的设计文件添加到当前项目？",
+      confirmText: "确认",
+      approvedText: "已确认",
+      deniedText: "已取消",
+    };
+};
+
+/** 用后端扫描任务状态同步已渲染的对话确认卡片（避免刷新后重复确认）。 */
+const hydrateScanConfirmCards = async (root: ParentNode = document) => {
+  const cards = Array.from(
+    root.querySelectorAll<HTMLElement>(
+      "[data-chat-confirm][data-confirm-id]",
+    ),
+  ).filter((card) => {
+    const confirmId = card.getAttribute("data-confirm-id") || "";
+    return card.getAttribute("data-status") === "pending" &&
+      Boolean(scanConfirmInfoFromId(confirmId));
+  });
+  await Promise.all(cards.map(async (card) => {
+    const info = scanConfirmInfoFromId(card.getAttribute("data-confirm-id") || "");
+    if (!info) return;
+    try {
+      const task = info.kind === "material"
+        ? await getMaterialScanTask(info.taskId)
+        : await getWorkspaceScanTask(info.taskId);
+      const status = task?.status;
+      const mapped = status === "confirmed" || status === "imported"
+        ? "approved"
+        : status === "cancelled" || status === "empty"
+        ? "denied"
+        : "pending";
+      if (mapped !== "pending") {
+        card.outerHTML = renderScanConfirmCard(
+          scanConfirmInfoFromMeta(info),
+          mapped,
+        );
+      }
+    } catch (error) {
+      console.warn("[chat] 读取扫描任务状态失败:", error);
+    }
+  }));
+};
+
+/** 把单独的素材确认跳转链接升级为页内跳转按钮（如 /material/scan/<uuid>）。 */
+const upgradeConfirmActionLinks = (html: string): string =>
+  html.replace(
+    /<p>\s*<a href="(\/material\/(?:scan\/[^"]+|\?scan_task=[^"]+))"[^>]*>([\s\S]*?)<\/a>\s*<\/p>/g,
+    (_match, href: string, label: string) =>
+      `<div class="tpl-chat-action-bar"><a class="vg-btn btn-size-sm btn-type-brand" href="${href}">${label}</a></div>`,
+  );
+
 /** 无可用插件时的引导文案前缀（与 chatllm reply.rs 的 PLUGIN_GUIDE_TEXT 一致）。 */
 const PLUGIN_GUIDE_PREFIX = "未找到可以处理该请求的插件";
 
@@ -314,9 +516,13 @@ export const renderMessage = (msg: Message): string => {
   const userText = isUser ? displayUserContent(msg.content) : "";
   const assistantText = isUser ? "" : normalizeAssistantContent(msg.content);
   // 用户消息只做纯文本转义；助手消息优先用 chatllm 的 content_html，否则前端渲染 Markdown。
-  const html = isUser
+  const baseHtml = isUser
     ? escapeHtml(userText)
-    : (msg.html || renderMarkdown(assistantText));
+    : upgradeConfirmActionLinks(msg.html || renderMarkdown(assistantText));
+  const confirmHtml = isUser || msg.pending
+    ? ""
+    : scanConfirmHtml(assistantText);
+  const html = baseHtml + confirmHtml;
   const flowHtml = !isUser && !msg.pending ? renderFlow(msg.flow) : "";
   // 没有插件可处理时给出「前往插件市场」入口（内部链接由 pages 路由接管为 SPA 跳转）
   const guide = !isUser && !msg.pending && assistantText.startsWith(PLUGIN_GUIDE_PREFIX)
@@ -398,23 +604,16 @@ export const renderInitMessage = (rows: any[]) => {
   // 一次写入整批 HTML，减少返回历史消息时的逐条解析与布局抖动。
   container.innerHTML = messages.map((msg) => renderMessage(msg)).join("");
   if (messages.length > 0) scrollChatToBottom();
+  void hydrateScanConfirmCards(container);
 };
 
-/** 新对话空状态：移除消息列表并展示欢迎区。 */
+/** 新对话空状态：移除消息列表并展示欢迎区（含可用组件）。 */
 export const showChatWelcome = () => {
   const parent = document.querySelector("[data-chat-messages]") as HTMLElement | null;
   if (!parent) return;
   parent.querySelector("[data-chat-message-list]")?.remove();
   parent.querySelector(".tpl-chat-welcome")?.remove();
-  const html = TplToHtml.renderString(tpl_chat_welcome, {
-    title: "开始新的设计",
-    description: "随便问点什么，或从下面的建议开始。",
-    suggestions: [
-      { title: "帮我设计一个聊天页" },
-      { title: "列出可用组件" },
-    ],
-  });
-  parent.insertAdjacentHTML("afterbegin", html);
+  parent.insertAdjacentHTML("afterbegin", buildWelcomeHtml());
 };
 
 // ---------- 追加消息（新消息） ----------
@@ -423,6 +622,7 @@ export const appendMessage = (msg: Message) => {
   const html = renderMessage(msg);
   container.insertAdjacentHTML("beforeend", html);
   scrollChatToBottom();
+  void hydrateScanConfirmCards(container);
 };
 
 /** 按 messageId 更新消息（用于占位替换、工具执行状态更新等）。 */
@@ -434,6 +634,7 @@ export const updateMessage = (messageId: string, msg: Message) => {
   }
   node.outerHTML = renderMessage(msg);
   scrollChatToBottom();
+  void hydrateScanConfirmCards();
 };
 
 /** 按 messageId 移除消息（用于替换「正在思考…」占位）。 */
@@ -467,4 +668,5 @@ export const prependMessage = (msg: Message) => {
     const newScrollHeight = viewport.scrollHeight;
     viewport.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight);
   });
+  void hydrateScanConfirmCards(container);
 };
