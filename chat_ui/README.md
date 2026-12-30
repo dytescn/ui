@@ -1,11 +1,14 @@
 # chat_ui
 
-Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.48**。
+Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.49**。
 
 ## 作用
 
 - 会话列表、搜索、置顶 / 归档（顶栏归档按钮位于标签按钮右侧，点击切换归档状态）
 - 会话标签：顶栏为当前对话添加 / 移除标签、创建新标签（`chatllm` 的 `dialogue_tag` / `dialogue_tag_rel` 表）
+- 异步对话任务与实时处理过程：发送后由 `chatllm` 后台线程执行（`post_task_start`），界面逐步展示思考 / 插件调用 / 生成回复等步骤（`post_task_status` 轮询 + WebSocket 订阅事件），任务完成自动刷新消息与 flow 摘要
+- 页面 / 会话切换不打断任务：重新进入对话时按 `dialogue_id` 恢复运行中任务的进度卡片与后续结果
+- 当前对话有任务运行时，左上角显示闪烁圆点提醒
 - 新对话欢迎区「可用组件」：列出对话方向（打印文件、制作一张图片等），点击快速创建对应对话
 - 会话切换为页内局部刷新：只更新侧栏高亮、顶栏、消息区和输入区上下文（点击会话 / 新建对话 / 前进后退不整页重载）
 - 消息分页、Markdown 渲染（代码块语言头与复制）、附件
@@ -23,10 +26,10 @@ Piksel 的 AI 对话界面，`web` 包，包名 `chat_ui`，当前版本 **1.0.4
 
 | 文件 | 说明 |
 | --- | --- |
-| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_48.js`） |
+| `chat.js` | 页面脚本（`assets/chat_ui_app_1_0_49.js`） |
 | `setup.json` | 安装 / 更新时执行的路由初始化请求 |
 
-依赖：`chatllm 0.2.18`、`info_lib 0.1.8`、`ostfil 0.1.7`、`sysinfo 0.1.5`；前端样式与模板：`stylesheet 1.2.26`、`icons 0.1.7`、`@funxdata/template ^0.2.3`。设备管理对话通过 `device_ops` 插件的 `/device_ops` (`ssh_exec`) 执行远程命令。基础样式 `/stylesheet/funxui.css`、`/icons/ic.css` 由 `index.html` 引入；chat 专属 `/stylesheet/funxchat.css` 由 `/chat` 路由的 `loadLinks` 加载。
+依赖：`chatllm 0.2.19`、`info_lib 0.1.8`、`ostfil 0.1.7`、`sysinfo 0.1.5`；前端样式与模板：`stylesheet 1.2.26`、`icons 0.1.7`、`@funxdata/template ^0.2.3`。设备管理对话通过 `device_ops` 插件的 `/device_ops` (`ssh_exec`) 执行远程命令。基础样式 `/stylesheet/funxui.css`、`/icons/ic.css` 由 `index.html` 引入；chat 专属 `/stylesheet/funxchat.css` 由 `/chat` 路由的 `loadLinks` 加载。
 
 ## 开发
 

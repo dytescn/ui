@@ -5,6 +5,7 @@ import { getDialogueTags, type DialogueTag } from "../apis/tags.ts";
 import { reload_slidebar } from "./slidebar.ts";
 import { showAlert } from "../utils/dialog.ts";
 import { openTagDialog, tagChipHtml } from "../utils/tag_dialog.ts";
+import { refresh_running_dot } from "./task_monitor.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -137,6 +138,7 @@ export const header_init = async (uid: string): Promise<void> => {
   syncSidebarToggle();
   updateArchiveButtonUI(archiveButton(), false);
   renderHeaderTags();
+  refresh_running_dot();
   await refreshHeader();
 };
 
@@ -147,6 +149,7 @@ export const header_set_session = async (uid: string): Promise<void> => {
   updateArchiveButtonUI(archiveButton(), false);
   currentTags = [];
   renderHeaderTags();
+  refresh_running_dot();
   await refreshHeader();
 };
 

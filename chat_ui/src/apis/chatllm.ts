@@ -18,6 +18,9 @@ const SYMBOLS: Record<string, string> = {
   dialogue_search: "post_dialogue_search",
   dialogue_update: "post_dialogue_update",
   chat_detail: "post_chat_detail",
+  task_start: "post_task_start",
+  task_status: "post_task_status",
+  task_list: "post_task_list",
   tag_list: "post_tag_list",
   tag_create: "post_tag_create",
   tag_update: "post_tag_update",
@@ -87,3 +90,140 @@ export async function callChatllm<T>(
   const timeoutMs = symbol === "chat" || wire === "post_message" ? 120000 : 15000;
   return await callLibrary<T>("chatllm", wire, payload, timeoutMs);
 }
+
+/**
+ * 订阅 chatllm 任务事件 topic。
+ *
+ * 优先使用 webdx 新版 `DxSocket.subscribe`；若当前 webdx 版本没有该方法，
+ * 则用独立的 WebSocket 连接向 cyctron 发送 `subscribe` 命令并接收 `event` 推送。
+ */
+export const subscribeChatTopic = (
+  topic: string,
+  handler: (payload: unknown) => void,
+): (() => void) => {
+  const candidate = socket as unknown as {
+    subscribe?: (topic: string, handler: (payload: unknown) => void) => () => void;
+  };
+  if (typeof candidate.subscribe === "function") {
+    try {
+      return candidate.subscribe(topic, handler);
+    } catch (error) {
+      console.warn("[chatllm] 订阅任务事件失败，使用独立事件连接:", error);
+    }
+  }
+  return subscribeTopicViaEventSocket(topic, handler);
+};
+
+// ---------- 独立事件 WebSocket 连接（订阅 chatllm 任务事件） ----------
+
+const topicHandlers = new Map<string, Set<(payload: unknown) => void>>();
+let eventSocket: WebSocket | null = null;
+let eventSocketConnecting = false;
+let eventSocketReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+const eventSocketUrl = (): string => {
+  const loc = globalThis.location;
+  if (!loc) return "ws://127.0.0.1:44944/soket";
+  const proto = loc.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${loc.host}/soket`;
+};
+
+const sendEventCommand = (cmd: Record<string, unknown>): void => {
+  if (!eventSocket || eventSocket.readyState !== 1) return;
+  try {
+    eventSocket.send(JSON.stringify(cmd));
+  } catch (error) {
+    console.warn("[chatllm] 事件订阅命令发送失败:", error);
+  }
+};
+
+const ensureEventSocket = (): void => {
+  if (eventSocket || eventSocketConnecting) return;
+  if (typeof WebSocket === "undefined") return;
+  eventSocketConnecting = true;
+  let ws: WebSocket;
+  try {
+    ws = new WebSocket(eventSocketUrl());
+  } catch (error) {
+    eventSocketConnecting = false;
+    console.warn("[chatllm] 建立任务事件连接失败:", error);
+    return;
+  }
+  eventSocket = ws;
+  ws.addEventListener("open", () => {
+    eventSocketConnecting = false;
+    // 重连 / 首次连接后重新订阅所有 topic。
+    for (const topic of topicHandlers.keys()) {
+      sendEventCommand({ cmd: "subscribe", uuid: topic });
+    }
+  });
+  ws.addEventListener("message", (event) => {
+    try {
+      const msg = JSON.parse(String(event.data)) as {
+        type?: string;
+        data?: { topic?: string; payload?: unknown };
+      };
+      if (msg?.type !== "event" || !msg.data?.topic) return;
+      const handlers = topicHandlers.get(String(msg.data.topic));
+      if (!handlers) return;
+      for (const fn of [...handlers]) {
+        try {
+          fn(msg.data.payload);
+        } catch (error) {
+          console.warn("[chatllm] 任务事件回调失败:", error);
+        }
+      }
+    } catch {
+      // 忽略非 JSON 消息
+    }
+  });
+  const onGone = () => {
+    eventSocketConnecting = false;
+    if (eventSocket === ws) eventSocket = null;
+    if (topicHandlers.size > 0) {
+      if (eventSocketReconnectTimer !== null) clearTimeout(eventSocketReconnectTimer);
+      eventSocketReconnectTimer = setTimeout(() => {
+        eventSocketReconnectTimer = null;
+        if (topicHandlers.size > 0) ensureEventSocket();
+      }, 1000);
+    }
+  };
+  ws.addEventListener("close", onGone);
+  ws.addEventListener("error", () => {
+    try {
+      ws.close();
+    } catch {
+      // ignore
+    }
+  });
+};
+
+const subscribeTopicViaEventSocket = (
+  topic: string,
+  handler: (payload: unknown) => void,
+): (() => void) => {
+  if (!topic) return () => {};
+  let handlers = topicHandlers.get(topic);
+  const isNew = !handlers;
+  if (!handlers) {
+    handlers = new Set();
+    topicHandlers.set(topic, handlers);
+  }
+  handlers.add(handler);
+  ensureEventSocket();
+  if (isNew && eventSocket && eventSocket.readyState === 1) {
+    sendEventCommand({ cmd: "subscribe", uuid: topic });
+  }
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    const current = topicHandlers.get(topic);
+    if (!current) return;
+    current.delete(handler);
+    if (current.size === 0) {
+      topicHandlers.delete(topic);
+      sendEventCommand({ cmd: "unsubscribe", uuid: topic });
+    }
+  };
+};

@@ -7,6 +7,8 @@ import {
   showChatWelcome,
 } from "./render_msg.ts";
 import { getMessagesBySessionWithLimit } from "../apis/messages.ts";
+import { restore_task_for_dialogue } from "./task_monitor.ts";
+import { removeTaskCard } from "./task_view.ts";
 
 const PAGE_LIMIT = 10;
 
@@ -132,6 +134,16 @@ export const chat_msg_open = async (uid: string): Promise<void> => {
       hasMoreBefore = data.has_more_before;
       scrollChatToBottom();
     }
+    // 页面切换 / 重新进入：恢复该对话仍在后台运行的任务（不打断执行）。
+    void restore_task_for_dialogue(nextUid, {
+      onFinish: (task) => {
+        removeTaskCard(task.task_id);
+        if (seq !== loadSeq || nextUid !== currentUid) return;
+        if (task.status === "done") {
+          void chat_msg_open(nextUid);
+        }
+      },
+    });
   } catch (err) {
     if (seq !== loadSeq) return;
     console.error("[chat_msg_init] 初始加载失败:", err);

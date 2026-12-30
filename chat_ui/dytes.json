@@ -1,7 +1,7 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "chatllm": "0.2.18",
+    "chatllm": "0.2.19",
     "info_lib": "0.1.8",
     "ostfil": "1.0.7",
     "sysinfo": "0.1.5"
@@ -12,9 +12,9 @@
   },
   "description": "chat for piksel",
   "exports": {
-    "./assets/chat_ui_app_1_0_48.js": {
+    "./assets/chat_ui_app_1_0_49.js": {
       "file": "chat.js",
-      "sha256": "29d6d5bce5f69fc27a00029f7557f8ffeae76eec52a2be18b32bba03d9741058"
+      "sha256": "293d488b58199dee577ca179f7144209e165694d591591588d584fc1786ad286"
     },
     "./src/setup.json": {
       "file": "setup.json",
@@ -38,5 +38,5 @@
   },
   "type": "web",
   "uuid": "0548aa37-b18f-41ce-a50b-3eceb05cf059",
-  "version": "1.0.48"
+  "version": "1.0.49"
 }

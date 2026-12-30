@@ -23,11 +23,23 @@ import {
   type DeviceRecord,
 } from "../apis/device_chat.ts";
 import { appendMessage, removeMessage, updateMessage } from "./render_msg.ts";
+import { chat_msg_open } from "./chat_msg.ts";
+import {
+  getChatTaskStatus,
+  startChatTask,
+  type ChatTask,
+} from "../apis/tasks.ts";
+import {
+  get_task_view_uid,
+  monitor_task,
+  set_task_view_uid,
+} from "./task_monitor.ts";
+import { removeTaskCard } from "./task_view.ts";
 import type { ChatFlow } from "../apis/flow.ts";
 import { initChatInput } from "../utils/input_watch.ts";
 import { reload_slidebar } from "./slidebar.ts";
 import { showAlert, showConfirm } from "../utils/dialog.ts";
-import { open_chat_session } from "./session.ts";
+import { get_current_chat_uid, open_chat_session } from "./session.ts";
 import type { Tpl } from "@funxdata/pages/tplstype";
 
 // deno-lint-ignore no-explicit-any
@@ -423,6 +435,142 @@ export const chat_form_init = (uid: string = "") => {
     }
   };
 
+  /** 普通对话的异步任务发送：后台执行 + 实时过程卡片 + 完成后刷新消息。 */
+  const runTaskSend = async (params: {
+    uid: string;
+    text: string;
+    sendText: string;
+    files: OutgoingFile[];
+    title: string;
+  }): Promise<void> => {
+    const { uid, text, sendText, files, title } = params;
+    appendMessage({
+      role: "user",
+      content: text,
+      html: undefined,
+      files,
+      messageId: `local-user-${Date.now()}`,
+    });
+
+    let started: { task_id: string; uuid: string; created: boolean };
+    try {
+      started = await startChatTask({
+        prompt: sendText,
+        ...(uid ? { uuid: uid, show_status: 1 } : { title }),
+        ...(files.length > 0 ? { files } : {}),
+      });
+    } catch (error) {
+      // 旧版 chatllm（无 task_start）回退到同步发送，保证兼容。
+      console.warn("[chat_form] task_start 不可用，回退同步发送:", error);
+      const loadingId = `local-loading-${Date.now()}`;
+      appendMessage({
+        role: "assistant",
+        content: "正在思考…",
+        messageId: loadingId,
+        pending: true,
+      });
+      try {
+        const reply = await sendMessage(uid, sendText, {
+          title,
+          files,
+          ...(uid ? { showStatus: 1 } : {}),
+        });
+        removeMessage(loadingId);
+        if (!uid) {
+          const nextParams = new URLSearchParams();
+          nextParams.set("uid", reply.uuid);
+          await open_chat_session(reply.uuid, `/chat?${nextParams.toString()}`);
+        } else {
+          appendMessage({
+            role: "assistant",
+            content: reply.content,
+            html: reply.content_html || undefined,
+            flow: reply.flow,
+            messageId: `local-assistant-${Date.now()}`,
+          });
+        }
+        clearAttachments(files);
+        void reload_slidebar();
+      } catch (err) {
+        removeMessage(loadingId);
+        throw err;
+      }
+      return;
+    }
+
+    const dialogueId = started.uuid;
+    if (!uid) {
+      // 首条消息：不重建消息区，只同步当前会话地址与运行指示，便于切换后恢复。
+      currentUid = dialogueId;
+      try {
+        const nextParams = new URLSearchParams(globalThis.location.search);
+        nextParams.set("uid", dialogueId);
+        if (deviceParam) nextParams.set("device", deviceParam);
+        globalThis.history.replaceState(
+          globalThis.history.state,
+          "",
+          `/chat?${nextParams.toString()}`,
+        );
+      } catch (error) {
+        console.warn("[chat_form] 更新地址失败:", error);
+      }
+      set_task_view_uid(dialogueId);
+    }
+    clearAttachments(files);
+    void reload_slidebar();
+
+    const initial = await getChatTaskStatus({ task_id: started.task_id })
+      .catch(() => null);
+    const skeleton: ChatTask = initial ?? {
+      task_id: started.task_id,
+      dialogue_id: dialogueId,
+      status: "running",
+      stage: "queued",
+      steps: [],
+    };
+
+    await new Promise<void>((resolve) => {
+      monitor_task(skeleton, {
+        onFinish: (finished) => {
+          removeTaskCard(finished.task_id);
+          const viewing = get_task_view_uid() === dialogueId ||
+            get_current_chat_uid() === dialogueId;
+          try {
+            if (finished.status === "error") {
+              if (viewing) {
+                appendMessage({
+                  role: "assistant",
+                  content: `执行失败：${finished.error || "请稍后重试"}`,
+                  messageId: `error-${Date.now()}`,
+                });
+              }
+              void reload_slidebar();
+              resolve();
+              return;
+            }
+            if (viewing) {
+              // 从 chatllm 拉取最终消息（含 flow 摘要）并刷新消息区。
+              void chat_msg_open(dialogueId)
+                .then(() => {
+                  void reload_slidebar();
+                })
+                .catch((error) => {
+                  console.error("[chat_form] 刷新消息失败:", error);
+                })
+                .finally(() => resolve());
+            } else {
+              void reload_slidebar();
+              resolve();
+            }
+          } catch (error) {
+            console.error("[chat_form] 任务完成处理失败:", error);
+            resolve();
+          }
+        },
+      });
+    });
+  };
+
   const handleSend = async (text: string) => {
     clearInlineError();
     const uid = currentUid;
@@ -433,6 +581,13 @@ export const chat_form_init = (uid: string = "") => {
     });
     // 设备对话把设备上下文与 bash 执行规则随需求一起发给模型。
     const sendText = device ? buildDevicePrompt(device, text) : text;
+
+    // 普通对话：走 chatllm 异步任务（后台执行 + 实时处理过程，页面切换不打断）。
+    if (!device) {
+      const title = text.slice(0, 30) || files[0]?.name || "新对话";
+      await runTaskSend({ uid, text, sendText, files, title });
+      return;
+    }
 
     // 首次发送：chatllm 自动新建对话，成功后页内切换到该对话。
     if (!uid) {
