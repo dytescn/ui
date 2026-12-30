@@ -8,6 +8,7 @@ import {
 import type { Tpl } from "@funxdata/pages/tplstype";
 import { getDateLabel } from "../utils/time.ts";
 import { tagChipHtml } from "../utils/tag_dialog.ts";
+import { is_dialogue_running } from "./task_monitor.ts";
 
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
@@ -90,6 +91,39 @@ const renderThreadTags = (node: HTMLElement) => {
   });
 };
 
+/** 在运行中任务的会话条目（会话列表项标题前）显示闪烁点。 */
+const applyRunningIndicators = (node: HTMLElement | null) => {
+  if (!node) return;
+  node.querySelectorAll<HTMLElement>("[data-thread-id]").forEach((item) => {
+    const id = item.getAttribute("data-thread-id") || "";
+    const anchor = item.querySelector<HTMLElement>(".tpl-chat-thread-item");
+    if (!anchor) return;
+    const title = anchor.querySelector<HTMLElement>(".text-sm.text-overflow") ??
+      anchor;
+    const existing = title.querySelector<HTMLElement>(".chat-thread-running-dot");
+    const running = Boolean(id) && is_dialogue_running(id);
+    if (running && !existing) {
+      const dot = document.createElement("span");
+      dot.className = "chat-running-dot chat-thread-running-dot";
+      dot.title = "任务执行中";
+      dot.setAttribute("aria-label", "任务执行中");
+      title.insertBefore(dot, title.firstChild);
+    } else if (!running && existing) {
+      existing.remove();
+    }
+  });
+};
+
+// 任务运行状态变化（开始 / 结束）时同步侧栏会话条目的闪烁点。
+// deno-lint-ignore no-explicit-any
+const g = globalThis as any;
+if (!g.__chatRunningIndicatorBound) {
+  g.__chatRunningIndicatorBound = true;
+  globalThis.addEventListener("chat-running-change", () => {
+    applyRunningIndicators(slidebarInfoNode());
+  });
+}
+
 // 渲染侧边栏
 const renderSidebar = () => {
   const node = slidebarInfoNode();
@@ -127,6 +161,7 @@ const renderSidebar = () => {
     item.setAttribute("role", "button");
   });
   renderThreadTags(node);
+  applyRunningIndicators(node);
 };
 
 const refreshSidebarUi = () => {

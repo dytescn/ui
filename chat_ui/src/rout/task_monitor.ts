@@ -2,7 +2,8 @@
 // 后台对话任务监控：
 // - 轮询 task_status（+ WS 事件触发立即刷新）更新「处理过程」卡片；
 // - 任务完成 / 失败时回调调用方渲染结果；
-// - 当前对话有运行中任务时，在对话左上角显示闪烁点；
+// - 任务执行状态变化时派发 `chat-running-change` 事件，侧栏对话列表据此
+//   在运行中任务的会话条目上显示闪烁点（见 slidebar.ts）；
 // - 页面 / 会话切换后可通过 restore_task_for_dialogue 恢复运行中任务的展示。
 import {
   chatTaskTopic,
@@ -42,36 +43,21 @@ const injectDotStyle = () => {
   document.head.appendChild(style);
 };
 
-const ensureDotNode = (): HTMLElement | null => {
-  const header = document.getElementById("chat-header");
-  if (!header) return null;
-  let dot = header.querySelector<HTMLElement>("#chat-running-dot");
-  if (dot) return dot;
-  const title = header.querySelector("#chat-header-title");
-  const wrap = title?.parentElement;
-  if (!wrap) return null;
-  dot = document.createElement("span");
-  dot.id = "chat-running-dot";
-  dot.className = "chat-running-dot";
-  dot.title = "任务执行中";
-  dot.setAttribute("aria-label", "任务执行中");
-  dot.hidden = true;
-  wrap.insertBefore(dot, wrap.firstChild);
-  return dot;
+/** 某个对话是否存在运行中的任务（侧栏会话列表据此显示闪烁点）。 */
+export const is_dialogue_running = (dialogueId: string): boolean => {
+  if (!dialogueId) return false;
+  return (runningByDialogue.get(dialogueId) ?? 0) > 0;
 };
 
-/** 刷新「当前对话左上角」的运行中闪烁点。 */
+/** 任务运行状态变化：注入样式并通知侧栏刷新会话条目上的闪烁点。 */
 export const refresh_running_dot = (): void => {
   injectDotStyle();
-  const dot = ensureDotNode();
-  if (!dot) return;
-  const running = currentViewUid
-    ? (runningByDialogue.get(currentViewUid) ?? 0) > 0
-    : false;
-  dot.hidden = !running;
+  if (typeof globalThis !== "undefined" && typeof globalThis.dispatchEvent === "function") {
+    globalThis.dispatchEvent(new CustomEvent("chat-running-change"));
+  }
 };
 
-/** 当前对话视图（用于闪烁点与完成提示判断）。 */
+/** 当前对话视图（用于完成提示判断）。 */
 export const set_task_view_uid = (uid: string): void => {
   currentViewUid = (uid ?? "").trim();
   refresh_running_dot();
