@@ -9,12 +9,14 @@ const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 const TABS: Array<{ key: string; title: string }> = [
   { key: "plugins", title: "插件" },
-  { key: "software", title: "软件" },
+  { key: "system", title: "系统软件" },
+  { key: "design", title: "设计软件" },
 ];
 
 const SEARCH_PLACEHOLDERS: Record<string, string> = {
   plugins: "搜索插件",
-  software: "搜索软件",
+  system: "搜索系统软件",
+  design: "搜索设计软件",
 };
 
 let currentKind = "plugins";
@@ -29,6 +31,8 @@ const emitFilterChange = (detail: { kind?: string; keyword?: string; refresh?: b
 const updateToolbar = () => {
   const addBtn = document.getElementById("plugin-add-btn");
   if (addBtn) addBtn.style.display = currentKind === "plugins" ? "" : "none";
+  const categorySlot = document.getElementById("plugin-category-slot");
+  if (categorySlot) categorySlot.style.display = currentKind === "plugins" ? "" : "none";
   const searchWrap = document.getElementById("plugin-search-wrap");
   const search = document.getElementById("plugin-search") as
     | HTMLInputElement
@@ -109,15 +113,18 @@ export const app_init = () => {
   });
   const toolbarHtml = `
   <div id="kind-tabs-wrap">${tabsHtml}</div>
-  <div class="tpl-page-toolbar">
-    <button class="vg-btn btn-icons btn-size-sm" type="button" id="plugin-refresh-btn" title="刷新" aria-label="刷新">
-      <i class="vg-icon icon-refresh" aria-hidden="true"></i>
+  <div class="tpl-page-toolbar plugin-toolbar">
+    <span class="plugin-refresh-wrap" id="plugin-refresh-wrap">
+      <button class="vg-btn btn-icons btn-size-sm" type="button" id="plugin-refresh-btn" title="刷新" aria-label="刷新">
+        <i class="vg-icon icon-refresh" aria-hidden="true"></i>
+      </button>
+      <span id="catalog-meta" class="plugin-catalog-meta" role="status"></span>
+    </span>
+    <button class="vg-btn btn-icons btn-size-sm btn-type-brand" type="button" id="plugin-add-btn" title="添加插件" aria-label="添加插件">
+      <i class="vg-icon icon-plus" aria-hidden="true"></i>
     </button>
-    <button class="vg-btn btn-size-sm btn-type-brand" type="button" id="plugin-add-btn">
-      <i class="vg-icon icon-plus" aria-hidden="true"></i><span>添加插件</span>
-    </button>
+    <div id="plugin-category-slot" class="plugin-category-slot"></div>
     <div class="flex1"></div>
-    <span id="catalog-meta" class="font-size-12 text-muted-foreground"></span>
     <span id="plugin-search-wrap">${searchHtml}</span>
   </div>`;
   app_node.innerHTML = TplToHtml.renderString(material_tpl, {

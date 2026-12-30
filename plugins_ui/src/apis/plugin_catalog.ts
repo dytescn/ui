@@ -213,7 +213,61 @@ export async function loadMergedPlugins(): Promise<MergedPluginsResult> {
     });
   }
 
-  return { plugins: sort_merged(merged), catalogUpdatedAt: catalog.updated_at };
+  // 系统软件（plugins_type=sys）归入「系统软件」页签，不在插件列表中展示。
+  return {
+    plugins: sort_merged(merged.filter((item) => item.plugins_type !== "sys")),
+    catalogUpdatedAt: catalog.updated_at,
+  };
+}
+
+/** 加载系统软件：本地 plugins 表中 plugins_type=sys 的内容（不读取远端设计软件索引）。 */
+export async function loadMergedSystemSoftware(): Promise<MergedPluginsResult> {
+  const locals = await sync_and_load_locals();
+  const merged: MergedPlugin[] = [];
+  let latestUpdatedAt = 0;
+  for (const local of locals) {
+    if (String(local.plugins_type ?? "").trim() !== "sys") continue;
+    const localVersion = local.version ? String(local.version) : "";
+    const installed = record_installed(local);
+    const updatedMs = typeof local.updated_at === "number"
+      ? local.updated_at * 1000
+      : typeof local.updated_at === "string"
+      ? Date.parse(local.updated_at)
+      : NaN;
+    if (Number.isFinite(updatedMs) && updatedMs > latestUpdatedAt) {
+      latestUpdatedAt = updatedMs;
+    }
+    merged.push({
+      ...local,
+      uuid: String(local.uuid ?? local.name ?? ""),
+      name: String(local.name ?? local.uuid ?? "未命名系统软件"),
+      plugins_type: "sys",
+      version: localVersion,
+      local_version: localVersion || undefined,
+      installed,
+      has_update: false,
+      is_local_only: true,
+      updated_at_text: format_catalog_date(
+        typeof local.updated_at === "number"
+          ? new Date(local.updated_at * 1000).toISOString()
+          : typeof local.updated_at === "string"
+          ? local.updated_at
+          : undefined,
+      ),
+      type_label: type_label("sys"),
+      status_text: installed
+        ? (localVersion ? `已安装 v${localVersion}` : "已安装")
+        : (localVersion
+          ? `本地记录 v${localVersion}（未安装）`
+          : "本地记录（未安装）"),
+    });
+  }
+  return {
+    plugins: sort_merged(merged),
+    catalogUpdatedAt: latestUpdatedAt > 0
+      ? new Date(latestUpdatedAt).toISOString()
+      : undefined,
+  };
 }
 
 /** 加载软件索引（design_soft/packages.json）；合并本地已安装软件（含索引外的本地软件）。 */

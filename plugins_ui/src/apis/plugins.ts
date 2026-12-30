@@ -183,11 +183,16 @@ export const removePlugin = (uuid: string) =>
     plugin_uuid: uuid,
   });
 
-/** 从插件市场安装 / 更新插件：plugin_lib 调用全局 dytes install design_plugins <name>。 */
-export const installPluginPackage = (name: string, version?: string) =>
-  callPluginLib<{ name: string; installed: boolean; result?: unknown; output?: string }>(
+/** 从包市场安装 / 更新设计插件或设计软件：plugin_lib 调用全局
+ *  `dytes install design_plugins <name>`（默认）或 `dytes install design-soft <name>`。 */
+export const installPluginPackage = (
+  name: string,
+  version?: string,
+  type?: "design_plugins" | "design_soft",
+) =>
+  callPluginLib<{ name: string; type?: string; installed: boolean; result?: unknown; output?: string }>(
     "install_package",
-    { name, ...(version ? { version } : {}) },
+    { name, ...(version ? { version } : {}), ...(type ? { type } : {}) },
     300000,
   );
 
@@ -231,15 +236,23 @@ export const watchInstallProgress = (
   };
 };
 
-/** 卸载插件：plugin_lib 删除本地插件目录、libary 库、dytes.lock / dytes.json 声明与数据库记录。 */
-export const uninstallPlugin = (uuid: string, name?: string) =>
+/** 卸载插件 / 设计软件：plugin_lib 删除本地目录、libary 库文件、dytes.lock / dytes.json 声明与数据库记录。 */
+export const uninstallPlugin = (
+  uuid: string,
+  name?: string,
+  type?: "design_plugins" | "design_soft",
+) =>
   callPluginLib<{
     plugin_uuid: string;
     name: string;
     removed: boolean;
     removed_files?: string[];
     warnings?: string[];
-  }>("uninstall_plugin", { plugin_uuid: uuid, ...(name ? { name } : {}) }, 60000);
+  }>(
+    "uninstall_plugin",
+    { plugin_uuid: uuid, ...(name ? { name } : {}), ...(type ? { type } : {}) },
+    60000,
+  );
 
 // 3. 按目录安装 / 更新（由 dytes 安装流程调用）
 export const installPluginFromDir = (dir: string) =>

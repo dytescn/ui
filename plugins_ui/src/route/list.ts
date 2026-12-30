@@ -11,6 +11,7 @@ import {
   format_catalog_date,
   loadMergedPlugins,
   loadMergedSoftware,
+  loadMergedSystemSoftware,
   PLUGIN_CATEGORIES,
   type MergedPlugin,
 } from "../apis/plugin_catalog.ts";
@@ -26,7 +27,7 @@ import { mountPluginMcpPane } from "./mcp.ts";
 // deno-lint-ignore no-explicit-any
 const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
-type ModuleKind = "plugins" | "software";
+type ModuleKind = "plugins" | "system" | "design";
 
 let currentPlugins: MergedPlugin[] = [];
 let activeKind: ModuleKind = "plugins";
@@ -338,15 +339,18 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
       }
 
       if (action === "install") {
-        if (activeKind === "software") {
+        if (activeKind === "system") {
           await showAlert(
             "提示",
-            "软件安装 / 更新由 dytes 管理，请在应用内执行更新安装。",
+            "系统软件安装 / 更新由 dytes 管理，请在应用内执行更新安装。",
           );
           return;
         }
         const plugin = currentPlugins.find((item) => item.uuid === uuid);
         const name = String(plugin?.name ?? uuid);
+        const packageType = activeKind === "design"
+          ? "design_soft"
+          : "design_plugins";
         const card = button.closest<HTMLElement>(".tpl-card");
         const overlay = attachInstallOverlay(card);
         const stopProgress = watchInstallProgress(name, (progress) => {
@@ -354,7 +358,7 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
         });
         button.classList.add("disabled");
         try {
-          await installPluginPackage(name);
+          await installPluginPackage(name, undefined, packageType);
           overlay.update({ percent: 100 });
           await refresh();
         } catch (error) {
@@ -368,8 +372,11 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
         return;
       }
 
-      if (action === "uninstall" && activeKind === "software") {
-        await showAlert("提示", "软件安装 / 卸载由 dytes 管理，请在应用内执行。");
+      if (action === "uninstall" && activeKind === "system") {
+        await showAlert(
+          "提示",
+          "系统软件安装 / 卸载由 dytes 管理，请在应用内执行。",
+        );
         return;
       }
 
@@ -377,7 +384,11 @@ const bindActions = (node: HTMLElement, refresh: () => Promise<void>) => {
       try {
         if (action === "uninstall") {
           const plugin = currentPlugins.find((item) => item.uuid === uuid);
-          await uninstallPlugin(uuid, plugin?.name);
+          const packageType =
+            activeKind === "design" || plugin?.plugins_type === "design_soft"
+              ? "design_soft"
+              : "design_plugins";
+          await uninstallPlugin(uuid, plugin?.name, packageType);
         }
         await refresh();
       } catch (error) {
@@ -397,34 +408,68 @@ const categoryBarHtml = (): string => {
       key: category.key,
       title: category.title,
     })),
-  ].map((item) => ({ ...item, active: item.key === activeCategory }));
-  const tabsHtml = TplToHtml.renderString(tpl_vg_tabs, {
-    id: "plugin-category-tabs",
-    className: "mb-8",
-    items,
-  });
-  return `<div id="plugin-category-bar">${tabsHtml}</div>`;
+  ];
+  return `<div id="plugin-category-bar" class="plugin-category-buttons" role="group" aria-label="插件分类">${
+    items.map((item) =>
+      `<button class="vg-btn btn-size-xs${
+        item.key === activeCategory ? " btn-type-brand" : ""
+      }" type="button" data-category="${escapeHtml(item.key)}">${
+        escapeHtml(item.title)
+      }</button>`
+    ).join("")
+  }</div>`;
 };
 
-const bindCategoryTabs = (node: HTMLElement) => {
-  const tabs = node.querySelector<HTMLElement>("#plugin-category-tabs");
-  if (!tabs) return;
-  tabs.addEventListener("click", (event) => {
-    const li = (event.target as HTMLElement).closest<HTMLElement>("li[data-tab]");
-    if (!li) return;
-    activeCategory = li.dataset.tab ?? "all";
-    void render(node);
+const renderCategoryBar = () => {
+  const slot = document.getElementById("plugin-category-slot");
+  if (!slot) return;
+  slot.innerHTML = categoryBarHtml();
+  slot.querySelectorAll<HTMLElement>("[data-category]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.category ?? "all";
+      const node = document.getElementById("all-cards-content");
+      if (node) void render(node);
+    });
   });
 };
 
-const render = async (node: HTMLElement) => {
+const META_VISIBLE_MS = 10_000;
+let metaHideTimer: number | null = null;
+
+/** 更新清单提示文本：默认只供刷新按钮 hover 查看；flash=true 时显示 10 秒后自动隐藏。 */
+const setCatalogMeta = (text: string, flash = false) => {
+  const el = document.getElementById("catalog-meta");
+  if (!el) return;
+  el.textContent = text;
+  if (metaHideTimer !== null) {
+    clearTimeout(metaHideTimer);
+    metaHideTimer = null;
+  }
+  if (flash) {
+    el.classList.add("is-visible");
+    metaHideTimer = setTimeout(() => {
+      el.classList.remove("is-visible");
+      metaHideTimer = null;
+    }, META_VISIBLE_MS);
+  } else {
+    el.classList.remove("is-visible");
+  }
+};
+
+const render = async (
+  node: HTMLElement,
+  options: { flashMeta?: boolean } = {},
+) => {
   node.onclick = null;
   node.removeAttribute("data-page");
   const metaEl = document.getElementById("catalog-meta");
 
-  const { plugins: allPlugins, catalogUpdatedAt } = activeKind === "software"
-    ? await loadMergedSoftware()
-    : await loadMergedPlugins();
+  const { plugins: allPlugins, catalogUpdatedAt } =
+    activeKind === "design"
+      ? await loadMergedSoftware()
+      : activeKind === "system"
+      ? await loadMergedSystemSoftware()
+      : await loadMergedPlugins();
   currentPlugins = allPlugins;
 
   const kw = searchKeyword.trim().toLowerCase();
@@ -440,16 +485,21 @@ const render = async (node: HTMLElement) => {
       .includes(kw);
   });
 
+  renderCategoryBar();
+
   if (metaEl) {
-    const label = activeKind === "software" ? "软件" : "插件";
-    metaEl.textContent = catalogUpdatedAt
+    const label = activeKind === "design"
+      ? "设计软件"
+      : activeKind === "system"
+      ? "系统软件"
+      : "插件";
+    const text = catalogUpdatedAt
       ? `${label}清单更新于 ${
         format_catalog_date(catalogUpdatedAt) ?? catalogUpdatedAt
       } · 每天自动更新`
-      : "";
+      : `${label}清单暂无更新时间`;
+    setCatalogMeta(text, Boolean(options.flashMeta));
   }
-
-  const categoryBar = categoryBarHtml();
 
   if (filtered.length === 0) {
     const empty = kw
@@ -457,10 +507,15 @@ const render = async (node: HTMLElement) => {
         title: "没有匹配的结果",
         description: `没有找到与「${searchKeyword.trim()}」匹配的内容`,
       }
-      : activeKind === "software"
+      : activeKind === "system"
       ? {
-        title: "暂无软件",
-        description: "未获取到软件清单（/design_soft/packages.json），请稍后重试",
+        title: "暂无系统软件",
+        description: "未检测到 sys 分类的本地系统软件",
+      }
+      : activeKind === "design"
+      ? {
+        title: "暂无设计软件",
+        description: "未获取到设计软件清单（/design_soft/packages.json），请稍后重试",
       }
       : activeCategory !== "all"
       ? { title: "该分类暂无插件", description: "当前分类下没有本地已安装的插件" }
@@ -468,10 +523,7 @@ const render = async (node: HTMLElement) => {
         title: "暂无插件",
         description: "未获取到插件清单（/design_plugins/packages.json），请稍后重试",
       };
-    node.innerHTML = `${categoryBar}${
-      await TplToHtml.renderString(tpl_page_empty, { empty })
-    }`;
-    bindCategoryTabs(node);
+    node.innerHTML = await TplToHtml.renderString(tpl_page_empty, { empty });
     return;
   }
 
@@ -479,14 +531,14 @@ const render = async (node: HTMLElement) => {
     lists: filtered,
     size: "sm",
   });
-  node.innerHTML = `${categoryBar}<div class="tpl-grid tpl-grid--compact">${cards_html}</div>`;
-  bindCategoryTabs(node);
+  node.innerHTML =
+    `<div class="tpl-grid tpl-grid--compact">${cards_html}</div>`;
   const grid = node.querySelector<HTMLElement>(".tpl-grid");
   if (grid) bindActions(grid, () => render(node));
 };
 
-// 工具栏切换（插件 / 软件、搜索关键字）由 route/app.ts 派发 plugin-filter-change 事件
-// 路由重新进入时替换旧监听，避免叠加
+// 工具栏切换（插件 / 系统软件 / 设计软件、搜索关键字）由 route/app.ts 派发
+// plugin-filter-change 事件；路由重新进入时替换旧监听，避免叠加。
 // deno-lint-ignore no-explicit-any
 const g = globalThis as any;
 if (g.__pluginFilterHandler) {
@@ -494,7 +546,10 @@ if (g.__pluginFilterHandler) {
 }
 g.__pluginFilterHandler = async (event: Event) => {
   const detail = (event as CustomEvent).detail ?? {};
-  if (detail.kind === "plugins" || detail.kind === "software") {
+  if (
+    detail.kind === "plugins" || detail.kind === "system" ||
+    detail.kind === "design"
+  ) {
     activeKind = detail.kind;
   }
   if (typeof detail.keyword === "string") {
@@ -503,16 +558,21 @@ g.__pluginFilterHandler = async (event: Event) => {
   const node = document.getElementById("all-cards-content");
   try {
     if (detail.refresh) {
-      const meta = document.getElementById("catalog-meta");
-      if (meta) meta.textContent = "正在同步线上包索引…";
-      try {
-        await refreshCatalog();
-      } catch (error) {
-        console.error("同步线上包索引失败:", error);
-        await showAlert("同步失败", errorMessage(error));
+      if (activeKind === "system") {
+        // 系统软件来自本地 plugins 表的 sys 分类，只需要重新读取本地记录，
+        // 不依赖 dytes 同步线上包索引。
+        setCatalogMeta("正在刷新本地系统软件…", true);
+      } else {
+        setCatalogMeta("正在同步线上包索引…", true);
+        try {
+          await refreshCatalog();
+        } catch (error) {
+          console.error("同步线上包索引失败:", error);
+          await showAlert("同步失败", errorMessage(error));
+        }
       }
     }
-    if (node) await render(node);
+    if (node) await render(node, { flashMeta: Boolean(detail.refresh) });
   } catch (error) {
     console.error("刷新插件列表失败:", error);
   } finally {

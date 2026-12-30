@@ -1,11 +1,11 @@
 {
   "author": "funxdata",
   "dependencies-sys": {
-    "plugin_lib": "1.1.12"
+    "plugin_lib": "1.1.13"
   },
   "dependencies-web": {
-    "icons": "0.1.7",
-    "stylesheet": "1.2.22"
+    "icons": "0.1.8",
+    "stylesheet": "1.2.26"
   },
   "description": "plugins for piksel",
   "exports": {
@@ -13,9 +13,9 @@
       "file": "setup.json",
       "sha256": "c039e6dad79abddac42b634e6cb17c44013c3e5c9697457bf1f4e7dbb50ec2e0"
     },
-    "./assets/plugins_app_1_0_38.js": {
+    "./assets/plugins_app_1_0_43.js": {
       "file": "plugins.js",
-      "sha256": "de73375d5eb07a569c539750c65dcf49fdce89922389490b22d1162245601c25"
+      "sha256": "ec9c8d431683cba823c40b9de066ac67084d8a5c6baabae42005160ec65a2728"
     }
   },
   "init": [
@@ -32,5 +32,5 @@
   },
   "type": "web",
   "uuid": "fb548763-89d4-407f-99a2-285929b87abb",
-  "version": "1.0.38"
+  "version": "1.0.43"
 }
