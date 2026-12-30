@@ -32,10 +32,6 @@ function updateArchiveButtonUI(btn: HTMLButtonElement | null, archived: boolean)
   btn.dataset.archived = String(archived);
   btn.setAttribute("aria-label", archived ? "取消归档" : "归档");
   btn.title = archived ? "取消归档" : "归档";
-  const icon = btn.querySelector("i");
-  if (icon) {
-    icon.className = `vg-icon ${archived ? "icon-back" : "icon-archive"}`;
-  }
 }
 
 const syncSidebarToggle = () => {

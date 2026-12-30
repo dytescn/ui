@@ -14,8 +14,6 @@ const TplToHtml = (globalThis as any)["TplToHtml"] as Tpl;
 
 const PAGE_LIMIT = 15;
 
-type SlidebarView = "active" | "archived";
-
 /** 会话条目右键菜单（置顶 / 归档）：紧凑布局，去掉前置空白并收紧内边距。 */
 const slidebar_btn_tips = `
 <div class="slidebar-context-menu tpl-chat-slidebar-menu bg-background border rounded-md py-1">
@@ -35,7 +33,6 @@ let hasMore = false;
 let offset = 0;
 let searchQuery = "";
 let eventsBound = false;
-let slidebarView: SlidebarView = "active";
 let dialogueTags = new Map<string, DialogueTagRelation[]>();
 
 const slidebarInfoNode = (): HTMLElement | null =>
@@ -45,11 +42,7 @@ const slidebarInfoNode = (): HTMLElement | null =>
 
 const loadSessions = async (pageOffset: number): Promise<unknown[]> => {
   try {
-    const result = await getSessions(
-      slidebarView === "archived",
-      PAGE_LIMIT,
-      pageOffset,
-    );
+    const result = await getSessions(false, PAGE_LIMIT, pageOffset);
     return Array.isArray(result) ? result : [];
   } catch (err) {
     console.error("[slidebar] 获取会话列表失败:", err);
@@ -71,44 +64,6 @@ const loadDialogueTags = async (): Promise<void> => {
   } catch (err) {
     console.warn("[slidebar] 读取会话标签失败:", err);
   }
-};
-
-const syncViewButtons = () => {
-  document.querySelectorAll<HTMLElement>("[data-slidebar-view]").forEach((btn) => {
-    const active = btn.getAttribute("data-slidebar-view") === slidebarView;
-    btn.classList.toggle("btn-type-brand", active);
-    btn.setAttribute("aria-pressed", String(active));
-  });
-};
-
-/** 在侧栏搜索框下插入「对话 / 已归档」视图切换按钮（仅初始化一次）。 */
-const ensureViewTabs = (): void => {
-  const sidebar = document.getElementById("chat-slidebar");
-  if (!sidebar || sidebar.querySelector("[data-slidebar-views]")) return;
-  const wrap = document.createElement("div");
-  wrap.setAttribute("data-slidebar-views", "");
-  wrap.className = "flex items-center gap-1";
-  wrap.innerHTML =
-    `<button class="vg-btn btn-size-xs flex1" type="button" data-slidebar-view="active" aria-pressed="true">对话</button>` +
-    `<button class="vg-btn btn-size-xs flex1" type="button" data-slidebar-view="archived" aria-pressed="false"><i class="vg-icon icon-archive mr-4" aria-hidden="true"></i>已归档</button>`;
-  const search = sidebar.querySelector("#search_chat");
-  if (search && search.parentElement === sidebar) {
-    search.insertAdjacentElement("afterend", wrap);
-  } else {
-    sidebar.appendChild(wrap);
-  }
-  wrap.addEventListener("click", (event) => {
-    const btn = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-      "[data-slidebar-view]",
-    );
-    if (!btn) return;
-    const view: SlidebarView =
-      btn.getAttribute("data-slidebar-view") === "archived" ? "archived" : "active";
-    if (view === slidebarView) return;
-    slidebarView = view;
-    void reload_slidebar();
-  });
-  syncViewButtons();
 };
 
 /** 给侧栏会话条目追加标签徽标。 */
@@ -146,18 +101,6 @@ const renderSidebar = () => {
     )
     : allSessions;
 
-  if (filteredSessions.length === 0) {
-    const emptyText = searchQuery.trim()
-      ? "没有匹配的对话"
-      : slidebarView === "archived"
-      ? "暂无已归档对话"
-      : "暂无对话";
-    node.innerHTML =
-      `<p class="font-size-12 text-muted-foreground text-center" style="padding:12px 4px;">${emptyText}</p>`;
-    syncViewButtons();
-    return;
-  }
-
   const groupMap: Record<string, unknown[]> = {};
   filteredSessions.forEach((session) => {
     const label = getDateLabel(session.created_at || session.updated_at);
@@ -184,7 +127,6 @@ const renderSidebar = () => {
     item.setAttribute("role", "button");
   });
   renderThreadTags(node);
-  syncViewButtons();
 };
 
 const refreshSidebarUi = () => {
@@ -192,7 +134,7 @@ const refreshSidebarUi = () => {
   set_slidebar_active(currentUid);
 };
 
-/** 重新拉取会话列表（发送消息 / 置顶 / 归档 / 标题修改 / 切换视图后调用）。 */
+/** 重新拉取会话列表（发送消息 / 置顶 / 归档 / 标题修改后调用）。 */
 export const reload_slidebar = async (): Promise<void> => {
   const node = slidebarInfoNode();
   if (!node) return;
@@ -356,7 +298,6 @@ export const init_slidebar = async (uid: string): Promise<void> => {
 
   currentUid = uid;
 
-  ensureViewTabs();
   bindSlidebarEvents(info);
   await reload_slidebar();
 };

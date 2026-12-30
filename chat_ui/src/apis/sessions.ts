@@ -21,39 +21,35 @@ interface PageResult<T> {
   total: number;
 }
 
-/** 会话列表：普通列表只返回未归档会话；`archived = true` 返回已归档会话。 */
+/** 会话列表：chatllm 的 dialogue_list 只返回未归档会话。 */
 export const getSessions = async (
   archived = false,
   limit = 15,
   offset = 0,
 ): Promise<Dialogue[]> => {
+  if (archived) return [];
   const page = Math.floor(offset / limit) + 1;
   const data = await callChatllm<PageResult<Dialogue>>("dialogue_list", {
     page,
     page_size: limit,
-    archived: archived ? 1 : 0,
   });
   return data.list ?? [];
 };
 
-/** 按 id 查找会话：chatllm 没有单条查询接口，分页遍历对话列表（含已归档会话）。 */
+/** 按 id 查找会话：chatllm 没有单条查询接口，分页遍历对话列表。 */
 export const getSessionById = async (id: string): Promise<Dialogue | null> => {
   const pageSize = 100;
-  for (const archived of [0, 1]) {
-    let page = 1;
-    while (true) {
-      const data = await callChatllm<PageResult<Dialogue>>("dialogue_list", {
-        page,
-        page_size: pageSize,
-        archived,
-      });
-      const found = (data.list ?? []).find((s) => s.id === id);
-      if (found) return found;
-      if (page * pageSize >= (data.total ?? 0)) break;
-      page += 1;
-    }
+  let page = 1;
+  while (true) {
+    const data = await callChatllm<PageResult<Dialogue>>("dialogue_list", {
+      page,
+      page_size: pageSize,
+    });
+    const found = (data.list ?? []).find((s) => s.id === id);
+    if (found) return found;
+    if (page * pageSize >= (data.total ?? 0)) return null;
+    page += 1;
   }
-  return null;
 };
 
 export const updateSession = async (
